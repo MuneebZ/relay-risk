@@ -117,3 +117,44 @@ def test_exposure_changes_policy_only(tmp_path):
     )
     assert preview["points"] == row["priority"]["points"] == 79.7
     assert row["paths"] == original["paths"]
+
+
+@pytest.mark.parametrize(
+    ("score", "band"),
+    [
+        (0.0, "P3"),
+        (3.9, "P3"),
+        (4.0, "P2"),
+        (4.1, "P2"),
+        (6.9, "P2"),
+        (7.0, "P1"),
+        (7.1, "P1"),
+        (8.9, "P1"),
+        (9.0, "P0"),
+        (9.1, "P0"),
+        (10.0, "P0"),
+    ],
+)
+def test_inclusive_priority_boundaries(score, band):
+    from relay.engine import DEFAULT_POLICY, priority
+    from relay.models import Inventory, Policy, read_model
+
+    inventory, _ = read_model(SITE, Inventory)
+    policy, _ = read_model(DEFAULT_POLICY, Policy)
+    neutral = next(asset for asset in inventory.assets if asset.id == "archive")
+    actual = priority(score, neutral, False, policy)
+    assert actual["points"] == round(score * 10)
+    assert actual["band"] == band
+
+
+@pytest.mark.parametrize("source", ["catalog", "other-path"])
+def test_conflicting_kev_dates(tmp_path, source):
+    doc = example()
+    finding = doc["findings"][0]
+    finding["cve"] = "CVE-2099-1001"
+    for p in finding["paths"]:
+        p["agentic"]["exploitation"].update(basis="kev", kev_added="2026-11-27")
+    if source == "other-path":
+        finding["paths"][0]["agentic"]["exploitation"]["kev_added"] = "2026-11-28"
+    with pytest.raises(ValueError, match="KEV"):
+        evaluate(tmp_path, doc, kev=KEV if source == "catalog" else None)

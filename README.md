@@ -73,6 +73,10 @@ flowchart LR
 
 Python keeps the CLI portable. Pydantic drives validation and schema generation. The pinned CVSS library handles FIRST scoring. The planner uses exact set coverage within a deliberately small change window. The HTML report embeds the results, scripts and styles so a reviewer needs only a browser. No server, API key or inference service is required.
 
+## Test the tests
+
+The first 232 tests passed while four deliberate errors still escaped detection. [Replay the 13-defect experiment](docs/validation.md) to see why the exact priority cutoffs and KEV dates needed their own assertions.
+
 ## Trust boundaries
 
 Relay consumes assessments supplied by a human or an upstream system. It performs no discovery, vulnerability matching by product name, interaction with plant equipment or automatic fixes. The AIVSS implementation covers numeric scoring and selected evidence checks. It makes no certification or complete conformance claim. Local points are a policy choice. A low rank cannot authorize a release or a safety decision.

@@ -1,0 +1,43 @@
+# What 232 passing tests missed
+
+The original [green build](https://github.com/MuneebZ/relay-risk/actions/runs/51398484898) left four questions unanswered. Would the suite notice if 90.0 points silently became P1? What about the other two cutoffs? Would it notice if a reviewer supplied the wrong KEV listing date?
+
+On 23 December 2026, I tested the suite itself by running one deliberately incorrect edit at a time in temporary copies. The first suite detected **9 of 13** defects. Adding 13 focused test cases raised detection to **13 of the same 13**. The production logic did not change.
+
+| Change to a disposable copy | First suite | Revised suite |
+| --- | ---: | ---: |
+| Alter one AIVSS lookup cell | Detected | Detected |
+| Treat session persistence as cross-session | Detected | Detected |
+| Triage the low end of an uncertain range | Detected | Detected |
+| Ignore reach weights | Detected | Detected |
+| Exclude exactly 90 points from P0 | Missed | Detected |
+| Exclude exactly 70 points from P1 | Missed | Detected |
+| Exclude exactly 40 points from P2 | Missed | Detected |
+| Disable KEV priority override | Detected | Detected |
+| Accept conflicting KEV dates | Missed | Detected |
+| Compare an access filter with reach | Detected | Detected |
+| Cancel overlapping coverage instead of merging | Detected | Detected |
+| Exclude a plan at the maximum budget | Detected | Detected |
+| Remove markup escaping from embedded JSON | Detected | Detected |
+
+[Initial measurements](checks/before.json) · [Revised measurements](checks/after.json) · [Probe runner](../tools/probe_tests.py) · [Regression cases](../tests/test_integration.py)
+
+## Replay both suites
+
+Use a clean, trusted clone. Run the following from the release checkout. The runner creates an isolated directory per case, checks that the clean suite passes, compiles each edit and requires an actual failing test for detection. Setup errors stop the run. These temporary copies provide file isolation only. They are not a security sandbox.
+
+```sh
+uv sync --locked
+uv run python tools/probe_tests.py
+baseline=$(mktemp -d)
+git archive 9cbe8eda76cacfb9f4cd2f831a5d6489ea8d32c3 | tar -x -C "$baseline"
+mkdir -p "$baseline/tools"
+cp tools/probe_tests.py "$baseline/tools/"
+uv run python "$baseline/tools/probe_tests.py"
+```
+
+The first suite contains 232 tests. The second has 245. A neutral policy isolates exact threshold values. Two separate checks exercise conflicting dates across paths and against the catalog. The measured environment used CPython 3.13 on macOS. The number of failing tests for a given change is diagnostic only.
+
+## Limits
+
+These are hand-selected probes against known requirements. The suite was revised after observing the misses. This is an in-sample regression improvement. It does not estimate general defect detection, field safety or model performance. Snapshot mismatches alone can detect some edits. Read the first failing assertion and check that it targets the intended behavior. A stronger follow-up would have an independent reviewer keep a second set of defects sealed until the test suite is frozen.

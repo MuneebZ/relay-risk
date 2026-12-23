@@ -13,12 +13,16 @@ relay-risk/
 ├── docs/
 │   ├── .nojekyll
 │   ├── aivss.md
+│   ├── checks/
+│   │   ├── after.json
+│   │   └── before.json
 │   ├── cvss.md
 │   ├── feeds.md
 │   ├── index.html
 │   ├── methodology.md
 │   ├── queue.png
-│   └── tree.md
+│   ├── tree.md
+│   └── validation.md
 ├── examples/
 │   ├── epss.csv
 │   ├── kev.json
@@ -53,7 +57,8 @@ relay-risk/
 │   ├── test_models.py
 │   └── test_planner.py
 ├── tools/
-│   └── check_browser.py
+│   ├── check_browser.py
+│   └── probe_tests.py
 └── uv.lock
 ```
 

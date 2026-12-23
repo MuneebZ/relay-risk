@@ -1,0 +1,80 @@
+[
+  {
+    "case": "lookup",
+    "detected": true,
+    "failing_tests": 11,
+    "first_failure": "tests/test_aivss.py::test_ranges[6.1-XXXXX-AX-classes8-uplift8-severity8]"
+  },
+  {
+    "case": "persistence",
+    "detected": true,
+    "failing_tests": 22,
+    "first_failure": "tests/test_aivss.py::test_table_12_and_adjacent_bands[0.0-0.0-0.0-7.1]"
+  },
+  {
+    "case": "uncertainty",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_integration.py::test_worked_example"
+  },
+  {
+    "case": "reach",
+    "detected": true,
+    "failing_tests": 3,
+    "first_failure": "tests/test_cli.py::test_repeatable_sorted_report_and_policy_math"
+  },
+  {
+    "case": "p0-boundary",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_integration.py::test_inclusive_priority_boundaries[9.0-P0]"
+  },
+  {
+    "case": "p1-boundary",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_integration.py::test_inclusive_priority_boundaries[7.0-P1]"
+  },
+  {
+    "case": "p2-boundary",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_integration.py::test_inclusive_priority_boundaries[4.0-P2]"
+  },
+  {
+    "case": "kev-floor",
+    "detected": true,
+    "failing_tests": 3,
+    "first_failure": "tests/test_cli.py::test_kev_filter_and_synthetic_feed_values"
+  },
+  {
+    "case": "kev-date",
+    "detected": true,
+    "failing_tests": 2,
+    "first_failure": "tests/test_integration.py::test_conflicting_kev_dates[catalog]"
+  },
+  {
+    "case": "access-filter",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_cli.py::test_filters_union_within_fields_and_intersect_across_fields"
+  },
+  {
+    "case": "overlap",
+    "detected": true,
+    "failing_tests": 4,
+    "first_failure": "tests/test_planner.py::test_shared_mitigations_cover_each_finding_once"
+  },
+  {
+    "case": "budget",
+    "detected": true,
+    "failing_tests": 2,
+    "first_failure": "tests/test_planner.py::test_largest_allowed_queue_and_budget_boundary"
+  },
+  {
+    "case": "markup",
+    "detected": true,
+    "failing_tests": 1,
+    "first_failure": "tests/test_integration.py::test_export_rejects_markup_as_code"
+  }
+]
