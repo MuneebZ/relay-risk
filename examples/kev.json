@@ -1,0 +1,20 @@
+{
+  "title": "Synthetic catalog for the Relay demo",
+  "catalogVersion": "demo.2026.12.01",
+  "dateReleased": "2026-12-01T17:00:00.000Z",
+  "count": 1,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2099-1001",
+      "vendorProject": "Example",
+      "product": "Demo",
+      "vulnerabilityName": "Fictional advisory",
+      "dateAdded": "2026-11-28",
+      "shortDescription": "Synthetic KEV match for a tabletop exercise.",
+      "requiredAction": "Review the simulated mitigation with the system owner.",
+      "dueDate": "2026-12-19",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No"
+    }
+  ]
+}

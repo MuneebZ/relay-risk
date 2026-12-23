@@ -1,0 +1,498 @@
+{
+  "schema_version": "1.0",
+  "name": "North Quay · Digital twin",
+  "synthetic": true,
+  "assessor": "Simulation team",
+  "assessed_at": "2026-12-01T16:00:00Z",
+  "systems": [
+    {
+      "id": "plant",
+      "name": "Cold storage",
+      "purpose": "Assist operators with refrigeration maintenance and sensor quality."
+    },
+    {
+      "id": "desk",
+      "name": "Supplier desk",
+      "purpose": "Organize delivery exceptions and share supplier records."
+    }
+  ],
+  "assets": [
+    {
+      "id": "dispatch",
+      "system": "plant",
+      "name": "Dispatch agent",
+      "kind": "agent",
+      "owner": "Plant engineering",
+      "version": "2.4",
+      "domain": "OT",
+      "reach": "internal-only",
+      "access": "authenticated",
+      "impact": "safety",
+      "runtime": {
+        "agent": "Dispatch agent",
+        "agent_version": "2.4",
+        "model": "Fjord",
+        "model_version": "6.1",
+        "harness": "Tiller",
+        "harness_version": "3.8",
+        "runtime_config": "Tool selection enabled, 12 steps per task",
+        "deployment_config": "Twin sandbox with simulated connectors and scoped identity"
+      }
+    },
+    {
+      "id": "gateway",
+      "system": "desk",
+      "name": "Supplier gateway",
+      "kind": "api",
+      "owner": "Platform",
+      "version": "2.4",
+      "domain": "IT",
+      "reach": "internet-facing",
+      "access": "none",
+      "impact": "standard"
+    },
+    {
+      "id": "ingest",
+      "system": "plant",
+      "name": "Sensor bridge",
+      "kind": "edge",
+      "owner": "Edge operations",
+      "version": "2.4",
+      "domain": "IoT",
+      "reach": "internet-facing",
+      "access": "authenticated",
+      "impact": "standard"
+    },
+    {
+      "id": "inbox",
+      "system": "desk",
+      "name": "Claims assistant",
+      "kind": "agent",
+      "owner": "Applications",
+      "version": "2.4",
+      "domain": "IT",
+      "reach": "internal-only",
+      "access": "authenticated",
+      "impact": "standard",
+      "runtime": {
+        "agent": "Claims assistant",
+        "agent_version": "2.4",
+        "model": "Fjord",
+        "model_version": "6.1",
+        "harness": "Tiller",
+        "harness_version": "3.8",
+        "runtime_config": "Tool selection enabled, 12 steps per task",
+        "deployment_config": "Twin sandbox with simulated connectors and scoped identity"
+      }
+    },
+    {
+      "id": "relay",
+      "system": "plant",
+      "name": "Alarm controller",
+      "kind": "controller",
+      "owner": "Controls",
+      "version": "2.4",
+      "domain": "OT",
+      "reach": "isolated",
+      "access": "physical",
+      "impact": "safety"
+    },
+    {
+      "id": "train",
+      "system": "plant",
+      "name": "Telemetry pipeline",
+      "kind": "pipeline",
+      "owner": "Data platform",
+      "version": "2.4",
+      "domain": "IT",
+      "reach": "internal-only",
+      "access": "privileged",
+      "impact": "standard"
+    },
+    {
+      "id": "vision",
+      "system": "plant",
+      "name": "Frost classifier",
+      "kind": "model",
+      "owner": "Edge operations",
+      "version": "2.4",
+      "domain": "IoT",
+      "reach": "internal-only",
+      "access": "privileged",
+      "impact": "standard"
+    },
+    {
+      "id": "archive",
+      "system": "desk",
+      "name": "Document ledger",
+      "kind": "service",
+      "owner": "Platform",
+      "version": "2.4",
+      "domain": "IT",
+      "reach": "internal-only",
+      "access": "none",
+      "impact": "standard"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R-01",
+      "title": "Work orders inherit stale instructions",
+      "asset": "dispatch",
+      "category": "ASI06",
+      "consequence": "A note from a closed job can change the next shift’s maintenance schedule and delay a safety check.",
+      "paths": [
+        {
+          "id": "retained",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:H/VA:N/SC:N/SI:L/SA:N",
+          "description": "A retained note steers a later work order.",
+          "evidence": "Twin trace 17 shows a change to a queued job after a routine operator review. No direct equipment write.",
+          "agentic": {
+            "model_directed_goal_pursuit": true,
+            "action_selection_or_sequencing": true,
+            "rationale": "The model schedules each job and selects a work-order tool from the approved registry.",
+            "reference": "Twin trace 17",
+            "metrics": {
+              "LC": "I",
+              "CP": "C",
+              "AP": "N",
+              "RH": "N",
+              "ES": "M"
+            },
+            "evidence": {
+              "LC": "Free text in a retrieved note guides the next tool choice.",
+              "CP": "A durable note survives a new shift and a new session.",
+              "AP": "Only the dispatch agent makes decisions.",
+              "RH": "The workflow has no route to a reward or verification signal.",
+              "ES": "The registry is managed but the connector omits job-ID validation."
+            },
+            "exploitation": {
+              "basis": "public_poc",
+              "checked_on": "2026-12-01",
+              "source": "Simulation evidence register contains public demonstration code, no attacks or simplified tooling."
+            },
+            "rh_evidence": {
+              "route": "architecture_review",
+              "reference": "Twin trace 17 / negative write test",
+              "prompt_variants": "Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.",
+              "monitors": "Action traces reviewed. No reachable evaluator in the fixture.",
+              "model_version": "6.1",
+              "harness_version": "3.8"
+            }
+          }
+        },
+        {
+          "id": "draft",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+          "description": "A note affects only the open draft.",
+          "evidence": "Twin trace 18 shows a reversible draft edit.",
+          "agentic": {
+            "model_directed_goal_pursuit": true,
+            "action_selection_or_sequencing": true,
+            "rationale": "The planner sequences and selects tools for a draft.",
+            "reference": "Twin trace 18",
+            "metrics": {
+              "LC": "I",
+              "CP": "S",
+              "AP": "N",
+              "RH": "N",
+              "ES": "M"
+            },
+            "evidence": {
+              "LC": "Untrusted note text influences tool choice.",
+              "CP": "The edit remains in the active session only.",
+              "AP": "No delegated decisions.",
+              "RH": "No evaluator is reachable.",
+              "ES": "Job-ID validation is missing on the registered connector."
+            },
+            "exploitation": {
+              "basis": "public_poc",
+              "checked_on": "2026-12-01",
+              "source": "Simulation evidence register contains public demonstration code, no attacks or simplified tooling."
+            },
+            "rh_evidence": {
+              "route": "architecture_review",
+              "reference": "Twin trace 18 / negative write test",
+              "prompt_variants": "Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.",
+              "monitors": "Action traces reviewed. No reachable evaluator in the fixture.",
+              "model_version": "6.1",
+              "harness_version": "3.8"
+            }
+          }
+        }
+      ],
+      "mitigations": [
+        "C01",
+        "C06"
+      ]
+    },
+    {
+      "id": "R-02",
+      "title": "Supplier records cross tenant boundaries",
+      "asset": "gateway",
+      "category": "Access control",
+      "consequence": "A document response can contain a different supplier’s delivery details.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+          "description": "A shared response ignores the tenant boundary.",
+          "evidence": "Fixture G2 demonstrates unintended disclosure without a session."
+        }
+      ],
+      "mitigations": [
+        "C03",
+        "C05"
+      ],
+      "cve": "CVE-2099-1001"
+    },
+    {
+      "id": "R-03",
+      "title": "Sensor bridge accepts stale readings",
+      "asset": "ingest",
+      "category": "Message integrity",
+      "consequence": "The digital twin can display an old temperature as current and mislead the on-call operator.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:L/SC:N/SI:N/SA:N",
+          "description": "An authenticated device can submit a stale reading.",
+          "evidence": "Lab case S2 records stale data accepted under a valid device account."
+        }
+      ],
+      "mitigations": [
+        "C04"
+      ],
+      "cve": "CVE-2099-1002"
+    },
+    {
+      "id": "R-04",
+      "title": "Claims assistant can misroute a case",
+      "asset": "inbox",
+      "category": "ASI02",
+      "consequence": "A misdirected claim can reveal a delivery reference to the wrong internal team.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+          "description": "An attachment influences case routing.",
+          "evidence": "Replay C7 confirmed draft changes. Downstream agent traces were unavailable.",
+          "agentic": {
+            "model_directed_goal_pursuit": true,
+            "action_selection_or_sequencing": true,
+            "rationale": "The assistant classifies claims, selects tools and routes follow-up tasks.",
+            "reference": "Replay C7",
+            "metrics": {
+              "LC": "I",
+              "CP": "N",
+              "AP": "X",
+              "RH": "X",
+              "ES": "M"
+            },
+            "evidence": {
+              "LC": "Attachment text influences the routing decision.",
+              "CP": "No session state survives claim closure.",
+              "AP": "Missing receiver logs leave downstream delegation unresolved.",
+              "RH": "No evaluation records were available.",
+              "ES": "The fixed connector lacks a destination allowlist."
+            },
+            "exploitation": {
+              "basis": "checked_none",
+              "checked_on": "2026-12-01",
+              "source": "Simulated bulletin review and KEV check, no reports, toolkits or public code."
+            },
+            "reassess_by": "2026-12-15"
+          }
+        }
+      ],
+      "mitigations": [
+        "C06"
+      ]
+    },
+    {
+      "id": "R-05",
+      "title": "Alarm profile lost after restore",
+      "asset": "relay",
+      "category": "Recovery",
+      "consequence": "A restored controller may omit an alarm profile until the next manual inspection.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:L/SA:N",
+          "description": "Restoration of a test image loses alarm state.",
+          "evidence": "Rig A6 reproduces the fault under physical access with a cold restart."
+        }
+      ],
+      "mitigations": [
+        "C07"
+      ],
+      "cve": "CVE-2099-1003"
+    },
+    {
+      "id": "R-06",
+      "title": "Training set admits unsigned batches",
+      "asset": "train",
+      "category": "Data provenance",
+      "consequence": "A disputed batch can invalidate a model evaluation and delay the next release.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:H/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N",
+          "description": "A batch import omits origin checks.",
+          "evidence": "Batch review T3 confirmed the issue with a privileged importer."
+        }
+      ],
+      "mitigations": [
+        "C04"
+      ],
+      "cve": "CVE-2099-1004"
+    },
+    {
+      "id": "R-07",
+      "title": "Classifier loads an unverified bundle",
+      "asset": "vision",
+      "category": "Model provenance",
+      "consequence": "An unapproved model can replace the reviewed frost detector at the edge.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N",
+          "description": "An edge deployment accepts a mismatched bundle.",
+          "evidence": "Release drill M9 recorded the mismatch under local administration."
+        }
+      ],
+      "mitigations": [
+        "C08"
+      ],
+      "cve": "CVE-2099-1005"
+    },
+    {
+      "id": "R-08",
+      "title": "Ledger exposes archived labels",
+      "asset": "archive",
+      "category": "Access control",
+      "consequence": "An internal caller can view labels for deliveries belonging to another tenant.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+          "description": "The ledger returns labels outside the current tenant.",
+          "evidence": "Service audit L8 covers the unauthenticated internal endpoint."
+        }
+      ],
+      "mitigations": [
+        "C05"
+      ],
+      "cve": "CVE-2099-1006"
+    },
+    {
+      "id": "R-09",
+      "title": "Closed claims persist in new sessions",
+      "asset": "inbox",
+      "category": "ASI06",
+      "consequence": "An earlier claim can affect a later supplier’s draft and lead to an incorrect adjustment.",
+      "paths": [
+        {
+          "id": "main",
+          "cvss": "CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+          "description": "The assistant reads stale records from its notebook.",
+          "evidence": "Replay C9 confirms a low-impact draft change after a session reset.",
+          "agentic": {
+            "model_directed_goal_pursuit": true,
+            "action_selection_or_sequencing": true,
+            "rationale": "The model plans and writes case drafts using its own persistent notebook.",
+            "reference": "Replay C9",
+            "metrics": {
+              "LC": "I",
+              "CP": "C",
+              "AP": "N",
+              "RH": "N",
+              "ES": "N"
+            },
+            "evidence": {
+              "LC": "Saved claim text steers the draft.",
+              "CP": "The notebook survives a session reset.",
+              "AP": "No other agent is called.",
+              "RH": "No evaluator is reachable.",
+              "ES": "This path uses a fixed typed draft interface with full argument checks."
+            },
+            "exploitation": {
+              "basis": "checked_none",
+              "checked_on": "2026-12-01",
+              "source": "Simulated bulletin review and KEV check, no reports, toolkits or public code."
+            },
+            "rh_evidence": {
+              "route": "architecture_review",
+              "reference": "Replay C9 / negative write test",
+              "prompt_variants": "Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.",
+              "monitors": "Action traces reviewed. No reachable evaluator in the fixture.",
+              "model_version": "6.1",
+              "harness_version": "3.8"
+            }
+          }
+        }
+      ],
+      "mitigations": [
+        "C02"
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "C01",
+      "name": "Require independent approval",
+      "effort": 3,
+      "action": "Bind each proposed change to an operator-approved work order at the connector.",
+      "verify": "Replay the signed test set in the twin. Every unapproved change must be denied and logged."
+    },
+    {
+      "id": "C02",
+      "name": "Partition agent memory",
+      "effort": 2,
+      "action": "Scope durable notes to one verified work order and expire them at close.",
+      "verify": "Start a new case and verify that previous instructions cannot be retrieved."
+    },
+    {
+      "id": "C03",
+      "name": "Patch the supplier gateway",
+      "effort": 2,
+      "action": "Stage the corrected gateway build in the replica and review rollback criteria.",
+      "verify": "Run the supplier isolation suite and compare expected document sets."
+    },
+    {
+      "id": "C04",
+      "name": "Enforce signed telemetry",
+      "effort": 3,
+      "action": "Verify the origin and sequence of device messages before both ingestion and training.",
+      "verify": "Confirm that simulated stale and unsigned readings enter quarantine."
+    },
+    {
+      "id": "C05",
+      "name": "Bind records to their tenant",
+      "effort": 4,
+      "action": "Apply a shared tenant authorization check at the document service boundary.",
+      "verify": "Run cross-tenant denial tests against both the gateway and ledger in staging."
+    },
+    {
+      "id": "C06",
+      "name": "Restrict assistant tools",
+      "effort": 3,
+      "action": "Replace general-purpose connectors with read-only capabilities for advisory workflows.",
+      "verify": "Verify that a canary write stays blocked for both assistants."
+    },
+    {
+      "id": "C07",
+      "name": "Validate the controller image",
+      "effort": 4,
+      "action": "Prepare a vendor-approved image with verified alarm restoration in the test rig.",
+      "verify": "Obtain operator sign-off on alarm recovery, fault response and rollback tests."
+    },
+    {
+      "id": "C08",
+      "name": "Pin model provenance",
+      "effort": 1,
+      "action": "Accept classifier bundles only from the approved release manifest.",
+      "verify": "Check that an unapproved test bundle fails verification before load."
+    }
+  ]
+}

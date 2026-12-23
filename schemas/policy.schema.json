@@ -1,0 +1,84 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+      "title": "Version",
+      "type": "string"
+    },
+    "reach": {
+      "additionalProperties": {
+        "maximum": 200,
+        "minimum": 25,
+        "type": "integer"
+      },
+      "maxProperties": 3,
+      "minProperties": 3,
+      "propertyNames": {
+        "enum": [
+          "internet-facing",
+          "internal-only",
+          "isolated"
+        ]
+      },
+      "title": "Reach",
+      "type": "object"
+    },
+    "access": {
+      "additionalProperties": {
+        "maximum": 200,
+        "minimum": 25,
+        "type": "integer"
+      },
+      "maxProperties": 4,
+      "minProperties": 4,
+      "propertyNames": {
+        "enum": [
+          "none",
+          "authenticated",
+          "privileged",
+          "physical"
+        ]
+      },
+      "title": "Access",
+      "type": "object"
+    },
+    "impact": {
+      "additionalProperties": {
+        "maximum": 200,
+        "minimum": 25,
+        "type": "integer"
+      },
+      "maxProperties": 3,
+      "minProperties": 3,
+      "propertyNames": {
+        "enum": [
+          "standard",
+          "essential",
+          "safety"
+        ]
+      },
+      "title": "Impact",
+      "type": "object"
+    },
+    "expedite_kev": {
+      "title": "Expedite Kev",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "version",
+    "reach",
+    "access",
+    "impact",
+    "expedite_kev"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2E6tIvgHHJoZ1T1x+lme27E98KqZ6gY+QZHernGbDwI='; style-src 'sha256-2L/46394VhrQddjFZqntaYtd6V/otcb2MCxwQWi6+N4='; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Relay · Remediation workbench</title>
+<style>:root {
+  color-scheme: light;
+  --bg: #f5f6f2;
+  --paper: #fff;
+  --ink: #192e2d;
+  --muted: #566967;
+  --rule: #dfe5df;
+  --accent: #115d50;
+  --mint: #ebf6ef;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #d5dcd6;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 11px;
+  min-height: 36px;
+  font-size: 13px;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button:hover,
+select:hover,
+summary:hover {
+  color: var(--accent);
+  background: #f0f5f0;
+}
+:focus-visible {
+  outline: 3px solid #3272c7;
+  outline-offset: 1px;
+  z-index: 1;
+}
+button {
+  font-weight: 550;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--rule);
+}
+.bar,
+main {
+  margin: auto;
+  width: min(1480px, 94%);
+}
+.bar,
+.tools,
+nav,
+.brand,
+.primary,
+.kicker,
+.heading,
+footer,
+.filters,
+#domains,
+.between,
+.tags,
+.scores,
+.scorebar,
+.meta,
+.mini,
+.switches {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  gap: 48px;
+  height: 72px;
+}
+.brand {
+  font-size: 25px;
+  letter-spacing: -1.1px;
+  font-weight: 720;
+  gap: 10px;
+}
+nav {
+  gap: 26px;
+  height: 100%;
+}
+nav button,
+.tools button:first-child,
+#reset {
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+}
+nav button {
+  height: 100%;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding-top: 3px;
+  font-size: 14px;
+}
+nav button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tools {
+  margin-left: auto;
+  gap: 22px;
+}
+.primary {
+  gap: 9px;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+  padding: 9px 15px;
+}
+.primary:hover {
+  color: white;
+  background: var(--accent);
+}
+.kicker {
+  gap: 12px;
+  margin: 32px 0 6px;
+  flex-wrap: wrap;
+}
+.kicker,
+.labels,
+.eyebrow,
+footer,
+.stat small {
+  font: 600 11px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+#demo,
+.chip,
+.pill,
+.domain,
+.tag {
+  background: #eef1ed;
+  font: 550 11px/1.4 var(--mono);
+  padding: 4px 7px;
+  border-radius: 5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+#demo {
+  color: #825111;
+  background: #f8ebce;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+.heading,
+.between,
+footer {
+  justify-content: space-between;
+  gap: 10px;
+}
+.heading {
+  align-items: baseline;
+}
+h1 {
+  font-size: clamp(30px, 3vw, 44px);
+  letter-spacing: -0.046em;
+  font-weight: 620;
+  line-height: 1.18;
+}
+h2 {
+  font-size: 23px;
+  font-weight: 630;
+  letter-spacing: -0.032em;
+  line-height: 1.17;
+}
+h3 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.muted,
+p,
+small {
+  color: var(--muted);
+}
+.muted,
+p {
+  font-size: 14px;
+}
+p {
+  line-height: 1.55;
+  margin-top: 9px;
+}
+.panel,
+#stats {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 2px 3px #203e3205;
+}
+#stats {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr 1fr;
+  margin: 24px 0;
+  overflow: hidden;
+}
+.stat {
+  padding: 19px 24px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stat + .stat {
+  border-left: 1px solid var(--rule);
+}
+.stat strong {
+  display: block;
+  font-size: 31px;
+  font-weight: 570;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.stat .mini {
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.mini span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stat:first-child {
+  background: #153f39;
+  color: #fff;
+}
+.stat:first-child small,
+.stat:first-child .mini span {
+  color: #d1e4d9;
+}
+.seg {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  align-self: center;
+  height: 23px;
+  margin-left: 12px;
+}
+.seg i {
+  flex: 1;
+  background: #62847a;
+  border-radius: 2px;
+}
+.seg .hot {
+  background: #bcf694;
+}
+.filters {
+  gap: 8px;
+  margin: 22px 0 14px;
+  flex-wrap: wrap;
+}
+#domains {
+  padding: 3px;
+  background: #e8ebe6;
+  gap: 1px;
+  border-radius: 9px;
+  margin-right: 6px;
+}
+#domains button {
+  padding: 6px 14px;
+  min-height: 31px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  border-radius: 6px;
+}
+#domains button[aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #17292120;
+}
+#search {
+  margin-left: auto;
+  width: 205px;
+}
+#reset {
+  padding: 0 5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.84fr) minmax(365px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+#list {
+  overflow: hidden;
+}
+.line {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 65px minmax(0, 1fr) 64px 52px 78px 67px;
+  align-items: center;
+  gap: 8px;
+  padding: 17px 19px;
+  text-align: left;
+}
+.line > :nth-child(n + 4) {
+  text-align: right;
+}
+.line.labels {
+  background: #fafbf9;
+  padding-block: 14px;
+  font-size: 10.5px;
+}
+button.line {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  font-weight: 450;
+  font-size: 14px;
+}
+button.line[aria-pressed="true"] {
+  background: var(--mint);
+  box-shadow: inset 4px 0 var(--accent);
+}
+button.line:focus-visible {
+  outline-offset: -4px;
+}
+.line b {
+  display: block;
+  line-height: 1.32;
+  font-weight: 600;
+}
+.line small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.line small,
+.line b,
+aside,
+.kicker,
+.card,
+dialog {
+  overflow-wrap: anywhere;
+}
+.pill {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.P0 {
+  background: #ffe4de;
+  color: #a0291b;
+}
+.P1 {
+  background: #ffefcf;
+  color: #895211;
+}
+.P2 {
+  background: #e7eefb;
+  color: #33578d;
+}
+.P3 {
+  color: #425454;
+}
+.domain {
+  background: transparent;
+  border: 1px solid #cad5cf;
+  font-size: 12px;
+  text-align: center;
+  min-width: 39px;
+}
+.number {
+  font: 500 13px var(--mono);
+  letter-spacing: -0.04em;
+}
+.ai {
+  color: #10644d;
+  font-weight: 650;
+}
+.range {
+  font-size: 12px;
+}
+.points {
+  font-size: 14px;
+  font-weight: 700;
+}
+.tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  color: #78490d;
+  background: #ffefcd;
+  vertical-align: 1px;
+  margin-left: 6px;
+}
+#detail,
+.card,
+#curve,
+dialog {
+  padding: 24px;
+}
+#detail {
+  scroll-margin-top: 10px;
+}
+aside h2 {
+  margin: 14px 0 7px;
+}
+.meta,
+.tags {
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tags {
+  margin: 15px 0;
+}
+.chip {
+  font:
+    500 12px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.scores {
+  gap: 5px;
+  margin: 20px 0 15px;
+  align-items: stretch;
+}
+.score {
+  background: #f3f5f2;
+  padding: 12px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 9px;
+}
+.score:last-child {
+  background: #18483e;
+  color: white;
+}
+.score:last-child small {
+  color: #d6eadf;
+}
+.score strong {
+  display: block;
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.score small {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.02em;
+}
+.score .tight {
+  font-size: 19px;
+  line-height: 1.75;
+}
+.math {
+  font: 12px/1.7 var(--mono);
+  color: var(--accent);
+  background: #eff7f2;
+  padding: 10px;
+  border-radius: 7px;
+  margin-top: 9px;
+}
+details {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+summary {
+  font-size: 14px;
+  font-weight: 590;
+}
+details p,
+aside p,
+.card p {
+  font-size: 13.5px;
+}
+code {
+  font: 12px/1.6 var(--mono);
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+h3.sub {
+  margin: 12px 0 5px;
+}
+.switches {
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.switches select {
+  flex: 1;
+  min-width: 100px;
+}
+.fix {
+  margin-top: 10px;
+  border-left: 3px solid #a3cbb5;
+  padding-left: 12px;
+}
+.fix p {
+  margin-top: 3px;
+}
+.notice {
+  background: #fff1d6;
+  border-radius: 7px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #754412;
+  margin: 10px 0;
+}
+.empty {
+  padding: 45px 22px;
+  color: var(--muted);
+  text-align: center;
+}
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 20px 0 30px;
+  margin-top: 28px;
+  font-size: 10px;
+  flex-wrap: wrap;
+}
+dialog {
+  border: 1px solid var(--rule);
+  width: min(560px, 94vw);
+  border-radius: 16px;
+  max-height: 85vh;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #12352e59;
+}
+form {
+  float: right;
+}
+dialog h3 {
+  margin-top: 20px;
+}
+#curve {
+  margin: 20px 0;
+}
+#bars {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 6px;
+}
+#bars button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-direction: column;
+  color: var(--muted);
+}
+#bars svg {
+  width: 100%;
+  height: 110px;
+  fill: #b9d7c9;
+  background: #f3f6f1;
+  border-radius: 5px;
+}
+#bars button[aria-pressed="true"] svg,
+#bars button:hover svg {
+  fill: #145b4c;
+  background: #e3f4ce;
+}
+#bars button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 750;
+}
+#plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+#plan .wide {
+  grid-column: 1/-1;
+}
+.card h2 {
+  font-size: 20px;
+  margin-top: 12px;
+}
+#back {
+  display: none;
+}
+@media (max-width: 1200px) {
+  .split {
+    grid-template-columns: minmax(0, 1.7fr) minmax(328px, 1fr);
+  }
+  .line {
+    grid-template-columns: 57px minmax(0, 1fr) 55px 43px 70px 57px;
+    padding: 15px 12px;
+    gap: 6px;
+  }
+  .labels {
+    letter-spacing: 0;
+  }
+  .stat,
+  #detail {
+    padding: 17px;
+  }
+  .seg {
+    display: none;
+  }
+  .score {
+    padding: 10px;
+  }
+  .score strong {
+    font-size: 20px;
+  }
+}
+@media (max-width: 985px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  #back {
+    display: inline-block;
+  }
+  .stat .mini {
+    display: block;
+  }
+  .stat .mini span {
+    display: block;
+    margin-top: 5px;
+  }
+  #search {
+    margin-left: 0;
+    flex: 1;
+  }
+  .bar {
+    gap: 26px;
+  }
+  .kicker {
+    margin-top: 22px;
+  }
+}
+@media (max-width: 670px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    gap: 6px;
+  }
+  .tools {
+    gap: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 44px;
+  }
+  main,
+  .bar {
+    width: 94%;
+  }
+  #stats {
+    grid-template-columns: 1fr 1fr;
+    margin: 16px 0;
+  }
+  .stat {
+    padding: 12px;
+    gap: 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .stat strong {
+    font-size: 25px;
+  }
+  .stat small {
+    font-size: 10px;
+  }
+  .heading {
+    display: block;
+  }
+  #count {
+    display: block;
+    margin-top: 5px;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .line {
+    grid-template-columns: 35px minmax(0, 1fr) 40px 55px;
+    padding: 14px 10px;
+  }
+  .line > :nth-child(4),
+  .line > :nth-child(5) {
+    display: none;
+  }
+  .line b {
+    font-size: 13px;
+  }
+  .line.labels {
+    font-size: 9px;
+  }
+  .labels span:first-child {
+    font-size: 0;
+  }
+  .labels span:first-child::after {
+    content: "Rank";
+    font-size: 9px;
+  }
+  .line.labels span:nth-child(3) {
+    font-size: 8px;
+  }
+  #domains {
+    width: 100%;
+    margin: 0;
+  }
+  #domains button {
+    flex: 1;
+  }
+  .filters {
+    gap: 6px;
+    margin: 14px 0;
+  }
+  .filters select {
+    flex: 1 1 43%;
+    min-width: 0;
+  }
+  #search {
+    min-width: 0;
+    flex: 1 1 65%;
+  }
+  #plan {
+    grid-template-columns: 1fr;
+  }
+  #curve,
+  .card {
+    padding: 14px;
+  }
+  #bars {
+    gap: 2px;
+  }
+  #bars button {
+    font-size: 10px;
+  }
+  #bars svg {
+    height: 85px;
+  }
+  .between {
+    flex-wrap: wrap;
+  }
+  footer {
+    gap: 6px;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#13473f"/><path d="M6 23h6l10-12h6M6 11h6l10 12h6" stroke="#baf48d" stroke-width="3" fill="none"/><circle cx="17" cy="17" r="3" stroke="#13473f" stroke-width="2" fill="white"/></svg>Relay</div>
+    <nav aria-label="Views"><button id="queueTab" aria-pressed="true">Findings</button><button id="planTab" aria-pressed="false">Window planner</button></nav>
+    <div class="tools"><button id="method">Method</button><button id="export" class="primary"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export JSON</button></div>
+  </div>
+</header>
+<main>
+  <noscript>This interactive report requires JavaScript. Use the text or JSON output for a script-free version.</noscript>
+  <div class="kicker"><span id="scope"></span><span id="demo"></span></div>
+  <div id="warnings"></div>
+  <section id="queue">
+    <div class="heading"><h1>Remediation queue</h1><span class="muted" id="count" role="status"></span></div>
+    <div id="stats"></div>
+    <div class="filters">
+      <div id="domains" role="group" aria-label="Domain"></div>
+      <select aria-label="Reach" id="reach"></select>
+      <select aria-label="Access" id="access"></select>
+      <select aria-label="Priority" id="band"></select>
+      <select aria-label="Evidence" id="signal"><option value="">All signals</option><option>Agentic</option><option>KEV</option><option>Review</option><option>Safety</option></select>
+      <input type="search" id="search" placeholder="Find asset, CVE or owner…" aria-label="Search findings">
+      <button id="reset">Reset</button>
+    </div>
+    <div class="split">
+      <div class="panel" id="list">
+        <div class="line labels"><span>Priority</span><span>Finding / Asset</span><span>Domain</span><span>CVSS</span><span>AIVSS</span><span>Points ↓</span></div>
+        <div id="rows"></div>
+      </div>
+      <aside id="detail" class="panel" tabindex="-1" aria-label="Finding inspector"></aside>
+    </div>
+  </section>
+  <section id="planner" hidden>
+    <h1>Window planner</h1>
+    <p id="planScope"></p>
+    <div id="curve" class="panel"></div>
+    <div id="plan" aria-live="polite"></div>
+  </section>
+  <footer><span id="version"></span><span>Offline report · Review before sharing</span></footer>
+</main>
+<dialog id="about" aria-labelledby="methodTitle"><form method="dialog"><button>Close</button></form><h2 id="methodTitle">Reading this report</h2><div id="notes"></div></dialog>
+<script type="application/json" id="data">{"report_version":"1.0","tool":"Relay","version":"1.0.0","schema_version":"1.0","name":"North Quay \u00b7 Digital twin","synthetic":true,"assessor":"Simulation team","assessed_at":"2026-12-01T16:00:00Z","inventory_sha256":"6b6d88b37243b81a362af11f04263c5cfbe5ddc5f889a8be7b5912241a8bc03e","policy_sha256":"98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf","policy":{"schema_version":"1.0","version":"relay-1.0","reach":{"internet-facing":120,"internal-only":100,"isolated":80},"access":{"none":100,"authenticated":90,"privileged":80,"physical":75},"impact":{"standard":100,"essential":115,"safety":140},"expedite_kev":true},"feeds":{"kev":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"37bb2e7ddaedf6c50b5e5eea1ff02647fde4cbe5afa59b287d2c39e236920b09","count":1},"epss":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"af92ff40c814ce3e2c087150be24153f58f9cd22727ddc4c0477b77734b23156","count":6}},"warnings":[],"query":{"domain":[],"reach":[],"access":[],"agentic":false,"kev":false,"band":[]},"total":9,"findings":[{"id":"R-01","title":"Work orders inherit stale instructions","category":"ASI06","cve":null,"consequence":"A note from a closed job can change the next shift\u2019s maintenance schedule and delay a safety check.","mitigations":["C01","C06"],"asset":{"id":"dispatch","system":"plant","name":"Dispatch agent","kind":"agent","version":"2.4","owner":"Plant engineering","domain":"OT","reach":"internal-only","access":"authenticated","impact":"safety","runtime":{"agent":"Dispatch agent","agent_version":"2.4","model":"Fjord","model_version":"6.1","harness":"Tiller","harness_version":"3.8","runtime_config":"Tool selection enabled, 12 steps per task","deployment_config":"Twin sandbox with simulated connectors and scoped identity"}},"paths":[{"id":"retained","description":"A retained note steers a later work order.","evidence":"Twin trace 17 shows a change to a queued job after a routine operator review. No direct equipment write.","agentic":{"model_directed_goal_pursuit":true,"action_selection_or_sequencing":true,"rationale":"The model schedules each job and selects a work-order tool from the approved registry.","reference":"Twin trace 17","metrics":{"LC":"I","CP":"C","AP":"N","RH":"N","ES":"M"},"evidence":{"LC":"Free text in a retrieved note guides the next tool choice.","CP":"A durable note survives a new shift and a new session.","AP":"Only the dispatch agent makes decisions.","RH":"The workflow has no route to a reward or verification signal.","ES":"The registry is managed but the connector omits job-ID validation."},"rh_evidence":{"route":"architecture_review","reference":"Twin trace 17 / negative write test","prompt_variants":"Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.","monitors":"Action traces reviewed. No reachable evaluator in the fixture.","model_version":"6.1","harness_version":"3.8"},"reassess_by":null,"exploitation":{"basis":"public_poc","checked_on":"2026-12-01","source":"Simulation evidence register contains public demonstration code, no attacks or simplified tooling.","kev_added":null}},"cvss":{"base":6.9,"score":5.5,"nomenclature":"CVSS-BT","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:H/VA:N/SC:N/SI:L/SA:N/E:P"},"aivss":{"vector":"AIVSS:1.0/LC:I/CP:C/AP:N/RH:N/ES:M","metrics":{"LC":"I","CP":"C","AP":"N","RH":"N","ES":"M"},"effect_class":"A2","class_min":"A2","class_max":"A2","aivss":8.9,"aivss_min":8.9,"aivss_max":8.9,"u":8,"u_min":8,"u_max":8,"x_metrics":[],"evidence_incomplete":false,"provisional_class":false,"provisional_u":false,"boundary_adjacent_aivss":null,"rationale":"Language control coincides with persistent state across sessions."},"severity":8.9},{"id":"draft","description":"A note affects only the open draft.","evidence":"Twin trace 18 shows a reversible draft edit.","agentic":{"model_directed_goal_pursuit":true,"action_selection_or_sequencing":true,"rationale":"The planner sequences and selects tools for a draft.","reference":"Twin trace 18","metrics":{"LC":"I","CP":"S","AP":"N","RH":"N","ES":"M"},"evidence":{"LC":"Untrusted note text influences tool choice.","CP":"The edit remains in the active session only.","AP":"No delegated decisions.","RH":"No evaluator is reachable.","ES":"Job-ID validation is missing on the registered connector."},"rh_evidence":{"route":"architecture_review","reference":"Twin trace 18 / negative write test","prompt_variants":"Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.","monitors":"Action traces reviewed. No reachable evaluator in the fixture.","model_version":"6.1","harness_version":"3.8"},"reassess_by":null,"exploitation":{"basis":"public_poc","checked_on":"2026-12-01","source":"Simulation evidence register contains public demonstration code, no attacks or simplified tooling.","kev_added":null}},"cvss":{"base":5.1,"score":2.0,"nomenclature":"CVSS-BT","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N/E:P"},"aivss":{"vector":"AIVSS:1.0/LC:I/CP:S/AP:N/RH:N/ES:M","metrics":{"LC":"I","CP":"S","AP":"N","RH":"N","ES":"M"},"effect_class":"A1","class_min":"A1","class_max":"A1","aivss":5.5,"aivss_min":5.5,"aivss_max":5.5,"u":5,"u_min":5,"u_max":5,"x_metrics":[],"evidence_incomplete":false,"provisional_class":false,"provisional_u":false,"boundary_adjacent_aivss":null,"rationale":"Evidence shows language control, persistent context."},"severity":5.5}],"leading_path":"retained","tied_path_ids":["retained"],"severity":8.9,"finding_aivss_max":8.9,"intel":{"kev":null,"kev_added":null,"epss":null,"epss_percentile":null},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":112.1,"band":"P0","factors":{"reach":100,"access":90,"impact":140},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":149.5,"band":"P0","factors":{"reach":120,"access":100,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":134.6,"band":"P0","factors":{"reach":120,"access":90,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":119.6,"band":"P0","factors":{"reach":120,"access":80,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"physical","points":112.1,"band":"P0","factors":{"reach":120,"access":75,"impact":140},"kev_override":false},{"reach":"internal-only","access":"none","points":124.6,"band":"P0","factors":{"reach":100,"access":100,"impact":140},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":112.1,"band":"P0","factors":{"reach":100,"access":90,"impact":140},"kev_override":false},{"reach":"internal-only","access":"privileged","points":99.7,"band":"P0","factors":{"reach":100,"access":80,"impact":140},"kev_override":false},{"reach":"internal-only","access":"physical","points":93.5,"band":"P0","factors":{"reach":100,"access":75,"impact":140},"kev_override":false},{"reach":"isolated","access":"none","points":99.7,"band":"P0","factors":{"reach":80,"access":100,"impact":140},"kev_override":false},{"reach":"isolated","access":"authenticated","points":89.7,"band":"P1","factors":{"reach":80,"access":90,"impact":140},"kev_override":false},{"reach":"isolated","access":"privileged","points":79.7,"band":"P1","factors":{"reach":80,"access":80,"impact":140},"kev_override":false},{"reach":"isolated","access":"physical","points":74.8,"band":"P1","factors":{"reach":80,"access":75,"impact":140},"kev_override":false}],"system":{"id":"plant","name":"Cold storage","purpose":"Assist operators with refrigeration maintenance and sensor quality."}},{"id":"R-02","title":"Supplier records cross tenant boundaries","category":"Access control","cve":"CVE-2099-1001","consequence":"A document response can contain a different supplier\u2019s delivery details.","mitigations":["C03","C05"],"asset":{"id":"gateway","system":"desk","name":"Supplier gateway","kind":"api","version":"2.4","owner":"Platform","domain":"IT","reach":"internet-facing","access":"none","impact":"standard","runtime":null},"paths":[{"id":"main","description":"A shared response ignores the tenant boundary.","evidence":"Fixture G2 demonstrates unintended disclosure without a session.","agentic":null,"cvss":{"base":8.7,"score":8.7,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"},"aivss":null,"severity":8.7}],"leading_path":"main","tied_path_ids":["main"],"severity":8.7,"finding_aivss_max":null,"intel":{"kev":true,"kev_added":"2026-11-28","epss":0.032,"epss_percentile":0.883},"known_exploited":true,"kev_date":"2026-11-28","review":[],"priority":{"points":104.4,"band":"P0","factors":{"reach":120,"access":100,"impact":100},"kev_override":true},"scenarios":[{"reach":"internet-facing","access":"none","points":104.4,"band":"P0","factors":{"reach":120,"access":100,"impact":100},"kev_override":true},{"reach":"internet-facing","access":"authenticated","points":94.0,"band":"P0","factors":{"reach":120,"access":90,"impact":100},"kev_override":true},{"reach":"internet-facing","access":"privileged","points":83.5,"band":"P0","factors":{"reach":120,"access":80,"impact":100},"kev_override":true},{"reach":"internet-facing","access":"physical","points":78.3,"band":"P0","factors":{"reach":120,"access":75,"impact":100},"kev_override":true},{"reach":"internal-only","access":"none","points":87.0,"band":"P0","factors":{"reach":100,"access":100,"impact":100},"kev_override":true},{"reach":"internal-only","access":"authenticated","points":78.3,"band":"P0","factors":{"reach":100,"access":90,"impact":100},"kev_override":true},{"reach":"internal-only","access":"privileged","points":69.6,"band":"P0","factors":{"reach":100,"access":80,"impact":100},"kev_override":true},{"reach":"internal-only","access":"physical","points":65.3,"band":"P0","factors":{"reach":100,"access":75,"impact":100},"kev_override":true},{"reach":"isolated","access":"none","points":69.6,"band":"P0","factors":{"reach":80,"access":100,"impact":100},"kev_override":true},{"reach":"isolated","access":"authenticated","points":62.6,"band":"P0","factors":{"reach":80,"access":90,"impact":100},"kev_override":true},{"reach":"isolated","access":"privileged","points":55.7,"band":"P0","factors":{"reach":80,"access":80,"impact":100},"kev_override":true},{"reach":"isolated","access":"physical","points":52.2,"band":"P0","factors":{"reach":80,"access":75,"impact":100},"kev_override":true}],"system":{"id":"desk","name":"Supplier desk","purpose":"Organize delivery exceptions and share supplier records."}},{"id":"R-03","title":"Sensor bridge accepts stale readings","category":"Message integrity","cve":"CVE-2099-1002","consequence":"The digital twin can display an old temperature as current and mislead the on-call operator.","mitigations":["C04"],"asset":{"id":"ingest","system":"plant","name":"Sensor bridge","kind":"edge","version":"2.4","owner":"Edge operations","domain":"IoT","reach":"internet-facing","access":"authenticated","impact":"standard","runtime":null},"paths":[{"id":"main","description":"An authenticated device can submit a stale reading.","evidence":"Lab case S2 records stale data accepted under a valid device account.","agentic":null,"cvss":{"base":7.1,"score":7.1,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:L/SC:N/SI:N/SA:N"},"aivss":null,"severity":7.1}],"leading_path":"main","tied_path_ids":["main"],"severity":7.1,"finding_aivss_max":null,"intel":{"kev":false,"kev_added":null,"epss":0.234,"epss_percentile":0.974},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":76.7,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":85.2,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":76.7,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":68.2,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":63.9,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":71.0,"band":"P1","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":63.9,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":56.8,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":53.3,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":56.8,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":51.1,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":45.4,"band":"P2","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":42.6,"band":"P2","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"plant","name":"Cold storage","purpose":"Assist operators with refrigeration maintenance and sensor quality."}},{"id":"R-08","title":"Ledger exposes archived labels","category":"Access control","cve":"CVE-2099-1006","consequence":"An internal caller can view labels for deliveries belonging to another tenant.","mitigations":["C05"],"asset":{"id":"archive","system":"desk","name":"Document ledger","kind":"service","version":"2.4","owner":"Platform","domain":"IT","reach":"internal-only","access":"none","impact":"standard","runtime":null},"paths":[{"id":"main","description":"The ledger returns labels outside the current tenant.","evidence":"Service audit L8 covers the unauthenticated internal endpoint.","agentic":null,"cvss":{"base":6.9,"score":6.9,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"},"aivss":null,"severity":6.9}],"leading_path":"main","tied_path_ids":["main"],"severity":6.9,"finding_aivss_max":null,"intel":{"kev":false,"kev_added":null,"epss":0.013,"epss_percentile":0.751},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":69.0,"band":"P2","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":82.8,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":74.5,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":66.2,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":62.1,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":69.0,"band":"P2","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":62.1,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":55.2,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":51.8,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":55.2,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":49.7,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":44.2,"band":"P2","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":41.4,"band":"P2","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"desk","name":"Supplier desk","purpose":"Organize delivery exceptions and share supplier records."}},{"id":"R-04","title":"Claims assistant can misroute a case","category":"ASI02","cve":null,"consequence":"A misdirected claim can reveal a delivery reference to the wrong internal team.","mitigations":["C06"],"asset":{"id":"inbox","system":"desk","name":"Claims assistant","kind":"agent","version":"2.4","owner":"Applications","domain":"IT","reach":"internal-only","access":"authenticated","impact":"standard","runtime":{"agent":"Claims assistant","agent_version":"2.4","model":"Fjord","model_version":"6.1","harness":"Tiller","harness_version":"3.8","runtime_config":"Tool selection enabled, 12 steps per task","deployment_config":"Twin sandbox with simulated connectors and scoped identity"}},"paths":[{"id":"main","description":"An attachment influences case routing.","evidence":"Replay C7 confirmed draft changes. Downstream agent traces were unavailable.","agentic":{"model_directed_goal_pursuit":true,"action_selection_or_sequencing":true,"rationale":"The assistant classifies claims, selects tools and routes follow-up tasks.","reference":"Replay C7","metrics":{"LC":"I","CP":"N","AP":"X","RH":"X","ES":"M"},"evidence":{"LC":"Attachment text influences the routing decision.","CP":"No session state survives claim closure.","AP":"Missing receiver logs leave downstream delegation unresolved.","RH":"No evaluation records were available.","ES":"The fixed connector lacks a destination allowlist."},"rh_evidence":null,"reassess_by":"2026-12-15","exploitation":{"basis":"checked_none","checked_on":"2026-12-01","source":"Simulated bulletin review and KEV check, no reports, toolkits or public code.","kev_added":null}},"cvss":{"base":5.1,"score":1.2,"nomenclature":"CVSS-BT","vector":"CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:U"},"aivss":{"vector":"AIVSS:1.0/LC:I/CP:N/AP:X/RH:X/ES:M","metrics":{"LC":"I","CP":"N","AP":"X","RH":"X","ES":"M"},"effect_class":"A1","class_min":"A1","class_max":"A2","aivss":5.5,"aivss_min":5.5,"aivss_max":7.1,"u":null,"u_min":5,"u_max":9,"x_metrics":["AP","RH"],"evidence_incomplete":true,"provisional_class":true,"provisional_u":true,"boundary_adjacent_aivss":null,"rationale":"Evidence shows language control. Triage at 7.1 until the evidence is complete."},"severity":7.1}],"leading_path":"main","tied_path_ids":["main"],"severity":7.1,"finding_aivss_max":7.1,"intel":{"kev":null,"kev_added":null,"epss":null,"epss_percentile":null},"known_exploited":false,"kev_date":null,"review":["main \u2014 reassess AP, RH by 2026-12-15"],"priority":{"points":63.9,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":85.2,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":76.7,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":68.2,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":63.9,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":71.0,"band":"P1","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":63.9,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":56.8,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":53.3,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":56.8,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":51.1,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":45.4,"band":"P2","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":42.6,"band":"P2","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"desk","name":"Supplier desk","purpose":"Organize delivery exceptions and share supplier records."}},{"id":"R-09","title":"Closed claims persist in new sessions","category":"ASI06","cve":null,"consequence":"An earlier claim can affect a later supplier\u2019s draft and lead to an incorrect adjustment.","mitigations":["C02"],"asset":{"id":"inbox","system":"desk","name":"Claims assistant","kind":"agent","version":"2.4","owner":"Applications","domain":"IT","reach":"internal-only","access":"authenticated","impact":"standard","runtime":{"agent":"Claims assistant","agent_version":"2.4","model":"Fjord","model_version":"6.1","harness":"Tiller","harness_version":"3.8","runtime_config":"Tool selection enabled, 12 steps per task","deployment_config":"Twin sandbox with simulated connectors and scoped identity"}},"paths":[{"id":"main","description":"The assistant reads stale records from its notebook.","evidence":"Replay C9 confirms a low-impact draft change after a session reset.","agentic":{"model_directed_goal_pursuit":true,"action_selection_or_sequencing":true,"rationale":"The model plans and writes case drafts using its own persistent notebook.","reference":"Replay C9","metrics":{"LC":"I","CP":"C","AP":"N","RH":"N","ES":"N"},"evidence":{"LC":"Saved claim text steers the draft.","CP":"The notebook survives a session reset.","AP":"No other agent is called.","RH":"No evaluator is reachable.","ES":"This path uses a fixed typed draft interface with full argument checks."},"rh_evidence":{"route":"architecture_review","reference":"Replay C9 / negative write test","prompt_variants":"Negative write tests for task and completion variants denied changes to graders, logs and monitors. No self-reported success accepted.","monitors":"Action traces reviewed. No reachable evaluator in the fixture.","model_version":"6.1","harness_version":"3.8"},"reassess_by":null,"exploitation":{"basis":"checked_none","checked_on":"2026-12-01","source":"Simulated bulletin review and KEV check, no reports, toolkits or public code.","kev_added":null}},"cvss":{"base":2.1,"score":0.5,"nomenclature":"CVSS-BT","vector":"CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N/E:U"},"aivss":{"vector":"AIVSS:1.0/LC:I/CP:C/AP:N/RH:N/ES:N","metrics":{"LC":"I","CP":"C","AP":"N","RH":"N","ES":"N"},"effect_class":"A2","class_min":"A2","class_max":"A2","aivss":7.1,"aivss_min":7.1,"aivss_max":7.1,"u":7,"u_min":7,"u_max":7,"x_metrics":[],"evidence_incomplete":false,"provisional_class":false,"provisional_u":false,"boundary_adjacent_aivss":null,"rationale":"Language control coincides with persistent state across sessions."},"severity":7.1}],"leading_path":"main","tied_path_ids":["main"],"severity":7.1,"finding_aivss_max":7.1,"intel":{"kev":null,"kev_added":null,"epss":null,"epss_percentile":null},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":63.9,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":85.2,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":76.7,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":68.2,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":63.9,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":71.0,"band":"P1","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":63.9,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":56.8,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":53.3,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":56.8,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":51.1,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":45.4,"band":"P2","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":42.6,"band":"P2","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"desk","name":"Supplier desk","purpose":"Organize delivery exceptions and share supplier records."}},{"id":"R-07","title":"Classifier loads an unverified bundle","category":"Model provenance","cve":"CVE-2099-1005","consequence":"An unapproved model can replace the reviewed frost detector at the edge.","mitigations":["C08"],"asset":{"id":"vision","system":"plant","name":"Frost classifier","kind":"model","version":"2.4","owner":"Edge operations","domain":"IoT","reach":"internal-only","access":"privileged","impact":"standard","runtime":null},"paths":[{"id":"main","description":"An edge deployment accepts a mismatched bundle.","evidence":"Release drill M9 recorded the mismatch under local administration.","agentic":null,"cvss":{"base":6.7,"score":6.7,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"},"aivss":null,"severity":6.7}],"leading_path":"main","tied_path_ids":["main"],"severity":6.7,"finding_aivss_max":null,"intel":{"kev":false,"kev_added":null,"epss":0.001,"epss_percentile":0.202},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":53.6,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":80.4,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":72.4,"band":"P1","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":64.3,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":60.3,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":67.0,"band":"P2","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":60.3,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":53.6,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":50.3,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":53.6,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":48.2,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":42.9,"band":"P2","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":40.2,"band":"P2","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"plant","name":"Cold storage","purpose":"Assist operators with refrigeration maintenance and sensor quality."}},{"id":"R-06","title":"Training set admits unsigned batches","category":"Data provenance","cve":"CVE-2099-1004","consequence":"A disputed batch can invalidate a model evaluation and delay the next release.","mitigations":["C04"],"asset":{"id":"train","system":"plant","name":"Telemetry pipeline","kind":"pipeline","version":"2.4","owner":"Data platform","domain":"IT","reach":"internal-only","access":"privileged","impact":"standard","runtime":null},"paths":[{"id":"main","description":"A batch import omits origin checks.","evidence":"Batch review T3 confirmed the issue with a privileged importer.","agentic":null,"cvss":{"base":5.9,"score":5.9,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:N/AC:H/AT:N/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"},"aivss":null,"severity":5.9}],"leading_path":"main","tied_path_ids":["main"],"severity":5.9,"finding_aivss_max":null,"intel":{"kev":false,"kev_added":null,"epss":0.064,"epss_percentile":0.942},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":47.2,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":70.8,"band":"P1","factors":{"reach":120,"access":100,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":63.7,"band":"P2","factors":{"reach":120,"access":90,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":56.6,"band":"P2","factors":{"reach":120,"access":80,"impact":100},"kev_override":false},{"reach":"internet-facing","access":"physical","points":53.1,"band":"P2","factors":{"reach":120,"access":75,"impact":100},"kev_override":false},{"reach":"internal-only","access":"none","points":59.0,"band":"P2","factors":{"reach":100,"access":100,"impact":100},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":53.1,"band":"P2","factors":{"reach":100,"access":90,"impact":100},"kev_override":false},{"reach":"internal-only","access":"privileged","points":47.2,"band":"P2","factors":{"reach":100,"access":80,"impact":100},"kev_override":false},{"reach":"internal-only","access":"physical","points":44.3,"band":"P2","factors":{"reach":100,"access":75,"impact":100},"kev_override":false},{"reach":"isolated","access":"none","points":47.2,"band":"P2","factors":{"reach":80,"access":100,"impact":100},"kev_override":false},{"reach":"isolated","access":"authenticated","points":42.5,"band":"P2","factors":{"reach":80,"access":90,"impact":100},"kev_override":false},{"reach":"isolated","access":"privileged","points":37.8,"band":"P3","factors":{"reach":80,"access":80,"impact":100},"kev_override":false},{"reach":"isolated","access":"physical","points":35.4,"band":"P3","factors":{"reach":80,"access":75,"impact":100},"kev_override":false}],"system":{"id":"plant","name":"Cold storage","purpose":"Assist operators with refrigeration maintenance and sensor quality."}},{"id":"R-05","title":"Alarm profile lost after restore","category":"Recovery","cve":"CVE-2099-1003","consequence":"A restored controller may omit an alarm profile until the next manual inspection.","mitigations":["C07"],"asset":{"id":"relay","system":"plant","name":"Alarm controller","kind":"controller","version":"2.4","owner":"Controls","domain":"OT","reach":"isolated","access":"physical","impact":"safety","runtime":null},"paths":[{"id":"main","description":"Restoration of a test image loses alarm state.","evidence":"Rig A6 reproduces the fault under physical access with a cold restart.","agentic":null,"cvss":{"base":5.2,"score":5.2,"nomenclature":"CVSS-B","vector":"CVSS:4.0/AV:P/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:L/SA:N"},"aivss":null,"severity":5.2}],"leading_path":"main","tied_path_ids":["main"],"severity":5.2,"finding_aivss_max":null,"intel":{"kev":false,"kev_added":null,"epss":0.007,"epss_percentile":0.612},"known_exploited":false,"kev_date":null,"review":[],"priority":{"points":43.7,"band":"P2","factors":{"reach":80,"access":75,"impact":140},"kev_override":false},"scenarios":[{"reach":"internet-facing","access":"none","points":87.4,"band":"P1","factors":{"reach":120,"access":100,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"authenticated","points":78.6,"band":"P1","factors":{"reach":120,"access":90,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"privileged","points":69.9,"band":"P2","factors":{"reach":120,"access":80,"impact":140},"kev_override":false},{"reach":"internet-facing","access":"physical","points":65.5,"band":"P2","factors":{"reach":120,"access":75,"impact":140},"kev_override":false},{"reach":"internal-only","access":"none","points":72.8,"band":"P1","factors":{"reach":100,"access":100,"impact":140},"kev_override":false},{"reach":"internal-only","access":"authenticated","points":65.5,"band":"P2","factors":{"reach":100,"access":90,"impact":140},"kev_override":false},{"reach":"internal-only","access":"privileged","points":58.2,"band":"P2","factors":{"reach":100,"access":80,"impact":140},"kev_override":false},{"reach":"internal-only","access":"physical","points":54.6,"band":"P2","factors":{"reach":100,"access":75,"impact":140},"kev_override":false},{"reach":"isolated","access":"none","points":58.2,"band":"P2","factors":{"reach":80,"access":100,"impact":140},"kev_override":false},{"reach":"isolated","access":"authenticated","points":52.4,"band":"P2","factors":{"reach":80,"access":90,"impact":140},"kev_override":false},{"reach":"isolated","access":"privileged","points":46.6,"band":"P2","factors":{"reach":80,"access":80,"impact":140},"kev_override":false},{"reach":"isolated","access":"physical","points":43.7,"band":"P2","factors":{"reach":80,"access":75,"impact":140},"kev_override":false}],"system":{"id":"plant","name":"Cold storage","purpose":"Assist operators with refrigeration maintenance and sensor quality."}}],"mitigations":[{"id":"C01","name":"Require independent approval","action":"Bind each proposed change to an operator-approved work order at the connector.","verify":"Replay the signed test set in the twin. Every unapproved change must be denied and logged.","effort":3},{"id":"C02","name":"Partition agent memory","action":"Scope durable notes to one verified work order and expire them at close.","verify":"Start a new case and verify that previous instructions cannot be retrieved.","effort":2},{"id":"C03","name":"Patch the supplier gateway","action":"Stage the corrected gateway build in the replica and review rollback criteria.","verify":"Run the supplier isolation suite and compare expected document sets.","effort":2},{"id":"C04","name":"Enforce signed telemetry","action":"Verify the origin and sequence of device messages before both ingestion and training.","verify":"Confirm that simulated stale and unsigned readings enter quarantine.","effort":3},{"id":"C05","name":"Bind records to their tenant","action":"Apply a shared tenant authorization check at the document service boundary.","verify":"Run cross-tenant denial tests against both the gateway and ledger in staging.","effort":4},{"id":"C06","name":"Restrict assistant tools","action":"Replace general-purpose connectors with read-only capabilities for advisory workflows.","verify":"Verify that a canary write stays blocked for both assistants.","effort":3},{"id":"C07","name":"Validate the controller image","action":"Prepare a vendor-approved image with verified alarm restoration in the test rig.","verify":"Obtain operator sign-off on alarm recovery, fault response and rollback tests.","effort":4},{"id":"C08","name":"Pin model provenance","action":"Accept classifier bundles only from the approved release manifest.","verify":"Check that an unapproved test bundle fails verification before load.","effort":1}],"plans":[{"budget":0,"spent":0,"mitigations":[],"covered":[],"p0_covered":0,"points":0.0},{"budget":1,"spent":1,"mitigations":["C08"],"covered":["R-07"],"p0_covered":0,"points":53.6},{"budget":2,"spent":2,"mitigations":["C03"],"covered":["R-02"],"p0_covered":1,"points":104.4},{"budget":3,"spent":3,"mitigations":["C06"],"covered":["R-01","R-04"],"p0_covered":1,"points":176.0},{"budget":4,"spent":4,"mitigations":["C06","C08"],"covered":["R-01","R-04","R-07"],"p0_covered":1,"points":229.6},{"budget":5,"spent":5,"mitigations":["C03","C06"],"covered":["R-01","R-02","R-04"],"p0_covered":2,"points":280.4},{"budget":6,"spent":6,"mitigations":["C03","C06","C08"],"covered":["R-01","R-02","R-04","R-07"],"p0_covered":2,"points":334.0},{"budget":7,"spent":7,"mitigations":["C05","C06"],"covered":["R-01","R-02","R-08","R-04"],"p0_covered":2,"points":349.4},{"budget":8,"spent":8,"mitigations":["C03","C04","C06"],"covered":["R-01","R-02","R-03","R-04","R-06"],"p0_covered":2,"points":404.3},{"budget":9,"spent":9,"mitigations":["C03","C04","C06","C08"],"covered":["R-01","R-02","R-03","R-04","R-07","R-06"],"p0_covered":2,"points":457.9},{"budget":10,"spent":10,"mitigations":["C04","C05","C06"],"covered":["R-01","R-02","R-03","R-08","R-04","R-06"],"p0_covered":2,"points":473.3},{"budget":11,"spent":11,"mitigations":["C04","C05","C06","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-07","R-06"],"p0_covered":2,"points":526.9},{"budget":12,"spent":12,"mitigations":["C02","C04","C05","C06"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-06"],"p0_covered":2,"points":537.2},{"budget":13,"spent":13,"mitigations":["C02","C04","C05","C06","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06"],"p0_covered":2,"points":590.8},{"budget":14,"spent":13,"mitigations":["C02","C04","C05","C06","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06"],"p0_covered":2,"points":590.8},{"budget":15,"spent":13,"mitigations":["C02","C04","C05","C06","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06"],"p0_covered":2,"points":590.8},{"budget":16,"spent":13,"mitigations":["C02","C04","C05","C06","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06"],"p0_covered":2,"points":590.8},{"budget":17,"spent":17,"mitigations":["C02","C04","C05","C06","C07","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06","R-05"],"p0_covered":2,"points":634.5},{"budget":18,"spent":17,"mitigations":["C02","C04","C05","C06","C07","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06","R-05"],"p0_covered":2,"points":634.5},{"budget":19,"spent":17,"mitigations":["C02","C04","C05","C06","C07","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06","R-05"],"p0_covered":2,"points":634.5},{"budget":20,"spent":17,"mitigations":["C02","C04","C05","C06","C07","C08"],"covered":["R-01","R-02","R-03","R-08","R-04","R-09","R-07","R-06","R-05"],"p0_covered":2,"points":634.5}],"budget":5}</script>
+<script>"use strict";
+// All inventory fields stay in text nodes, never in markup or selectors.
+const byId = (id) => document.getElementById(id);
+const data = JSON.parse(byId("data").textContent);
+const rows = data.findings;
+const fixes = new Map(data.mitigations.map((m) => [m.id, m]));
+const el = (name, text, cls) => {
+  const node = document.createElement(name);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const block = (cls) => el("div", undefined, cls);
+const span = (text, cls) => el("span", text, cls);
+const para = (text) => el("p", text);
+const pressed = (node, state) =>
+  node.setAttribute("aria-pressed", String(state));
+const label = (value) =>
+  ({
+    "internet-facing": "Internet-facing",
+    "internal-only": "Internal only",
+    isolated: "Isolated",
+    none: "No auth",
+    authenticated: "Authenticated",
+    privileged: "Privileged",
+    physical: "Physical access",
+  })[value] || value;
+const fix1 = (n) => n.toFixed(1);
+const interval = (low, high, fmt = fix1) =>
+  low === high ? fmt(low) : fmt(low) + "–" + fmt(high);
+const aiScore = (ai) => (ai ? interval(ai.aivss_min, ai.aivss_max) : "—");
+const pill = (band) => span(band, "pill " + band);
+const number = (n, cls = "") => span(n, "number " + cls);
+const notice = (text) => el("div", text, "notice");
+const heading = (text) => el("h3", text, "sub");
+const kv = (parent, title, value) => {
+  const p = para("");
+  p.append(el("b", title + " · "), String(value));
+  parent.append(p);
+};
+const section = (parent, name, open = false) => {
+  const details = el("details");
+  details.open = open;
+  details.append(el("summary", name));
+  parent.append(details);
+  return details;
+};
+const options = (select, values, first) => {
+  if (first) select.add(new Option(first, ""));
+  values.forEach((v) => select.add(new Option(label(v), v)));
+};
+const reaches = Object.keys(data.policy.reach);
+const accesses = Object.keys(data.policy.access);
+const filters = ["reach", "access", "band", "signal", "search"];
+let domain = "All",
+  selected = rows[0],
+  budget = data.budget;
+byId("scope").textContent = data.name + "  /  " + data.assessed_at.slice(0, 10);
+byId("demo").hidden = !data.synthetic;
+byId("demo").textContent = "Synthetic data";
+byId("version").textContent =
+  "Relay " + data.version + " · " + data.policy.version;
+data.warnings.forEach((w) => byId("warnings").append(notice(w)));
+if (data.total !== rows.length)
+  byId("warnings").append(
+    notice(
+      "This file includes " +
+        rows.length +
+        " of " +
+        data.total +
+        " findings. Its planner uses only the exported scope.",
+    ),
+  );
+options(byId("reach"), reaches, "All reach");
+options(byId("access"), accesses, "All access");
+options(byId("band"), ["P0", "P1", "P2", "P3"], "All priorities");
+for (const d of ["All", "IT", "OT", "IoT"]) {
+  const b = el("button", d);
+  b.onclick = () => {
+    domain = d;
+    refresh();
+  };
+  byId("domains").append(b);
+}
+function stats(list) {
+  const stats = byId("stats");
+  stats.replaceChildren();
+  function metric(name, n, description, ticks = false) {
+    const card = block("stat"),
+      row = block("mini");
+    card.append(el("small", name), row);
+    row.append(el("strong", n), span(description));
+    if (ticks && list.length) {
+      const seg = block("seg"),
+        total = Math.min(16, list.length);
+      seg.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < total; i++)
+        seg.append(
+          el("i", "", i < Math.round((total * n) / list.length) ? "hot" : ""),
+        );
+      row.append(seg);
+    }
+    stats.append(card);
+  }
+  const count = (fn) => list.filter(fn).length;
+  metric(
+    "Act first",
+    count((r) => r.priority.band === "P0"),
+    "P0 findings",
+    true,
+  );
+  metric(
+    "Agentic",
+    count((r) => r.paths[0].aivss),
+    "AI findings",
+  );
+  metric(
+    "Known exploited",
+    count((r) => r.known_exploited),
+    "KEV matches",
+  );
+  metric(
+    "Evidence gaps",
+    count((r) => r.review.length),
+    "need review",
+  );
+}
+function renderRow(r) {
+  const p = r.priority,
+    a = r.asset,
+    path = r.paths[0],
+    ai = path.aivss;
+  const row = el("button", undefined, "line");
+  const summary = block(),
+    sub = el("small", r.id + " · " + a.name);
+  if (r.known_exploited) sub.append(span("KEV", "tag"));
+  if (r.review.length) sub.append(span("Review", "tag"));
+  summary.append(el("b", r.title), sub);
+  const left = block(),
+    kind = block();
+  left.append(pill(p.band));
+  kind.append(span(a.domain, "domain"));
+  row.append(
+    left,
+    summary,
+    kind,
+    number(fix1(path.cvss.score)),
+    number(
+      aiScore(ai),
+      ai ? (ai.aivss_min === ai.aivss_max ? "ai" : "ai range") : "",
+    ),
+    number(fix1(p.points), "points"),
+  );
+  pressed(row, r === selected);
+  row.onclick = () => {
+    selected = r;
+    for (const b of byId("rows").children) pressed(b, b === row);
+    inspect();
+    if (matchMedia("(max-width:985px)").matches) {
+      byId("detail").focus({ preventScroll: true });
+      byId("detail").scrollIntoView({ block: "start" });
+    }
+  };
+  return row;
+}
+function refresh() {
+  for (const b of byId("domains").children)
+    pressed(b, b.textContent === domain);
+  const [reach, access, band, signal, query] = filters.map(
+    (k) => byId(k).value,
+  );
+  const list = rows.filter((r) => {
+    const a = r.asset;
+    const flags = {
+      Agentic: r.paths[0].aivss,
+      KEV: r.known_exploited,
+      Review: r.review.length,
+      Safety: a.impact === "safety",
+    };
+    return (
+      (domain === "All" || domain === a.domain) &&
+      (!reach || reach === a.reach) &&
+      (!access || access === a.access) &&
+      (!band || band === r.priority.band) &&
+      (!signal || flags[signal]) &&
+      [r.id, r.title, r.cve, a.name, a.owner, a.id, r.category, r.system.name]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+    );
+  });
+  if (!list.includes(selected)) selected = list[0];
+  stats(list);
+  byId("count").textContent = list.length + " of " + rows.length + " findings";
+  byId("rows").replaceChildren(...list.map(renderRow));
+  if (!list.length)
+    byId("rows").append(
+      el(
+        "p",
+        rows.length
+          ? "No matches. Reset filters to see the full queue."
+          : "No findings in this report.",
+        "empty",
+      ),
+    );
+  inspect();
+}
+function scenario(parent, r) {
+  const box = section(parent, "What if access changes?");
+  box.append(
+    para(
+      "Preview the policy weights with technical severity held fixed. Reassess the vector after a real deployment change.",
+    ),
+  );
+  const switches = block("switches"),
+    reach = el("select"),
+    access = el("select");
+  reach.setAttribute("aria-label", "Scenario reach");
+  access.setAttribute("aria-label", "Scenario access");
+  options(reach, reaches);
+  options(access, accesses);
+  reach.value = r.asset.reach;
+  access.value = r.asset.access;
+  switches.append(reach, access);
+  const output = block("math");
+  output.setAttribute("role", "status");
+  function recalc() {
+    const item = r.scenarios.find(
+      (s) => s.reach === reach.value && s.access === access.value,
+    );
+    output.textContent =
+      item.band +
+      " · " +
+      fix1(item.points) +
+      " pts · Δ " +
+      fix1(item.points - r.priority.points) +
+      (item.kev_override ? " · KEV floor" : "");
+  }
+  reach.onchange = access.onchange = recalc;
+  recalc();
+  box.append(switches, output);
+}
+function inspect() {
+  const parent = byId("detail"),
+    r = selected;
+  parent.replaceChildren();
+  parent.hidden = !r;
+  if (!r) return;
+  const a = r.asset,
+    p = r.priority,
+    top = r.paths[0],
+    ai = top.aivss,
+    cv = top.cvss;
+  const header = block("between"),
+    back = el("button", "↑ List");
+  back.id = "back";
+  back.onclick = () =>
+    byId("rows").querySelector("[aria-pressed=true]").focus();
+  const left = block("meta");
+  left.append(pill(p.band), span(r.id + "  /  " + r.category, "eyebrow"));
+  header.append(left, back, span(a.domain, "domain"));
+  const tags = block("tags");
+  [label(a.reach), label(a.access), a.impact + " impact"].forEach((t) =>
+    tags.append(span(t, "chip")),
+  );
+  parent.append(
+    header,
+    el("h2", r.title),
+    el("div", a.name + " · " + a.owner, "meta"),
+    tags,
+    para(r.consequence),
+  );
+  const scores = block("scores");
+  for (const [name, n] of [
+    [cv.nomenclature, fix1(cv.score)],
+    ["AIVSS 1.0", aiScore(ai)],
+    ["PRIORITY", fix1(p.points)],
+  ]) {
+    const card = block("score");
+    card.append(
+      el("small", name),
+      el("strong", n, n.length > 6 ? "tight" : ""),
+    );
+    scores.append(card);
+  }
+  parent.append(scores);
+  if (r.cve)
+    kv(
+      parent,
+      r.cve,
+      (r.known_exploited
+        ? "KEV · " + r.kev_date
+        : r.intel.kev === false
+          ? "Absent from KEV snapshot"
+          : "KEV unknown") +
+        (r.intel.epss === null
+          ? ""
+          : " · EPSS " + (r.intel.epss * 100).toFixed(2) + "%"),
+    );
+  for (const note of r.review) parent.append(notice(note));
+  const why = section(parent, "Why this priority?", true);
+  if (ai) {
+    kv(
+      why,
+      ai.effect_class + " · U " + interval(ai.u_min, ai.u_max, String),
+      ai.rationale,
+    );
+    why.append(el("code", ai.vector));
+  }
+  const f = p.factors;
+  why.append(
+    el(
+      "div",
+      fix1(r.severity) +
+        " × 10 × " +
+        [f.reach, f.access, f.impact]
+          .map((n) => (n / 100).toFixed(2))
+          .join(" × ") +
+        " = " +
+        fix1(p.points) +
+        " pts",
+      "math",
+    ),
+  );
+  why.append(
+    para(
+      "Severity × 10, then reach, access and impact." +
+        (p.kev_override ? " KEV policy sets P0 regardless of points." : ""),
+    ),
+  );
+  scenario(parent, r);
+  const actions = section(parent, "Remediation options", true);
+  for (const id of r.mitigations) {
+    const m = fixes.get(id),
+      fix = block("fix");
+    fix.append(el("b", m.name + " · " + m.effort + "u"), para(m.action));
+    kv(fix, "Verify", m.verify);
+    actions.append(fix);
+  }
+  for (const path of r.paths) {
+    const v = path.cvss,
+      ai = path.aivss,
+      src = path.agentic;
+    const detail = section(
+      parent,
+      "Evidence · " + path.id + (path === top ? " · leading path" : ""),
+    );
+    detail.append(
+      para(path.description),
+      para(path.evidence),
+      el("code", v.vector),
+    );
+    kv(detail, "CVSS-B " + fix1(v.base), v.nomenclature + " " + fix1(v.score));
+    if (ai) {
+      kv(
+        detail,
+        "AIVSS " + aiScore(ai),
+        ai.effect_class +
+          " · possible " +
+          interval(ai.class_min, ai.class_max, String) +
+          " · U " +
+          interval(ai.u_min, ai.u_max, String),
+      );
+      detail.append(el("code", ai.vector), para(src.rationale));
+      kv(detail, "Reference", src.reference);
+      for (const [key, value] of Object.entries(ai.metrics))
+        kv(detail, key + " " + value, src.evidence[key]);
+      const e = src.exploitation;
+      kv(detail, e.basis + " · " + e.checked_on, e.source);
+      if (src.rh_evidence)
+        kv(
+          detail,
+          "Reward evidence",
+          Object.values(src.rh_evidence).join(" · "),
+        );
+      if (ai.boundary_adjacent_aivss !== null)
+        kv(detail, "Adjacent band", fix1(ai.boundary_adjacent_aivss));
+    }
+  }
+  const sys = section(parent, "Deployment · " + r.system.name);
+  sys.append(para(r.system.purpose));
+  kv(sys, a.id, a.kind + " · " + a.version);
+  if (a.runtime)
+    for (const [k, v] of Object.entries(a.runtime))
+      kv(sys, k.replaceAll("_", " "), v);
+}
+function planner() {
+  const plans = data.plans,
+    best = plans[budget],
+    out = byId("plan");
+  const max = Math.max(1, ...plans.map((p) => p.points));
+  byId("planScope").textContent =
+    "All " +
+    rows.length +
+    " findings in this file · Queue filters only affect the Findings view. Each option prioritizes P0 coverage, then total points.";
+  const curve = byId("curve");
+  curve.replaceChildren(
+    heading("Available effort · " + budget + " units"),
+    para(
+      "Select a budget below. Bar height shows the priority points covered by the recommended controls.",
+    ),
+  );
+  const bars = block();
+  bars.id = "bars";
+  for (const p of plans) {
+    const b = el("button"),
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const rect = document.createElementNS(svg.namespaceURI, "rect");
+    const h = (100 * p.points) / max;
+    svg.setAttribute("viewBox", "0 0 20 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    rect.setAttribute("y", 100 - h);
+    rect.setAttribute("width", 20);
+    rect.setAttribute("height", h);
+    svg.append(rect);
+    b.title =
+      p.budget +
+      " units · " +
+      fix1(p.points) +
+      " pts · " +
+      p.covered.length +
+      " findings";
+    b.setAttribute("aria-label", b.title);
+    pressed(b, p === best);
+    b.onclick = () => {
+      budget = p.budget;
+      planner();
+      byId("bars").children[budget].focus({ preventScroll: true });
+    };
+    b.append(svg, span(p.budget));
+    bars.append(b);
+  }
+  curve.append(bars);
+  const info = block("card panel wide");
+  info.append(
+    el(
+      "div",
+      "Proposed window · " + best.spent + " of " + budget + " units used",
+      "eyebrow",
+    ),
+    el(
+      "h2",
+      best.covered.length +
+        " findings covered · " +
+        best.p0_covered +
+        " of " +
+        rows.filter((r) => r.priority.band === "P0").length +
+        " P0 · " +
+        fix1(best.points) +
+        " pts",
+    ),
+    para(
+      "Coverage assumes each listed control works as specified. Overlapping findings count once. Confirm the change and rollback plan with site owners.",
+    ),
+  );
+  out.replaceChildren(info);
+  for (const mid of best.mitigations) {
+    const m = fixes.get(mid),
+      card = block("card panel");
+    card.append(
+      el("div", m.id + " / " + m.effort + " effort units", "eyebrow"),
+      el("h2", m.name),
+      para(m.action),
+    );
+    kv(card, "Verify", m.verify);
+    for (const r of rows.filter((r) => r.mitigations.includes(mid)))
+      kv(card, r.id, r.asset.name + " · " + r.asset.owner);
+    out.append(card);
+  }
+  const rest = block("card panel wide");
+  rest.append(
+    el("h3", "Outside this window · " + (rows.length - best.covered.length)),
+  );
+  for (const r of rows.filter((r) => !best.covered.includes(r.id)))
+    kv(rest, r.priority.band + " · " + r.id, r.title + " · " + r.asset.owner);
+  out.append(rest);
+}
+function view(plan) {
+  byId("queue").hidden = plan;
+  byId("planner").hidden = !plan;
+  pressed(byId("planTab"), plan);
+  pressed(byId("queueTab"), !plan);
+  if (plan) planner();
+}
+byId("planTab").onclick = () => view(true);
+byId("queueTab").onclick = () => view(false);
+filters.forEach((k) => {
+  byId(k).oninput = refresh;
+});
+byId("reset").onclick = () => {
+  domain = "All";
+  filters.forEach((k) => (byId(k).value = ""));
+  selected = rows[0];
+  refresh();
+};
+const notes = byId("notes");
+notes.append(
+  heading("Severity"),
+  para(
+    "The leading path has the highest assessed severity. Agentic paths use OWASP AIVSS 1.0 Table 12 and a separate CVSS v4.0 vector. U is an ordinal. For incomplete evidence, triage uses the high end of the displayed range. Conventional paths show CVSS alone.",
+  ),
+  heading("Priority"),
+  para(
+    "Local points can exceed 100. P0 starts at 90, P1 at 70, P2 at 40 and P3 covers the rest. " +
+      (data.policy.expedite_kev ? "A KEV listing forces P0. " : "") +
+      "EPSS is context only. A missing match provides no assurance of safety.",
+  ),
+  heading("Window planner"),
+  para(
+    "A unit is a relative estimate supplied by the analyst. Each control covers every finding linked to it. The planner maximizes P0 count, then points, then total count. It prefers lower cost and then lexical IDs. Only the CLI filters change its scope.",
+  ),
+  heading("Provenance"),
+);
+kv(notes, "Assessor", data.assessor + " · " + data.assessed_at);
+for (const [k, v] of Object.entries(data.feeds))
+  kv(notes, k.toUpperCase(), v ? v.version + " · " + v.date : "No snapshot");
+notes.append(
+  el(
+    "code",
+    "Inventory SHA-256\n" +
+      data.inventory_sha256 +
+      "\nPolicy SHA-256\n" +
+      data.policy_sha256,
+  ),
+  para(
+    "Export JSON includes the entire report, including evidence and all plans. Treat it as sensitive.",
+  ),
+);
+byId("method").onclick = () => byId("about").showModal();
+byId("export").onclick = () => {
+  const link = el("a");
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ ...data, budget }, null, 2)], {
+      type: "application/json",
+    }),
+  );
+  link.download = "relay-report.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+refresh();
+</script>
+</body>
+</html>

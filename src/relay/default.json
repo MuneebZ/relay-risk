@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "version": "relay-1.0",
+  "reach": {"internet-facing": 120, "internal-only": 100, "isolated": 80},
+  "access": {"none": 100, "authenticated": 90, "privileged": 80, "physical": 75},
+  "impact": {"standard": 100, "essential": 115, "safety": 140},
+  "expedite_kev": true
+}

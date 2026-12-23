@@ -1,0 +1,120 @@
+"""Portable outputs. User content enters the browser as inert JSON only."""
+
+import json
+from base64 import b64encode
+from hashlib import sha256
+from pathlib import Path
+
+UI = Path(__file__).with_name("ui")
+
+
+def pretty(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def html(report: dict) -> str:
+    template = (UI / "index.html").read_text(encoding="utf-8")
+    for name, filename in [("CSS", "style.css"), ("JS", "app.js")]:
+        source = (UI / filename).read_text(encoding="utf-8")
+        digest = b64encode(sha256(source.encode()).digest()).decode("ascii")
+        template = template.replace(f"@@{name}_HASH@@", digest).replace(f"@@{name}@@", source)
+    payload = json.dumps(report, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    return template.replace("@@REPORT@@", payload)
+
+
+def sarif(report: dict) -> str:
+    """One result per deployment finding. Assets have no source line location."""
+    results = []
+    for r in report["findings"]:
+        band = r["priority"]["band"]
+        results.append(
+            {
+                "ruleId": "relay/agentic"
+                if r["finding_aivss_max"] is not None
+                else "relay/component",
+                "level": {"P0": "error", "P1": "error", "P2": "warning", "P3": "note"}[band],
+                "message": {
+                    "text": "{0} · {1} · {2} — {3}",
+                    "arguments": [band, r["asset"]["name"], r["title"], r["consequence"]],
+                },
+                "properties": {
+                    "findingId": r["id"],
+                    "assetId": r["asset"]["id"],
+                    "priority": r["priority"],
+                    "paths": r["paths"],
+                    "review": r["review"],
+                    "mitigations": r["mitigations"],
+                    "knownExploited": r["known_exploited"],
+                },
+            }
+        )
+    driver = {
+        "name": "Relay",
+        "version": report["version"],
+        "rules": [
+            {"id": "relay/agentic", "shortDescription": {"text": "Agentic finding"}},
+            {"id": "relay/component", "shortDescription": {"text": "Component finding"}},
+        ],
+    }
+    return pretty(
+        {
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {"driver": driver},
+                    "results": results,
+                    "properties": {k: v for k, v in report.items() if k != "findings"},
+                }
+            ],
+        }
+    )
+
+
+def brief(report: dict) -> str:
+    rows = report["findings"]
+    plan = report["plans"][report["budget"]]
+    fixes = {m["id"]: m for m in report["mitigations"]}
+    label = " · SYNTHETIC" if report["synthetic"] else ""
+    lines = [
+        f"RELAY  /  {report['name']}{label}",
+        f"{len(rows)} of {report['total']} findings · {report['assessed_at']} · policy {report['policy']['version']}",
+        *report["warnings"],
+        "",
+    ]
+    for r in rows:
+        a, p = r["asset"], r["priority"]
+        lines.extend(
+            [
+                f"{p['band']}  {p['points']:5.1f} pts  {r['id']}  {r['title']}",
+                f"  {a['domain']} · {a['name']} · {a['reach']} · {a['access']} · {a['owner']}",
+                f"  {r['consequence']}",
+            ]
+        )
+        if r["known_exploited"]:
+            lines.append(f"  KEV listed {r['kev_date']}")
+        for path in r["paths"]:
+            cv, ai = path["cvss"], path["aivss"]
+            line = (
+                f"  {path['id']} · {cv['nomenclature']} {cv['score']:.1f} (base {cv['base']:.1f})"
+            )
+            if ai:
+                line += f" · AIVSS {ai['aivss_min']:.1f}–{ai['aivss_max']:.1f} · {ai['effect_class']} · U {ai['u_min']}–{ai['u_max']} · {ai['vector']}"
+            lines.extend([line, "  " + cv["vector"]])
+        lines.extend("  Review · " + note for note in r["review"])
+        lines.extend(["  Fix · " + " OR ".join(fixes[m]["name"] for m in r["mitigations"]), ""])
+    lines.append(
+        f"WINDOW  /  {plan['spent']} of {plan['budget']} effort units · {len(plan['covered'])} findings in scope"
+    )
+    for mid in plan["mitigations"]:
+        m = fixes[mid]
+        lines.extend(
+            [
+                f"  {mid} · {m['name']} ({m['effort']})",
+                f"  {m['action']}",
+                f"  Verify · {m['verify']}",
+            ]
+        )
+    lines.append(
+        "Coverage assumes successful verification. Obtain site approval before any change."
+    )
+    return "\n".join(lines) + "\n"

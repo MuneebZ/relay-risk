@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@JS_HASH@@'; style-src 'sha256-@@CSS_HASH@@'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Relay · Remediation workbench</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#13473f"/><path d="M6 23h6l10-12h6M6 11h6l10 12h6" stroke="#baf48d" stroke-width="3" fill="none"/><circle cx="17" cy="17" r="3" stroke="#13473f" stroke-width="2" fill="white"/></svg>Relay</div>
+    <nav aria-label="Views"><button id="queueTab" aria-pressed="true">Findings</button><button id="planTab" aria-pressed="false">Window planner</button></nav>
+    <div class="tools"><button id="method">Method</button><button id="export" class="primary"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export JSON</button></div>
+  </div>
+</header>
+<main>
+  <noscript>This interactive report requires JavaScript. Use the text or JSON output for a script-free version.</noscript>
+  <div class="kicker"><span id="scope"></span><span id="demo"></span></div>
+  <div id="warnings"></div>
+  <section id="queue">
+    <div class="heading"><h1>Remediation queue</h1><span class="muted" id="count" role="status"></span></div>
+    <div id="stats"></div>
+    <div class="filters">
+      <div id="domains" role="group" aria-label="Domain"></div>
+      <select aria-label="Reach" id="reach"></select>
+      <select aria-label="Access" id="access"></select>
+      <select aria-label="Priority" id="band"></select>
+      <select aria-label="Evidence" id="signal"><option value="">All signals</option><option>Agentic</option><option>KEV</option><option>Review</option><option>Safety</option></select>
+      <input type="search" id="search" placeholder="Find asset, CVE or owner…" aria-label="Search findings">
+      <button id="reset">Reset</button>
+    </div>
+    <div class="split">
+      <div class="panel" id="list">
+        <div class="line labels"><span>Priority</span><span>Finding / Asset</span><span>Domain</span><span>CVSS</span><span>AIVSS</span><span>Points ↓</span></div>
+        <div id="rows"></div>
+      </div>
+      <aside id="detail" class="panel" tabindex="-1" aria-label="Finding inspector"></aside>
+    </div>
+  </section>
+  <section id="planner" hidden>
+    <h1>Window planner</h1>
+    <p id="planScope"></p>
+    <div id="curve" class="panel"></div>
+    <div id="plan" aria-live="polite"></div>
+  </section>
+  <footer><span id="version"></span><span>Offline report · Review before sharing</span></footer>
+</main>
+<dialog id="about" aria-labelledby="methodTitle"><form method="dialog"><button>Close</button></form><h2 id="methodTitle">Reading this report</h2><div id="notes"></div></dialog>
+<script type="application/json" id="data">@@REPORT@@</script>
+<script>@@JS@@</script>
+</body>
+</html>

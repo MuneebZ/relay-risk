@@ -1,0 +1,730 @@
+{
+  "$defs": {
+    "Agentic": {
+      "additionalProperties": false,
+      "properties": {
+        "model_directed_goal_pursuit": {
+          "const": true,
+          "title": "Model Directed Goal Pursuit",
+          "type": "boolean"
+        },
+        "action_selection_or_sequencing": {
+          "const": true,
+          "title": "Action Selection Or Sequencing",
+          "type": "boolean"
+        },
+        "rationale": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "metrics": {
+          "$ref": "#/$defs/Metrics"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "rh_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RewardEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reassess_by": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reassess By"
+        },
+        "exploitation": {
+          "$ref": "#/$defs/Exploitation"
+        }
+      },
+      "required": [
+        "model_directed_goal_pursuit",
+        "action_selection_or_sequencing",
+        "rationale",
+        "reference",
+        "metrics",
+        "evidence",
+        "exploitation"
+      ],
+      "title": "Agentic",
+      "type": "object"
+    },
+    "AssessmentPath": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "cvss": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Cvss",
+          "type": "string"
+        },
+        "evidence": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "agentic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Agentic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "cvss",
+        "evidence"
+      ],
+      "title": "AssessmentPath",
+      "type": "object"
+    },
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "system": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "System",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "model",
+            "pipeline",
+            "api",
+            "agent",
+            "edge",
+            "controller",
+            "service"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "domain": {
+          "enum": [
+            "IT",
+            "OT",
+            "IoT"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "reach": {
+          "enum": [
+            "internet-facing",
+            "internal-only",
+            "isolated"
+          ],
+          "title": "Reach",
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "none",
+            "authenticated",
+            "privileged",
+            "physical"
+          ],
+          "title": "Access",
+          "type": "string"
+        },
+        "impact": {
+          "enum": [
+            "standard",
+            "essential",
+            "safety"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Runtime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "system",
+        "name",
+        "kind",
+        "version",
+        "owner",
+        "domain",
+        "reach",
+        "access",
+        "impact"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "LC": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Lc",
+          "type": "string"
+        },
+        "CP": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Cp",
+          "type": "string"
+        },
+        "AP": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Ap",
+          "type": "string"
+        },
+        "RH": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Rh",
+          "type": "string"
+        },
+        "ES": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Es",
+          "type": "string"
+        }
+      },
+      "required": [
+        "LC",
+        "CP",
+        "AP",
+        "RH",
+        "ES"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Exploitation": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "kev",
+            "reported",
+            "simplified",
+            "public_poc",
+            "checked_none",
+            "unresolved"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "checked_on": {
+          "format": "date",
+          "title": "Checked On",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "kev_added": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Added"
+        }
+      },
+      "required": [
+        "basis",
+        "checked_on",
+        "source"
+      ],
+      "title": "Exploitation",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "asset": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Asset",
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "cve": {
+          "anyOf": [
+            {
+              "pattern": "^CVE-[0-9]{4}-[0-9]{4,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cve"
+        },
+        "consequence": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Consequence",
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "$ref": "#/$defs/AssessmentPath"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Paths",
+          "type": "array"
+        },
+        "mitigations": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Mitigations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "asset",
+        "category",
+        "consequence",
+        "paths",
+        "mitigations"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "Metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "LC": {
+          "enum": [
+            "D",
+            "I",
+            "M",
+            "N",
+            "X"
+          ],
+          "title": "Lc",
+          "type": "string"
+        },
+        "CP": {
+          "enum": [
+            "C",
+            "S",
+            "N",
+            "X"
+          ],
+          "title": "Cp",
+          "type": "string"
+        },
+        "AP": {
+          "enum": [
+            "L",
+            "C",
+            "N",
+            "X"
+          ],
+          "title": "Ap",
+          "type": "string"
+        },
+        "RH": {
+          "enum": [
+            "D",
+            "P",
+            "N",
+            "X"
+          ],
+          "title": "Rh",
+          "type": "string"
+        },
+        "ES": {
+          "enum": [
+            "W",
+            "M",
+            "N",
+            "X"
+          ],
+          "title": "Es",
+          "type": "string"
+        }
+      },
+      "required": [
+        "LC",
+        "CP",
+        "AP",
+        "RH",
+        "ES"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "Mitigation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "verify": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Verify",
+          "type": "string"
+        },
+        "effort": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Effort",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "action",
+        "verify",
+        "effort"
+      ],
+      "title": "Mitigation",
+      "type": "object"
+    },
+    "RewardEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "route": {
+          "enum": [
+            "test",
+            "architecture_review",
+            "verified_episode"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "prompt_variants": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Prompt Variants",
+          "type": "string"
+        },
+        "monitors": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Monitors",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "harness_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route",
+        "reference",
+        "prompt_variants",
+        "monitors",
+        "model_version",
+        "harness_version"
+      ],
+      "title": "RewardEvidence",
+      "type": "object"
+    },
+    "Runtime": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "harness": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness",
+          "type": "string"
+        },
+        "harness_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness Version",
+          "type": "string"
+        },
+        "runtime_config": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Runtime Config",
+          "type": "string"
+        },
+        "deployment_config": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Deployment Config",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "model",
+        "model_version",
+        "harness",
+        "harness_version",
+        "runtime_config",
+        "deployment_config"
+      ],
+      "title": "Runtime",
+      "type": "object"
+    },
+    "System": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "purpose"
+      ],
+      "title": "System",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "synthetic": {
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "assessor": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Assessor",
+      "type": "string"
+    },
+    "assessed_at": {
+      "format": "date-time",
+      "title": "Assessed At",
+      "type": "string"
+    },
+    "systems": {
+      "items": {
+        "$ref": "#/$defs/System"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Systems",
+      "type": "array"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Assets",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "maxItems": 500,
+      "title": "Findings",
+      "type": "array"
+    },
+    "mitigations": {
+      "items": {
+        "$ref": "#/$defs/Mitigation"
+      },
+      "maxItems": 16,
+      "title": "Mitigations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "synthetic",
+    "assessor",
+    "assessed_at",
+    "systems",
+    "assets",
+    "findings",
+    "mitigations"
+  ],
+  "title": "Inventory",
+  "type": "object"
+}
