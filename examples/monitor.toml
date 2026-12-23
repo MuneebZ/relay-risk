@@ -1,0 +1,7 @@
+# Public monitor. Select only publishers suitable for your own deployment.
+version = 1
+enabled = [
+    "ghsa", "nvd", "ics", "alerts", "kev", "epss",
+    "msrc", "paloalto", "fortinet", "ubuntu", "aws"
+]
+# Cisco RSS has use restrictions. Read the terms in docs/intelligence.md before opting in.

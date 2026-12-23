@@ -142,13 +142,35 @@ def _probability(field: str) -> float:
     return float(field)
 
 
-def _load_epss(path: Path) -> tuple[dict[str, Forecast], Meta]:
+def _load_epss(
+    path: Path, *, verified: Meta | None = None, wanted: set[str] | None = None
+) -> tuple[dict[str, Forecast], Meta]:
     raw = _read(path, _EPSS_LIMIT)
     source = io.BytesIO(raw)
     index: dict[str, Forecast] = {}
     compressed = raw.startswith(b"\x1f\x8b")
     with gzip.GzipFile(fileobj=source, mode="rb") if compressed else source as stream:
         lines = _lines(stream)
+        # A local catalog has already checked every field and duplicate at ingestion.
+        # Recheck the exact bytes. Stream past unrelated rows without allocating
+        # a Python dictionary entry and two floats for every CVE in the world.
+        if verified is not None and wanted is not None:
+            if hashlib.sha256(raw).hexdigest() != verified["sha256"]:
+                raise ValueError("snapshot hash mismatch")
+            keys = {key.encode("ascii") for key in wanted}
+            total = 0
+            while keys and (line := stream.readline(257)):
+                total += len(line)
+                if total > _EPSS_LIMIT or len(line) > 256:
+                    raise ValueError("unexpected stored EPSS size")
+                if b'"' in line:  # Legal quoted CSV needs the full CSV parser.
+                    return _load_epss(path)
+                key, _, rest = line.partition(b",")
+                if key in keys:
+                    score, rank = rest.decode("ascii").rstrip("\r\n").split(",")
+                    index[key.decode("ascii")] = (_probability(score), _probability(rank))
+                    keys.remove(key)
+            return index, verified
         header = _METADATA.fullmatch(next(lines, "").rstrip("\r\n"))
         reader = csv.reader(lines, strict=True)
         if not header or next(reader, None) != ["cve", "epss", "percentile"]:
@@ -166,14 +188,24 @@ def _load_epss(path: Path) -> tuple[dict[str, Forecast], Meta]:
     return index, _metadata(raw, header[1], header[2], len(index))
 
 
-def load_feeds(kev: Path | None = None, epss: Path | None = None) -> Feeds:
+def load_feeds(
+    kev: Path | None = None,
+    epss: Path | None = None,
+    *,
+    verified_epss: Meta | None = None,
+    wanted: set[str] | None = None,
+) -> Feeds:
     """Build exact-match indexes, rejecting a malformed input as a whole."""
     try:
         catalog, kev_meta = _load_kev(kev) if kev is not None else (None, None)
     except (ValueError, OSError, RecursionError) as exc:
         raise ValueError("Invalid KEV snapshot. Check the catalog, count and dates.") from exc
     try:
-        forecasts, epss_meta = _load_epss(epss) if epss is not None else ({}, None)
+        forecasts, epss_meta = (
+            _load_epss(epss, verified=verified_epss, wanted=wanted)
+            if epss is not None
+            else ({}, None)
+        )
     except (ValueError, OSError, EOFError, csv.Error, zlib.error) as exc:
         raise ValueError("Invalid EPSS snapshot. Check the header, rows and gzip data.") from exc
     return Feeds(catalog, forecasts, {"kev": kev_meta, "epss": epss_meta})

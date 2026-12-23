@@ -1,0 +1,18 @@
+# No paid service or key required. A first-page sample and a rolling RSS channel.
+version = 1
+enabled = ["redhat", "bulletins"]
+
+[feeds.redhat]
+type = "json"
+params = { per_page = "20" }
+
+[feeds.redhat.fields]
+id = "CVE"
+title = "bugzilla_description"
+link = "resource_url"
+cves = "CVE"
+published = "public_date"
+products = "affected_packages"
+
+[feeds.bulletins]
+type = "rss"

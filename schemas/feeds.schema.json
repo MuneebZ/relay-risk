@@ -1,0 +1,319 @@
+{
+  "$defs": {
+    "Feed": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "json",
+            "rss"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "auth": {
+          "default": "none",
+          "enum": [
+            "none",
+            "bearer",
+            "header"
+          ],
+          "title": "Auth",
+          "type": "string"
+        },
+        "header": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Header"
+        },
+        "spacing_seconds": {
+          "default": 2,
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Spacing Seconds",
+          "type": "integer"
+        },
+        "params": {
+          "maxProperties": 20,
+          "patternProperties": {
+            "^[a-zA-Z0-9_.-]{1,64}$": {
+              "type": "string"
+            }
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Items"
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fields"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "since_param": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9_.-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since Param"
+        },
+        "until_param": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9_.-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Until Param"
+        },
+        "cursor_param": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9_.-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor Param"
+        },
+        "cursor_path": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor Path"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Feed",
+      "type": "object"
+    },
+    "Fields": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+          "title": "Title",
+          "type": "string"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Link"
+        },
+        "cves": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cves"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified"
+        },
+        "products": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Products"
+        },
+        "cpes": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpes"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "vector": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vector"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "maxLength": 150,
+              "pattern": "^[a-zA-Z0-9_@/-]+(\\.[a-zA-Z0-9_@/-]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "Fields",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "enabled": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Enabled",
+      "type": "array"
+    },
+    "feeds": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Feed"
+      },
+      "maxProperties": 50,
+      "title": "Feeds",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "enabled"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

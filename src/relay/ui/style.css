@@ -935,3 +935,13 @@ button:disabled {
     padding: 14px;
   }
 }
+
+.kicker a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+#records .meta,
+#records summary,
+#records .fix {
+  overflow-wrap: anywhere;
+}

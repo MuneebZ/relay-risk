@@ -8,7 +8,7 @@ Record the assessment timestamp with UTC offset, the assessor, component version
 
 A path has one CVSS v4.0 vector. For agentic paths, confirm both scope conditions, record runtime identity and map [exploit maturity](cvss.md) before scoring. Relay checks consistency between the evidence rung and explicit E. An attested KEV listing also applies across deployments of the same CVE. Resolve conflicting dates or rungs before export. A missing snapshot stays unknown. A conventional path preserves the supplied vector even if KEV changes its local priority.
 
-The importer joins [local catalog and forecast snapshots](feeds.md) by exact CVE. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
+The importer joins [local catalog and forecast snapshots](feeds.md) by exact CVE. With [a collected catalog](collection.md), publisher notices appear as supporting records. Only the validated official snapshots participate in KEV and EPSS lookups. An issuer CVSS rating or a custom status never replaces an assessed vector. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
 
 ## 2. Compute severity
 
@@ -62,9 +62,9 @@ The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, inva
 
 1. Validate the priority bands against adjudicated decisions, especially disagreements between the safety owner and the enterprise queue.
 2. Check whether one access prerequisite per deployment represents the intended estate. Consider per-path access for shared gateways.
-3. Have two assessors code LC, CP, AP, RH and ES independently. Publish disagreements by metric before expanding automation.
+3. Use [the paired comparison](evaluation.md) after two assessors code LC, CP, AP, RH and ES independently. Publish disagreements by metric before expanding automation.
 4. Decide whether to add licensed advisory adapters or a validated SSVC/BOD track after the evidence model has been tested on sanctioned records.
 
 ## Portfolio summary
 
-Relay is an offline decision tool for AI and cyber-physical security teams. It traces individual findings from CVSS and OWASP AIVSS evidence through local exposure policy to a constrained maintenance plan. Its synthetic cold-storage demonstration shows how persistent agent memory changes a priority, where missing evidence matters and which fixes fit a five-unit window.
+Relay combines configurable advisory collection with offline decision support for AI and cyber-physical security teams. It traces individual findings from CVSS and OWASP AIVSS evidence through local exposure policy to a constrained maintenance plan. Its synthetic cold-storage demonstration shows how persistent agent memory changes a priority, where missing evidence matters and which fixes fit a five-unit window.

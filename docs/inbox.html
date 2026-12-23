@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PO7yspcFUwWVSGfmRw20mljEPyjkjs4OLNMobNcGMb4='; style-src 'sha256-yGtahiOv4nuzXpDggXIh5rVaUcfAd8VV8lsDUymtGeg='; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IjvwMXG3Vvpjmgd/HBxS3ER47mjcLii3SnCFwXgJPdM='; style-src 'sha256-bU2VuvFZmrQ0dOH8g0BJsQi9rFb1+3rbbm9G03uzJFs='; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <title>Relay · Advisory inbox</title>
 <style>:root {
   color-scheme: light;
@@ -942,6 +942,16 @@ button:disabled {
     padding: 14px;
   }
 }
+
+.kicker a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+#records .meta,
+#records summary,
+#records .fix {
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
 <body>
@@ -951,7 +961,7 @@ button:disabled {
 <strong>Advisory inbox</strong><div class="tools"><button id="health">Source health</button></div></div></header>
 <main>
 <noscript>JavaScript is required for the interactive inbox. Use JSON or text output instead.</noscript>
-<div class="kicker">Public intelligence · Offline snapshot</div>
+<div class="kicker">Advisory collection · Offline snapshot</div>
 <h1>Advisory inbox</h1>
 <p>Records are grouped by CVE. A mention does not confirm that a product or deployment is affected. Open the issuer’s notice before assigning a finding.</p>
 <div id="warnings"></div>
@@ -961,11 +971,17 @@ button:disabled {
 <div class="between"><span class="muted" id="range" role="status"></span><div class="meta"><button id="prev">Previous</button><button id="next">Next</button></div></div>
 <div class="panel" id="records"></div>
 <footer>Relay · Check dates and applicability before acting</footer>
-<p>This product uses data from the NVD API but is not endorsed or certified by the NVD. EPSS by FIRST and Empirical Security. GitHub Advisory Database content is provided under CC BY 4.0. See source links for original notices.</p>
+<p>This product uses data from the NVD API but is not endorsed or certified by the NVD. EPSS by FIRST and Empirical Security. GitHub Advisory Database content is provided under CC BY 4.0. Cisco notices, where present, are from Cisco Systems, Inc. See source links for original notices.</p>
 </main>
 <dialog id="about"><form method="dialog"><button>Close</button></form><h2>Source health</h2><div id="sources"></div></dialog>
-<script type="application/json" id="data">{"schema_version":"1.0","sources":{"kev":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","validators":{"url":"https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"},"metadata":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"37bb2e7ddaedf6c50b5e5eea1ff02647fde4cbe5afa59b287d2c39e236920b09","count":1},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"epss":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","validators":{"url":"https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"},"metadata":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"af92ff40c814ce3e2c087150be24153f58f9cd22727ddc4c0477b77734b23156","count":6},"received":6,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"ghsa":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","validators":{},"metadata":{},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"ics":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","validators":{"url":"https://www.cisa.gov/cybersecurity-advisories/ics-advisories.xml"},"metadata":{},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"}},"warnings":["Synthetic training data only. Sources, dates and identifiers in this preview illustrate the format."],"total":2,"advisories":[{"id":"CVE-2099-1001","cve":"CVE-2099-1001","updated":"2026-12-01T12:00:00Z","sources":["ghsa","kev"],"records":[{"source":"ghsa","identifier":"GHSA-demo-demo-demo","title":"Training fixture \u00b7 Supplier records cross tenant boundaries","link":"https://github.com/advisories/GHSA-demo-demo-demo","published":"2026-11-28T12:00:00Z","modified":"2026-12-01T12:00:00Z","status":"active","relation":"record","products":["demo:supplier-gateway \u003c 2.5"],"cpes":[],"cvss":[],"partial":false,"cve_count":1},{"source":"kev","identifier":"CVE-2099-1001","title":"Fictional advisory","link":"https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2099-1001","published":"2026-11-28","modified":null,"status":"active","relation":"record","products":["Example Demo"],"cpes":[],"cvss":[],"partial":false,"cve_count":1}],"kev":true,"kev_added":"2026-11-28","epss":0.032,"epss_percentile":0.883},{"id":"CVE-2099-1003","cve":"CVE-2099-1003","updated":"2026-11-29T11:00:00Z","sources":["ics"],"records":[{"source":"ics","identifier":"demo-ics","title":"Training fixture - alarm profile restore","link":"https://example.invalid/plant","published":"2026-11-29T11:00:00Z","modified":null,"status":"active","relation":"mention","products":[],"cpes":[],"cvss":[],"partial":false,"cve_count":1}],"kev":false,"kev_added":null,"epss":0.007,"epss_percentile":0.612}],"synthetic":true}</script>
+<script type="application/json" id="data">{"schema_version":"1.0","sources":{"kev":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","metadata":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"37bb2e7ddaedf6c50b5e5eea1ff02647fde4cbe5afa59b287d2c39e236920b09","count":1},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"epss":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","metadata":{"date":"2026-12-01","version":"demo.2026.12.01","sha256":"af92ff40c814ce3e2c087150be24153f58f9cd22727ddc4c0477b77734b23156","count":6},"received":6,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"ghsa":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","metadata":{},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"},"ics":{"enabled":true,"attempt":"2026-12-01T16:00:00Z","metadata":{},"received":1,"status":"ok","error":null,"requests":1,"success":"2026-12-01T16:00:00Z","through":"2026-12-01T16:00:00Z"}},"warnings":["Synthetic training data only. Sources, dates and identifiers in this preview illustrate the format."],"total":2,"advisories":[{"id":"CVE-2099-1001","cve":"CVE-2099-1001","updated":"2026-12-01T12:00:00Z","sources":["ghsa","kev"],"records":[{"source":"ghsa","identifier":"GHSA-demo-demo-demo","title":"Training fixture \u00b7 Supplier records cross tenant boundaries","link":"https://github.com/advisories/GHSA-demo-demo-demo","published":"2026-11-28T12:00:00Z","modified":"2026-12-01T12:00:00Z","status":"active","relation":"record","products":["demo:supplier-gateway \u003c 2.5"],"cpes":[],"cvss":[],"partial":false,"cve_count":1},{"source":"kev","identifier":"CVE-2099-1001","title":"Fictional advisory","link":"https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2099-1001","published":"2026-11-28","modified":null,"status":"active","relation":"record","products":["Example Demo"],"cpes":[],"cvss":[],"partial":false,"cve_count":1}],"kev":true,"kev_added":"2026-11-28","epss":0.032,"epss_percentile":0.883},{"id":"CVE-2099-1003","cve":"CVE-2099-1003","updated":"2026-11-29T11:00:00Z","sources":["ics"],"records":[{"source":"ics","identifier":"demo-ics","title":"Training fixture - alarm profile restore","link":"https://example.invalid/plant","published":"2026-11-29T11:00:00Z","modified":null,"status":"active","relation":"mention","products":[],"cpes":[],"cvss":[],"partial":false,"cve_count":1}],"kev":false,"kev_added":null,"epss":0.007,"epss_percentile":0.612}],"synthetic":true}</script>
 <script>"use strict";
+function probability(value) {
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  if (value > 0.9999 && value < 1) return ">99.99%";
+  return (value * 100).toFixed(2) + "%";
+}
+
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
 const rows = data.advisories;
@@ -975,6 +991,15 @@ const el = (tag, value, style) => {
   if (style) node.className = style;
   return node;
 };
+if (
+  data.synthetic &&
+  location.protocol === "https:" &&
+  location.hostname === "muneebz.github.io"
+) {
+  const dest = el("a", "← Remediation queue");
+  dest.href = "./";
+  document.querySelector(".kicker").append(dest);
+}
 const allowed = {
   kev: ["www.cisa.gov"],
   ics: ["www.cisa.gov"],
@@ -991,14 +1016,23 @@ const allowed = {
 };
 function detail(parent, r) {
   const div = el("div", "", "fix");
-  div.append(el("strong", r.source.toUpperCase() + " · " + r.title));
+  div.append(
+    el(
+      "strong",
+      (r.source === "cisco" ? "Cisco Systems, Inc." : r.source.toUpperCase()) +
+        " · " +
+        r.title,
+    ),
+  );
   div.append(
     el(
       "p",
       [
         r.status,
         r.relation,
-        r.published ? "Published " + r.published : "",
+        r.published
+          ? (r.source === "kev" ? "Added to KEV " : "Published ") + r.published
+          : "",
         r.modified ? "Modified " + r.modified : "",
       ]
         .filter(Boolean)
@@ -1042,6 +1076,8 @@ function detail(parent, r) {
   } catch {
     /* An invalid upstream link remains inert. */
   }
+  if (r.link && !data.synthetic && !div.querySelector("a"))
+    div.append(el("code", r.link));
   parent.append(div);
 }
 for (const [name, info] of Object.entries(data.sources)) {
@@ -1058,6 +1094,15 @@ for (const [name, info] of Object.entries(data.sources)) {
     ),
     el("p", info.error || info.metadata?.date || ""),
   );
+}
+if (!data.synthetic) {
+  const dates = Object.values(data.sources)
+    .flatMap((s) => (s.success ? [s.success] : []))
+    .sort();
+  if (dates.length)
+    document
+      .querySelector(".kicker")
+      .append(el("span", "· Last success " + dates.at(-1)));
 }
 $("health").onclick = () => $("about").showModal();
 data.warnings.forEach((n) => $("warnings").append(el("p", n, "notice")));
@@ -1108,9 +1153,7 @@ function display() {
     );
     if (g.kev) meta.append(el("span", "KEV · " + g.kev_added, "pill P0"));
     if (g.epss !== null)
-      meta.append(
-        el("span", "EPSS " + (g.epss * 100).toFixed(2) + "%", "chip"),
-      );
+      meta.append(el("span", "EPSS " + probability(g.epss), "chip"));
     if (g.records.some((r) => r.status !== "active"))
       meta.append(el("span", "Check status", "pill P1"));
     const selected = $("source").value;
@@ -1138,7 +1181,8 @@ function filter() {
     return [
       true,
       g.kev,
-      g.sources.length > 1,
+      new Set(g.sources.map((s) => (s === "ghsa-graphql" ? "ghsa" : s))).size >
+        1,
       !g.cve,
       g.records.some((r) => r.status !== "active"),
     ][$("intel").selectedIndex];

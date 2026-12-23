@@ -110,7 +110,13 @@ def rss_items(name, raw):
         title = clean(item.findtext("title") or "")
         url = item.findtext("link") or ""
         identifier = clean(item.findtext("guid") or url)
-        if urlsplit(url).scheme != "https" or not urlsplit(url).hostname:
+        if (
+            urlsplit(url).scheme != "https"
+            or not urlsplit(url).hostname
+            or urlsplit(url).username is not None
+            or len(url) > 2048
+            or not url.isprintable()
+        ):
             raise ValueError("invalid RSS link")
         published = timestamp(item.findtext("pubDate"))
         # Only index identifiers. A CVE reference in prose does not establish applicability.
@@ -383,7 +389,7 @@ SOURCES: dict[str, Adapter] = {
         name: snapshot_adapter(name, url) for name, url in {**RSS, "kev": KEV, "epss": EPSS}.items()
     },
 }
-DEFAULT = [name for name in SOURCES if name != "ghsa-graphql"]
+DEFAULT = ["ghsa", "nvd", "ics", "alerts", "kev", "epss"]
 
 
 def window_for(last_success, now, hours, validators):

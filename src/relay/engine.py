@@ -137,12 +137,17 @@ def assess(
     epss: Path | None = None,
     query: Query = Query(),
     budget: int = 5,
+    catalog_feeds=None,
 ) -> dict:
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError("budget must be in 0..20")
     data, source_hash = read_model(inventory, Inventory)
     policy, policy_hash = read_model(policy_path, Policy)
-    feeds = load_feeds(kev, epss)
+    feeds = (
+        catalog_feeds({f.cve for f in data.findings if f.cve})
+        if catalog_feeds
+        else load_feeds(kev, epss)
+    )
     assets = {asset.id: asset for asset in data.assets}
     systems = {s.id: s for s in data.systems}
     # A KEV listing applies to the CVE across paths and deployments.

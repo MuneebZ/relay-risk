@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: "27 */6 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/collect.yml"
-      - "src/relay/collect/**"
 
 permissions:
   contents: read
@@ -36,7 +31,7 @@ jobs:
         env:
           RELAY_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          .venv/bin/relay collect --graphql --hours 12 --summary >> "$GITHUB_STEP_SUMMARY"
+          .venv/bin/relay collect --config examples/monitor.toml --graphql --hours 12 --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise offline lookup after polling
         if: always()
         run: .venv/bin/relay inbox --limit 1 --format json > /dev/null

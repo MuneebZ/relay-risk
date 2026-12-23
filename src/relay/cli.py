@@ -8,21 +8,35 @@ from typing import get_args
 
 from . import __version__, report
 from .collect import commands as live
+from .collect.custom import Profile
+from .collect.sources import Notice
 from .collect.store import catalog
 from .engine import DEFAULT_POLICY, Query, assess
 from .models import Access, Band, Domain, Inventory, Policy, Reach
 from .planner import MAX_BUDGET
 
+SCHEMAS = {"inventory": Inventory, "policy": Policy, "feeds": Profile, "notice": Notice}
+
 
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(
-        prog="relay", description="Offline AI and cyber-physical risk triage", allow_abbrev=False
+        prog="relay",
+        description="Collect advisories and assess AI and cyber-physical risk offline",
+        allow_abbrev=False,
     )
     top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True)
     live.register(commands)
+    compare = commands.add_parser(
+        "compare", help="Compare paired ratings of identical evidence", allow_abbrev=False
+    )
+    compare.add_argument("left", type=Path)
+    compare.add_argument("right", type=Path)
+    compare.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
+    compare.add_argument("--kev", type=Path)
+    compare.add_argument("--epss", type=Path)
     schema = commands.add_parser("schema", help="Print JSON Schema")
-    schema.add_argument("model", choices=["inventory", "policy"])
+    schema.add_argument("model", choices=sorted(SCHEMAS))
     for command, help_text in [
         ("validate", "Validate records, references and scores"),
         ("assess", "Rank findings and plan mitigations"),
@@ -55,10 +69,24 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if args.command == "schema":
-        model = Inventory if args.model == "inventory" else Policy
+        model = SCHEMAS[args.model]
         sys.stdout.write(report.pretty(model.model_json_schema()))
         return 0
     try:
+        if args.command == "compare":
+            from .review import compare
+
+            print(
+                report.pretty(
+                    compare(
+                        args.left, args.right, policy_path=args.policy, kev=args.kev, epss=args.epss
+                    )
+                ),
+                end="",
+            )
+            return 0
+        if args.command == "preview-feed":
+            return live.preview_feed(args)
         if args.command == "collect":
             return live.poll(args)
         if args.command == "inbox":
@@ -73,7 +101,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("choose --intel or explicit snapshots")
             with catalog(args.intel) as cache:
                 return cache.attach(
-                    assess(args.inventory, policy_path=args.policy, **cache.paths, **options)
+                    assess(
+                        args.inventory,
+                        policy_path=args.policy,
+                        catalog_feeds=cache.feeds,
+                        **options,
+                    )
                 )
 
         if args.command == "validate":

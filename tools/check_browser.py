@@ -78,5 +78,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.locator("#intel").select_option(label="KEV listed")
     assert page.locator("#records details").count() == 1
     assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth")
+    for width in [320, 390, 768, 1024, 1440]:
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth"), width
+        assert page.locator("#search").bounding_box()["width"] >= 140
+    page.locator("#health").click()
+    assert "GHSA" in page.locator("#about").inner_text()
+    page.keyboard.press("Escape")
+    assert page.evaluate(
+        "[probability(0),probability(0.00001),probability(0.99999),probability(1)]"
+    ) == ["0.00%", "<0.01%", ">99.99%", "100.00%"]
     assert not errors
     browser.close()

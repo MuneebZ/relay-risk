@@ -1,11 +1,12 @@
-"""Narrow HTTP client for the built-in public feeds. Never follow advisory links."""
+"""HTTPS for fixed public sources and explicitly bound operator endpoints."""
 
 import json
 import os
 import random
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
+from http.client import IncompleteRead, RemoteDisconnected
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -59,15 +60,57 @@ def delay(headers, attempt):
     return 2**attempt + random.random()
 
 
+@dataclass(frozen=True, repr=False)
+class Endpoint:
+    """An operator-supplied origin and path. Only query parameters may vary."""
+
+    url: str
+    headers: dict[str, str] = field(default_factory=dict)
+    spacing: int = 2
+
+    def __post_init__(self):
+        try:
+            parsed = urlsplit(self.url)
+            if (
+                not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.scheme != "https"
+                or parsed.port == 0
+                or "?" in self.url
+                or "#" in self.url
+                or "\\" in self.url
+                or not self.url.isascii()
+                or not self.url.isprintable()
+                or " " in self.url
+                or "%" in parsed.netloc
+                or len(self.url) > 2048
+            ):
+                raise ValueError
+        except ValueError:
+            raise Unavailable("invalid HTTPS endpoint") from None
+
+
 class Client:
     def __init__(self):
         self.opener = build_opener(NoRedirect())
         self.next_request = {}
         self.calls = 0
 
-    def get(self, url, *, validators=None, query=None, limit=16 * 1024 * 1024):
+    def get(
+        self,
+        url,
+        *,
+        validators=None,
+        query=None,
+        limit=16 * 1024 * 1024,
+        binding: Endpoint | None = None,
+    ):
         host = urlsplit(url).netloc
-        if urlsplit(url).scheme != "https" or host not in ALLOWED:
+        if binding:
+            if query or url.partition("?")[0] != binding.url or "#" in url:
+                raise Unavailable("endpoint mismatch")
+        elif urlsplit(url).scheme != "https" or host not in ALLOWED:
             raise Unavailable("unapproved endpoint")
         headers = {
             "User-Agent": "Relay-risk/1.1 (+https://github.com/MuneebZ/relay-risk)",
@@ -78,13 +121,15 @@ class Client:
                 headers["If-None-Match"] = validators["etag"]
             if validators.get("last-modified"):
                 headers["If-Modified-Since"] = validators["last-modified"]
-        if host == GITHUB:
+        if binding:
+            headers.update(binding.headers)
+        elif host == GITHUB:
             headers["Accept"] = "application/vnd.github+json"
             if token := os.getenv("RELAY_GITHUB_TOKEN"):
                 headers["Authorization"] = "Bearer " + token
             elif query:
                 raise Unavailable("GraphQL needs RELAY_GITHUB_TOKEN")
-        if host == NVD and (key := os.getenv("RELAY_NVD_KEY")):
+        if not binding and host == NVD and (key := os.getenv("RELAY_NVD_KEY")):
             headers["apiKey"] = key
         if query:
             if host != GITHUB:
@@ -95,7 +140,9 @@ class Client:
             wait = self.next_request.get(host, 0) - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
-            self.next_request[host] = time.monotonic() + (6.2 if host == NVD else 1.05)
+            self.next_request[host] = time.monotonic() + max(
+                6.2 if host == NVD else 1.05, binding.spacing if binding else 0
+            )
             self.calls += 1
             try:
                 with self.opener.open(
@@ -117,7 +164,12 @@ class Client:
                 if code == 304 and validators:
                     return Response(b"", info, True)
                 # FIRST redirects the stable URL to a dated file on its own host.
-                if code in (301, 302, 303, 307, 308) and host == EPSS and attempt == 0:
+                if (
+                    code in (301, 302, 303, 307, 308)
+                    and not binding
+                    and host == EPSS
+                    and attempt == 0
+                ):
                     target = urljoin(url, info.get("location", ""))
                     if urlsplit(target).scheme == "https" and urlsplit(target).netloc == EPSS:
                         url = target
@@ -128,7 +180,14 @@ class Client:
                 )
                 if not limited and code not in {408, 429, 500, 502, 503, 504}:
                     raise Unavailable(reason) from None
-            except (URLError, TimeoutError, ConnectionError, OSError):
+            except (
+                URLError,
+                TimeoutError,
+                ConnectionError,
+                OSError,
+                IncompleteRead,
+                RemoteDisconnected,
+            ):
                 info = {}
                 reason = "connection failed"
             seconds = delay(info, attempt)

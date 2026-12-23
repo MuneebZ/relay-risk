@@ -32,7 +32,11 @@ jobs:
           node --check src/relay/ui/app.js
           node --check src/relay/ui/inbox.js
           uv run --locked python tools/build_inbox.py
-          git diff --exit-code -- docs/inbox.html
+          uv run --locked relay preview-feed team examples/team.json --config examples/feeds.toml > /dev/null
+          uv run --locked python tools/review_demo.py > docs/checks/sensitivity.json
+          uv run --locked relay schema feeds > schemas/feeds.schema.json
+          uv run --locked relay schema notice > schemas/notice.schema.json
+          git diff --exit-code -- docs/inbox.html docs/checks/sensitivity.json schemas
       - name: Build and exercise the distribution
         run: |
           uv build --wheel

@@ -173,3 +173,20 @@ def test_missing_and_nonregular_inputs_fail(tmp_path):
         load_feeds(kev=tmp_path / "missing")
     with pytest.raises(ValueError, match="EPSS"):
         load_feeds(epss=tmp_path)
+
+
+@pytest.mark.parametrize("quoted", [False, True])
+@pytest.mark.parametrize("compressed", [False, True])
+def test_verified_catalog_subset_equals_full_parser(tmp_path, quoted, compressed):
+    path = tmp_path / "scores"
+    data = EPSS.read_bytes()
+    if quoted:
+        data = data.replace(b"CVE-2099-1001", b'"CVE-2099-1001"')
+    path.write_bytes(gzip.compress(data) if compressed else data)
+    all_scores = load_feeds(epss=path)
+    wanted = {"CVE-2099-1001", "CVE-2099-1003", "CVE-2099-5555"}
+    subset = load_feeds(epss=path, wanted=wanted, verified_epss=all_scores.metadata["epss"])
+    assert subset.metadata == all_scores.metadata
+    assert all(subset.lookup(code) == all_scores.lookup(code) for code in wanted)
+    with pytest.raises(ValueError):
+        load_feeds(epss=path, wanted=wanted, verified_epss={"sha256": "wrong"})

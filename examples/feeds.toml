@@ -1,0 +1,32 @@
+# Choose your sources. No credentials, hostnames or secrets belong in this file.
+version = 1
+enabled = ["kev", "epss", "ics", "team"]
+
+# Bind this name to RELAY_FEED_TEAM_URL and RELAY_FEED_TEAM_KEY.
+[feeds.team]
+type = "json"
+auth = "bearer"
+items = "data.advisories"
+cursor_param = "cursor"
+cursor_path = "data.next"
+since_param = "updated_after"
+until_param = "updated_before"
+spacing_seconds = 3
+params = { page_size = "50" }
+
+[feeds.team.fields]
+id = "id"
+title = "summary"
+cves = "identifiers.cve"
+published = "published"
+modified = "updated"
+link = "reference"
+products = "products"
+score = "cvss.score"
+vector = "cvss.vector"
+
+# This feed stays off until selected. Use RELAY_FEED_PLANT_URL and RELAY_FEED_PLANT_KEY.
+[feeds.plant]
+type = "rss"
+auth = "header"
+header = "X-API-Key"

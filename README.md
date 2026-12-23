@@ -2,24 +2,13 @@
 
 **Which two changes should fit into the next maintenance window?**
 
-Relay turns assessed vulnerabilities in AI agents, enterprise software and industrial devices into a traceable remediation plan. Collect public advisories on a connected host, then run every assessment offline. Each decision links back to the deployment, technical scores, evidence, owner and verification step.
+Relay turns assessed vulnerabilities in AI agents, enterprise software and industrial devices into a traceable remediation plan. Choose your public and private advisory feeds, collect on a connected host, then run every assessment offline. Each decision links back to the deployment, technical scores, evidence, owner and verification step.
 
-[**Try the synthetic demo**](https://muneebz.github.io/relay-risk/) · [Scoring method](docs/methodology.md) · [Threat model](SECURITY.md) · [Repository map](docs/tree.md)
+[**Try the workbench**](https://muneebz.github.io/relay-risk/) · [Advisory inbox](https://muneebz.github.io/relay-risk/inbox.html) · [Bring your own feed](docs/custom-feeds.md) · [Scoring](docs/methodology.md) · [Evaluation](docs/evaluation.md) · [File tree](docs/tree.md)
+
+Both public demos use fictional records. Start with **Exposure map** to trace a maintenance request from a previous shift to a possible missed inspection. Then open **Window planner** to see which changes fit.
 
 [![Relay showing an internal dispatch agent ranked ahead of a public supplier gateway](docs/queue.png)](https://muneebz.github.io/relay-risk/)
-
-## Live advisory collection
-
-Run after installation. Only `collect` polls external services. `inbox` reads the local catalog and `assess` joins it to reviewed findings by CVE. No inventory leaves the workstation.
-
-```sh
-uv run relay collect --summary
-uv run relay inbox --format html -o advisories.html
-uv run relay inbox --source ics --limit 10
-uv run relay assess examples/site.json --intel private/relay.sqlite3
-```
-
-Use `--only` or `--exclude` repeatedly to select sources and `--every 360` to poll in the foreground. A partial refresh returns 3 and keeps the last successful data. The [synthetic inbox](https://muneebz.github.io/relay-risk/inbox.html) contains fictional data. The [scheduled public monitor](https://github.com/MuneebZ/relay-risk/actions/workflows/collect.yml) shares aggregate health only.
 
 ## A 90-second walkthrough
 
@@ -60,6 +49,30 @@ Alternatively, install with `python -m pip install .` in an isolated environment
 
 Repeat one filter to include alternatives. Different filters intersect. Validation covers the whole input before filtering. Exit 0 means success and 2 indicates usage, input or file errors. An empty filtered result can pass a threshold. Check the scope separately in automation.
 
+## Choose your intelligence sources
+
+Only `relay collect` polls external services. The default uses GitHub REST, NVD, CISA ICS, CISA alerts, KEV and FIRST EPSS without requiring a key. Add a vendor with `--include`, replace the selection with repeated `--only` flags or load a complete [profile](examples/monitor.toml). Review [feed terms](docs/intelligence.md) before enabling vendors.
+
+```sh
+uv run relay collect --summary
+uv run relay inbox --source ics --limit 10
+uv run relay inbox --format html -o private/advisories.html
+uv run relay assess examples/site.json --intel private/relay.sqlite3
+```
+
+A partial refresh exits 3 and retains last successful data for unchanged sources. Use `--every 360` for persistent six-hour polling in the foreground. The [scheduled project monitor](https://github.com/MuneebZ/relay-risk/actions/workflows/collect.yml) polls a broader public profile on fresh runners. Only health counts are shared. See [scheduling, recovery and retention](docs/collection.md).
+
+### Add a feed without changing Relay
+
+Map a team's JSON API or RSS channel in TOML. Test a sanitized response offline, then bind endpoint and credentials through the collector environment. Each source can have its own key, header name, spacing and pagination. A profile can use only your feeds.
+
+```sh
+uv run relay preview-feed team examples/team.json --config examples/feeds.toml
+uv run relay collect --config examples/monitor.toml --check-config
+```
+
+The [integration guide](docs/custom-feeds.md) includes a no-key Red Hat and CISA trial, a bearer-token example, a custom header example and the Python adapter contract for other APIs. Keep credentials, customer data and reports out of the repository. The collector never needs your inventory.
+
 ## Bring a finding
 
 Copy [site.json](examples/site.json) into a private working directory. Set `synthetic` to false only for a real assessment. Use one asset per deployment, a finding per vulnerability on that asset, and a separate path for each coherent scenario. Assign an owner, a consequence and at least one mitigation that addresses the whole finding. See the [inventory schema](schemas/inventory.schema.json) and [policy schema](schemas/policy.schema.json) or run `relay schema inventory` and `relay schema policy`.
@@ -71,7 +84,11 @@ A conventional component uses [CVSS v4.0](docs/cvss.md). An agentic path also re
 ```mermaid
 flowchart LR
   A[Inventory JSON] --> V[Validate and resolve IDs]
-  S[KEV and EPSS snapshots] --> J[Exact CVE join]
+  T[Selected APIs and feeds] --> D[(Private catalog)]
+  D --> B[Advisory inbox]
+  B -->|Owner verifies applicability| A
+  D --> J[Exact CVE join]
+  S[Local KEV and EPSS snapshots] --> J
   V --> J
   J --> C[CVSS v4.0 per path]
   C -->|Agentic| I[AIVSS 1.0 tables]
@@ -84,17 +101,23 @@ flowchart LR
   M --> O[Text / JSON / SARIF / HTML]
 ```
 
-Python keeps the CLI portable. Pydantic drives validation and schema generation. The pinned CVSS library handles FIRST scoring. The planner uses exact set coverage within a deliberately small change window. The HTML report embeds the results, scripts and styles so a reviewer needs only a browser. No server, API key or inference service is required.
+Python keeps the CLI and customer adapters portable. SQLite commits each complete source window locally. [Runtime measurements](docs/evaluation.md) explain why reading only the needed forecasts reduced memory. Pydantic drives validation and schema generation. The pinned CVSS library handles FIRST scoring. The planner uses exact set coverage within a deliberately small change window. The HTML report embeds the results, scripts and styles so a reviewer needs only a browser. Assessment needs no server, API key or inference service.
 
 ## Test the tests
 
 The first 232 tests passed while four deliberate errors still escaped detection. [Replay the 13-defect experiment](docs/validation.md) to see why the exact priority cutoffs and KEV dates needed their own assertions.
 
+A second experiment asks whether **a different score changes the work**. Across 41 accepted single-label substitutions, four changed the top-three order. A different four changed the control set at budget 12. [Replay the sensitivity study](docs/evaluation.md) or run `relay compare` on two codings of the same evidence.
+
 ## Trust boundaries
 
 Relay consumes assessments supplied by a human or an upstream system. It performs no discovery, vulnerability matching by product name, interaction with plant equipment or automatic fixes. The AIVSS implementation covers numeric scoring and selected evidence checks. It makes no certification or complete conformance claim. Local points are a policy choice. A low rank cannot authorize a release or a safety decision.
 
-Real reports contain sensitive inventory, evidence and configuration. Keep them outside the public tree. See [security guidance](SECURITY.md) before automation. See [validation and limitations](docs/methodology.md) for assumptions, score boundaries and a portfolio summary.
+See the [four exposure maps](docs/exposure.md) for conceptual review paths. Real reports contain sensitive inventory, evidence and configuration. Keep them outside the public tree. See [security guidance](SECURITY.md) before automation. See [validation and limitations](docs/methodology.md) for assumptions, score boundaries and a portfolio summary.
+
+## ASSUMPTIONS
+
+A connected collector can be separated from a trusted assessment workstation. Asset owners supply authorized evidence, verify applicability and decide whether changes are safe. The fictional estate illustrates an AI and industrial security review. No production use or employer is implied. See [remaining questions and recommendations](docs/backlog.md).
 
 ## Development
 
@@ -103,9 +126,13 @@ uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q
+uv run python tools/build_inbox.py
+uv run python tools/review_demo.py > docs/checks/sensitivity.json
 uv run relay assess examples/site.json --kev examples/kev.json --epss examples/epss.csv --format html > docs/index.html
 ```
 
 Regenerate the demo after input, scoring or UI changes, then rerun the tests. Use only the public fixtures. For optional browser checks, run `uv run --with playwright playwright install chromium` and `uv run --with playwright python tools/check_browser.py`. See the [changelog](CHANGELOG.md).
 
 [MIT license](LICENSE) for original project code. CVSS is a FIRST standard. OWASP publishes AIVSS. Both remain subject to their respective terms. This independent project has no implied endorsement.
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD. Credit FIRST and Empirical Security for EPSS. The [GitHub Advisory Database](https://github.com/github/advisory-database) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other feed data remains subject to its publishers’ terms.

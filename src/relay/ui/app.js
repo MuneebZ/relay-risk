@@ -1,4 +1,10 @@
 "use strict";
+function probability(value) {
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  if (value > 0.9999 && value < 1) return ">99.99%";
+  return (value * 100).toFixed(2) + "%";
+}
+
 // All inventory fields stay in text nodes, never in markup or selectors.
 const byId = (id) => document.getElementById(id);
 const data = JSON.parse(byId("data").textContent);
@@ -58,6 +64,15 @@ let domain = "All",
 byId("scope").textContent = data.name + "  /  " + data.assessed_at.slice(0, 10);
 byId("demo").hidden = !data.synthetic;
 byId("demo").textContent = "Synthetic data";
+if (
+  data.synthetic &&
+  location.protocol === "https:" &&
+  location.hostname === "muneebz.github.io"
+) {
+  const dest = el("a", "Advisory inbox →");
+  dest.href = "inbox.html";
+  byId("demo").after(dest);
+}
 byId("version").textContent =
   "Relay " + data.version + " · " + data.policy.version;
 data.warnings.forEach((w) => byId("warnings").append(notice(w)));
@@ -293,9 +308,7 @@ function inspect() {
         : r.intel.kev === false
           ? "Absent from KEV snapshot"
           : "KEV unknown") +
-        (r.intel.epss === null
-          ? ""
-          : " · EPSS " + (r.intel.epss * 100).toFixed(2) + "%"),
+        (r.intel.epss === null ? "" : " · EPSS " + probability(r.intel.epss)),
     );
   for (const note of r.review) parent.append(notice(note));
   const why = section(parent, "Why this priority?", true);

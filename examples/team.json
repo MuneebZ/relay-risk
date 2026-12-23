@@ -1,0 +1,20 @@
+{
+  "data": {
+    "next": null,
+    "advisories": [
+      {
+        "id": "TEAM-42",
+        "summary": "Training fixture · supplier gateway access review",
+        "identifiers": {"cve": ["CVE-2099-1001"]},
+        "published": "2026-11-28T10:00:00Z",
+        "updated": "2026-12-01T14:05:00Z",
+        "reference": "https://example.invalid/notices/42",
+        "products": ["supplier gateway < 2.5"],
+        "cvss": {
+          "score": 8.7,
+          "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+        }
+      }
+    ]
+  }
+}

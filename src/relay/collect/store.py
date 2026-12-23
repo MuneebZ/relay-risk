@@ -1,6 +1,7 @@
 """One local SQLite file. Only a completed source window advances its cursor."""
 
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from contextlib import contextmanager
@@ -15,7 +16,7 @@ from defusedxml.common import DefusedXmlException
 
 from ..feeds import load_feeds
 from .http import Client, Unavailable
-from .sources import RSS, SOURCES, Notice, stamp, window_for
+from .sources import SOURCES, Adapter, Notice, stamp, window_for
 
 API = {"ghsa", "ghsa-graphql", "nvd"}
 SCHEMA = """
@@ -65,8 +66,32 @@ def _save(db, name, info):
     )
 
 
-def collect(path: Path, names, *, hours=12, client=None, now=None):
-    if not names or set(names) - SOURCES.keys() or not 1 <= hours <= 24:
+def _public(states):
+    # Validators can contain opaque per-customer identifiers. Keep them local.
+    result = {
+        name: {k: v for k, v in info.items() if k not in {"validators", "identity"}}
+        for name, info in states.items()
+        if info["enabled"]
+    }
+    if "cisco" in result:
+        result["cisco"]["attribution"] = "Cisco Systems, Inc."
+    return result
+
+
+def collect(
+    path: Path,
+    names,
+    *,
+    hours=12,
+    client=None,
+    now=None,
+    adapters: dict[str, Adapter] | None = None,
+):
+    adapters = adapters or {}
+    if any(name in SOURCES or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", name) for name in adapters):
+        raise ValueError("invalid adapter name")
+    registry = {**SOURCES, **adapters}
+    if not names or set(names) - registry.keys() or not 1 <= hours <= 24:
         raise ValueError("choose known sources and an initial window of 1–24 hours")
     now = (now or datetime.now(UTC)).replace(microsecond=0)
     client = client or Client()
@@ -80,15 +105,41 @@ def collect(path: Path, names, *, hours=12, client=None, now=None):
         for name in dict.fromkeys(names):
             info = {**states.get(name, {}), "enabled": True, "attempt": stamp(now)}
             calls = client.calls
+            adapter = registry[name]
+            incremental = name in API or getattr(adapter, "incremental", False)
             try:
+                identity = adapter.identity() if hasattr(adapter, "identity") else None
+                replaced = info.get("identity") != identity
+                previous = {} if replaced else info
+                if replaced and info.get("success"):
+                    info["hidden"] = True
+                else:
+                    info.pop("hidden", None)
                 window = window_for(
-                    info.get("through") if name in API else None,
+                    previous.get("through") if incremental else None,
                     now,
                     hours,
-                    info.get("validators", {}),
+                    previous.get("validators", {}),
                 )
-                batch = SOURCES[name](client, window)
-                if batch.unchanged and not info.get("success"):
+                batch = adapter(client, window)
+                if name not in SOURCES and (
+                    batch.snapshot or batch.metadata or any(n.source != name for n in batch.notices)
+                ):
+                    raise ValueError("adapter returned foreign evidence")
+                if sum(max(1, len(n.cves)) for n in batch.notices) > 100_000:
+                    raise ValueError("too many bulletin references")
+                # Bound repeated detail in JSON and HTML when one large notice
+                # is associated with many CVEs.
+                if (
+                    sum(
+                        (len(n.cves) - 1) * len(n.model_dump_json(exclude={"cves"}))
+                        for n in batch.notices
+                        if len(n.cves) > 1
+                    )
+                    > 32 * 1024 * 1024
+                ):
+                    raise ValueError("too many repeated advisory details")
+                if batch.unchanged and not previous.get("success"):
                     raise ValueError("no previous snapshot")
                 if batch.metadata and batch.metadata["date"] < info.get("metadata", {}).get(
                     "date", ""
@@ -115,6 +166,9 @@ def collect(path: Path, names, *, hours=12, client=None, now=None):
                     _save(db, name, info)
                 continue
             with db:
+                if replaced:
+                    info = {"enabled": True, "attempt": stamp(now), "identity": identity}
+                    db.execute("DELETE FROM notices WHERE source=?", (name,))
                 if not batch.unchanged:
                     # Snapshot membership is authoritative only for KEV. Keep recent
                     # RSS articles when they drop off a publisher's short rolling feed.
@@ -132,7 +186,7 @@ def collect(path: Path, names, *, hours=12, client=None, now=None):
                         metadata=batch.metadata,
                         received=batch.metadata.get("count", len(batch.notices)),
                     )
-                if name in API or name in RSS:
+                if name not in {"kev", "epss"}:
                     if batch.unchanged:
                         # The server still offers this snapshot. Do not age out its records.
                         db.execute(
@@ -148,17 +202,17 @@ def collect(path: Path, names, *, hours=12, client=None, now=None):
                     error=None,
                     requests=client.calls - calls,
                     success=stamp(now),
-                    through=window.end if name in API else stamp(now),
+                    through=window.end if incremental else stamp(now),
                 )
                 _save(db, name, info)
                 if batch.snapshot:
                     db.execute("UPDATE sources SET raw=? WHERE name=?", (batch.snapshot, name))
-        return {k: v for k, v in _states(db).items() if v["enabled"]}
+        return _public(_states(db))
 
 
 class Catalog:
     def __init__(self, db, folder):
-        self.states = {k: v for k, v in _states(db).items() if v["enabled"]}
+        self.states = _public(_states(db))
         self.paths = {}
         for name, raw in db.execute("SELECT name,raw FROM sources WHERE raw IS NOT NULL"):
             if name not in self.states or name not in {"kev", "epss"}:
@@ -174,6 +228,8 @@ class Catalog:
         warnings = []
         now = datetime.now(UTC)
         for name, info in self.states.items():
+            if info.get("hidden"):
+                warnings.append(f"{name} configuration changed. Prior rows hidden.")
             if info["status"] == "failed":
                 warnings.append(f"{name} failed. Last success · {info.get('success', 'never')}")
             through = info.get("through")
@@ -191,11 +247,15 @@ class Catalog:
         for source, raw in self.db.execute(
             "SELECT source,record FROM notices ORDER BY source,identifier"
         ):
-            if source in self.states:
+            if source in self.states and not self.states[source].get("hidden"):
                 yield Notice.model_validate_json(raw)
 
+    def feeds(self, cves):
+        return load_feeds(
+            **self.paths, verified_epss=self.states.get("epss", {}).get("metadata"), wanted=cves
+        )
+
     def inbox(self, *, source=None, kev_only=False, search="", limit=None):
-        feeds = load_feeds(**self.paths)
         groups = defaultdict(list)
         for notice in self.records():
             # The group key identifies the CVE. Repeating a full list of k IDs
@@ -208,12 +268,16 @@ class Catalog:
                 else f"{notice.source}/{notice.identifier}"
             ]:
                 groups[key].append(row)
+        feeds = self.feeds({key for key, items in groups.items() if items[0]["cve_count"]})
         results = []
         for key, items in groups.items():
-            if source and not any(r["source"] in source for r in items):
-                continue
             code = key if items[0]["cve_count"] else None
             intel = feeds.lookup(code)
+            if source and not (
+                any(r["source"] in source for r in items)
+                or ("epss" in source and intel["epss"] is not None)
+            ):
+                continue
             if kev_only and not intel["kev"]:
                 continue
             if (

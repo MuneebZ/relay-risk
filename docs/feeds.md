@@ -1,5 +1,7 @@
 # Offline advisory snapshots
 
+For scheduled acquisition and a private catalog, see the [collector runbook](collection.md). The two original snapshot flags continue to work independently.
+
 Relay joins **analyst-confirmed CVE identifiers** to two local files. The loader
 opens no network connections. Use a trusted workstation to acquire the files
 and transfer approved snapshots into the assessment environment. Keep local

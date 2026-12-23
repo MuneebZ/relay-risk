@@ -1,0 +1,553 @@
+{
+  "exercise": "Synthetic sensitivity, one deliberate label change at a time",
+  "accepted": 41,
+  "rejected": [
+    {
+      "edit": "R-01/retained/RH/N-D",
+      "reason": "findings.0.paths.0.agentic — Value error, RH D requires a verified episode"
+    },
+    {
+      "edit": "R-01/draft/RH/N-D",
+      "reason": "findings.0.paths.1.agentic — Value error, RH D requires a verified episode"
+    },
+    {
+      "edit": "R-04/main/RH/X-N",
+      "reason": "findings.3.paths.0.agentic — Value error, RH N or D requires rh_evidence"
+    },
+    {
+      "edit": "R-04/main/RH/X-D",
+      "reason": "findings.3.paths.0.agentic — Value error, RH N or D requires rh_evidence"
+    },
+    {
+      "edit": "R-09/main/RH/N-D",
+      "reason": "findings.8.paths.0.agentic — Value error, RH D requires a verified episode"
+    }
+  ],
+  "top_order_changed": 4,
+  "membership_changed": 0,
+  "plan_changes_by_budget": {
+    "12": 4
+  },
+  "rows": [
+    {
+      "edit": "R-01/retained/LC/I-N",
+      "top_order_changed": true,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/LC/I-M",
+      "top_order_changed": true,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/LC/I-D",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/CP/C-N",
+      "top_order_changed": true,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/CP/C-S",
+      "top_order_changed": true,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/AP/N-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/AP/N-L",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/RH/N-P",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/ES/M-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/retained/ES/M-W",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/LC/I-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/LC/I-M",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/LC/I-D",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/CP/S-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/CP/S-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/AP/N-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/AP/N-L",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/RH/N-P",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/ES/M-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-01/draft/ES/M-W",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/LC/I-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/LC/I-M",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/LC/I-D",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/CP/N-S",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/CP/N-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/AP/X-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/AP/X-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/AP/X-L",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/RH/X-P",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/ES/M-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-04/main/ES/M-W",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/LC/I-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": [
+        12
+      ]
+    },
+    {
+      "edit": "R-09/main/LC/I-M",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": [
+        12
+      ]
+    },
+    {
+      "edit": "R-09/main/LC/I-D",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/CP/C-N",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": [
+        12
+      ]
+    },
+    {
+      "edit": "R-09/main/CP/C-S",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": [
+        12
+      ]
+    },
+    {
+      "edit": "R-09/main/AP/N-C",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/AP/N-L",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/RH/N-P",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/ES/N-M",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    },
+    {
+      "edit": "R-09/main/ES/N-W",
+      "top_order_changed": false,
+      "membership_changed": false,
+      "changed_budgets": []
+    }
+  ],
+  "examples": {
+    "R-01/retained/CP/C-S": {
+      "synthetic": true,
+      "version": "1.1.0",
+      "input_sha256": [
+        "6b6d88b37243b81a362af11f04263c5cfbe5ddc5f889a8be7b5912241a8bc03e",
+        "940c2ad2459984c37d00e21658888b611190adb9b9cf4bcb9ea25fd0703c2a4e"
+      ],
+      "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
+      "feeds": {
+        "kev": {
+          "date": "2026-12-01",
+          "version": "demo.2026.12.01",
+          "sha256": "37bb2e7ddaedf6c50b5e5eea1ff02647fde4cbe5afa59b287d2c39e236920b09",
+          "count": 1
+        },
+        "epss": {
+          "date": "2026-12-01",
+          "version": "demo.2026.12.01",
+          "sha256": "af92ff40c814ce3e2c087150be24153f58f9cd22727ddc4c0477b77734b23156",
+          "count": 6
+        }
+      },
+      "warnings": [],
+      "metrics": {
+        "LC": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": null,
+          "includes_x": 0
+        },
+        "CP": {
+          "pairs": 4,
+          "agree": 3,
+          "fraction": 0.75,
+          "kappa": 0.6364,
+          "includes_x": 0
+        },
+        "AP": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 1
+        },
+        "RH": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 1
+        },
+        "ES": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 0
+        }
+      },
+      "disagreements": [
+        {
+          "finding": "R-01",
+          "path": "retained",
+          "metric": "CP",
+          "left": "C",
+          "right": "S"
+        }
+      ],
+      "top_three": {
+        "left": [
+          "R-01",
+          "R-02",
+          "R-03"
+        ],
+        "right": [
+          "R-02",
+          "R-01",
+          "R-03"
+        ],
+        "in_common": 3
+      },
+      "decision_changes": [
+        {
+          "id": "R-01",
+          "left": {
+            "rank": 1,
+            "band": "P0",
+            "points": 112.1,
+            "severity": 8.9,
+            "path": "retained",
+            "review": false
+          },
+          "right": {
+            "rank": 2,
+            "band": "P0",
+            "points": 94.5,
+            "severity": 7.5,
+            "path": "retained",
+            "review": false
+          }
+        },
+        {
+          "id": "R-02",
+          "left": {
+            "rank": 2,
+            "band": "P0",
+            "points": 104.4,
+            "severity": 8.7,
+            "path": "main",
+            "review": false
+          },
+          "right": {
+            "rank": 1,
+            "band": "P0",
+            "points": 104.4,
+            "severity": 8.7,
+            "path": "main",
+            "review": false
+          }
+        }
+      ],
+      "changed_control_sets": []
+    },
+    "R-09/main/CP/C-S": {
+      "synthetic": true,
+      "version": "1.1.0",
+      "input_sha256": [
+        "6b6d88b37243b81a362af11f04263c5cfbe5ddc5f889a8be7b5912241a8bc03e",
+        "67681fe87ad5d8cd428b9ead58a79f0e84740598ca3b17dca07cfebc7fe40eb6"
+      ],
+      "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
+      "feeds": {
+        "kev": {
+          "date": "2026-12-01",
+          "version": "demo.2026.12.01",
+          "sha256": "37bb2e7ddaedf6c50b5e5eea1ff02647fde4cbe5afa59b287d2c39e236920b09",
+          "count": 1
+        },
+        "epss": {
+          "date": "2026-12-01",
+          "version": "demo.2026.12.01",
+          "sha256": "af92ff40c814ce3e2c087150be24153f58f9cd22727ddc4c0477b77734b23156",
+          "count": 6
+        }
+      },
+      "warnings": [],
+      "metrics": {
+        "LC": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": null,
+          "includes_x": 0
+        },
+        "CP": {
+          "pairs": 4,
+          "agree": 3,
+          "fraction": 0.75,
+          "kappa": 0.6364,
+          "includes_x": 0
+        },
+        "AP": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 1
+        },
+        "RH": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 1
+        },
+        "ES": {
+          "pairs": 4,
+          "agree": 4,
+          "fraction": 1.0,
+          "kappa": 1.0,
+          "includes_x": 0
+        }
+      },
+      "disagreements": [
+        {
+          "finding": "R-09",
+          "path": "main",
+          "metric": "CP",
+          "left": "C",
+          "right": "S"
+        }
+      ],
+      "top_three": {
+        "left": [
+          "R-01",
+          "R-02",
+          "R-03"
+        ],
+        "right": [
+          "R-01",
+          "R-02",
+          "R-03"
+        ],
+        "in_common": 3
+      },
+      "decision_changes": [
+        {
+          "id": "R-09",
+          "left": {
+            "rank": 6,
+            "band": "P2",
+            "points": 63.9,
+            "severity": 7.1,
+            "path": "main",
+            "review": false
+          },
+          "right": {
+            "rank": 7,
+            "band": "P2",
+            "points": 49.5,
+            "severity": 5.5,
+            "path": "main",
+            "review": false
+          }
+        },
+        {
+          "id": "R-07",
+          "left": {
+            "rank": 7,
+            "band": "P2",
+            "points": 53.6,
+            "severity": 6.7,
+            "path": "main",
+            "review": false
+          },
+          "right": {
+            "rank": 6,
+            "band": "P2",
+            "points": 53.6,
+            "severity": 6.7,
+            "path": "main",
+            "review": false
+          }
+        }
+      ],
+      "changed_control_sets": [
+        {
+          "budget": 12,
+          "left": [
+            "C02",
+            "C04",
+            "C05",
+            "C06"
+          ],
+          "right": [
+            "C04",
+            "C05",
+            "C06",
+            "C08"
+          ]
+        }
+      ]
+    }
+  }
+}

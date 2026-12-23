@@ -86,6 +86,8 @@ def brief(report: dict) -> str:
         *report["warnings"],
         "",
     ]
+    if "cisco" in report.get("collection", {}):
+        lines.append("Cisco notices from Cisco Systems, Inc.")
     for r in rows:
         a, p = r["asset"], r["priority"]
         lines.extend(

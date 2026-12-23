@@ -1,0 +1,76 @@
+{
+  "baseline": "252e60fc0f8dc497a42520149ab00f1126d15b14",
+  "snapshot": "2026-12-23T18:13:52Z",
+  "epss_count": 433425,
+  "groups": 11492,
+  "trials": {
+    "base-assess": {
+      "task": "assess",
+      "python": "3.13.18",
+      "system": "Darwin",
+      "arch": "arm64",
+      "seconds": [
+        0.731,
+        0.742,
+        0.724,
+        0.749,
+        0.748,
+        0.796,
+        0.746
+      ],
+      "median": 0.746,
+      "peak_mib": 162.5
+    },
+    "base-inbox": {
+      "task": "inbox",
+      "python": "3.13.18",
+      "system": "Darwin",
+      "arch": "arm64",
+      "seconds": [
+        0.754,
+        0.762,
+        0.754,
+        0.759,
+        0.813,
+        0.802,
+        0.824
+      ],
+      "median": 0.762,
+      "peak_mib": 179.2
+    },
+    "revised-assess": {
+      "task": "assess",
+      "python": "3.13.18",
+      "system": "Darwin",
+      "arch": "arm64",
+      "seconds": [
+        0.308,
+        0.3,
+        0.291,
+        0.321,
+        0.313,
+        0.304,
+        0.297
+      ],
+      "median": 0.304,
+      "peak_mib": 60.0
+    },
+    "revised-inbox": {
+      "task": "inbox",
+      "python": "3.13.18",
+      "system": "Darwin",
+      "arch": "arm64",
+      "seconds": [
+        0.376,
+        0.368,
+        0.335,
+        0.336,
+        0.333,
+        0.336,
+        0.337
+      ],
+      "median": 0.336,
+      "peak_mib": 76.7
+    }
+  }
+}

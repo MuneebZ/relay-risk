@@ -1,0 +1,135 @@
+{
+  "$defs": {
+    "Rating": {
+      "properties": {
+        "score": {
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "vector": {
+          "title": "Vector",
+          "type": "string"
+        },
+        "issuer": {
+          "title": "Issuer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "vector",
+        "issuer"
+      ],
+      "title": "Rating",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "identifier": {
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Identifier",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "link": {
+      "title": "Link",
+      "type": "string"
+    },
+    "published": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published"
+    },
+    "modified": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Modified"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "active",
+        "withdrawn",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "relation": {
+      "default": "record",
+      "enum": [
+        "record",
+        "mention"
+      ],
+      "title": "Relation",
+      "type": "string"
+    },
+    "cves": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Cves",
+      "type": "array"
+    },
+    "products": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Products",
+      "type": "array"
+    },
+    "cpes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Cpes",
+      "type": "array"
+    },
+    "cvss": {
+      "items": {
+        "$ref": "#/$defs/Rating"
+      },
+      "title": "Cvss",
+      "type": "array"
+    },
+    "partial": {
+      "default": false,
+      "title": "Partial",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "source",
+    "identifier",
+    "title",
+    "link"
+  ],
+  "title": "Notice",
+  "type": "object"
+}

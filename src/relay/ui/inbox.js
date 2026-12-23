@@ -1,4 +1,10 @@
 "use strict";
+function probability(value) {
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  if (value > 0.9999 && value < 1) return ">99.99%";
+  return (value * 100).toFixed(2) + "%";
+}
+
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
 const rows = data.advisories;
@@ -8,6 +14,15 @@ const el = (tag, value, style) => {
   if (style) node.className = style;
   return node;
 };
+if (
+  data.synthetic &&
+  location.protocol === "https:" &&
+  location.hostname === "muneebz.github.io"
+) {
+  const dest = el("a", "← Remediation queue");
+  dest.href = "./";
+  document.querySelector(".kicker").append(dest);
+}
 const allowed = {
   kev: ["www.cisa.gov"],
   ics: ["www.cisa.gov"],
@@ -24,14 +39,23 @@ const allowed = {
 };
 function detail(parent, r) {
   const div = el("div", "", "fix");
-  div.append(el("strong", r.source.toUpperCase() + " · " + r.title));
+  div.append(
+    el(
+      "strong",
+      (r.source === "cisco" ? "Cisco Systems, Inc." : r.source.toUpperCase()) +
+        " · " +
+        r.title,
+    ),
+  );
   div.append(
     el(
       "p",
       [
         r.status,
         r.relation,
-        r.published ? "Published " + r.published : "",
+        r.published
+          ? (r.source === "kev" ? "Added to KEV " : "Published ") + r.published
+          : "",
         r.modified ? "Modified " + r.modified : "",
       ]
         .filter(Boolean)
@@ -75,6 +99,8 @@ function detail(parent, r) {
   } catch {
     /* An invalid upstream link remains inert. */
   }
+  if (r.link && !data.synthetic && !div.querySelector("a"))
+    div.append(el("code", r.link));
   parent.append(div);
 }
 for (const [name, info] of Object.entries(data.sources)) {
@@ -91,6 +117,15 @@ for (const [name, info] of Object.entries(data.sources)) {
     ),
     el("p", info.error || info.metadata?.date || ""),
   );
+}
+if (!data.synthetic) {
+  const dates = Object.values(data.sources)
+    .flatMap((s) => (s.success ? [s.success] : []))
+    .sort();
+  if (dates.length)
+    document
+      .querySelector(".kicker")
+      .append(el("span", "· Last success " + dates.at(-1)));
 }
 $("health").onclick = () => $("about").showModal();
 data.warnings.forEach((n) => $("warnings").append(el("p", n, "notice")));
@@ -141,9 +176,7 @@ function display() {
     );
     if (g.kev) meta.append(el("span", "KEV · " + g.kev_added, "pill P0"));
     if (g.epss !== null)
-      meta.append(
-        el("span", "EPSS " + (g.epss * 100).toFixed(2) + "%", "chip"),
-      );
+      meta.append(el("span", "EPSS " + probability(g.epss), "chip"));
     if (g.records.some((r) => r.status !== "active"))
       meta.append(el("span", "Check status", "pill P1"));
     const selected = $("source").value;
@@ -171,7 +204,8 @@ function filter() {
     return [
       true,
       g.kev,
-      g.sources.length > 1,
+      new Set(g.sources.map((s) => (s === "ghsa-graphql" ? "ghsa" : s))).size >
+        1,
       !g.cve,
       g.records.some((r) => r.status !== "active"),
     ][$("intel").selectedIndex];
