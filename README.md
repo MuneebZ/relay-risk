@@ -2,11 +2,24 @@
 
 **Which two changes should fit into the next maintenance window?**
 
-Relay turns assessed vulnerabilities in AI agents, enterprise software and industrial devices into a traceable remediation plan. It runs offline. Each decision links back to the deployment, technical scores, evidence, owner and verification step.
+Relay turns assessed vulnerabilities in AI agents, enterprise software and industrial devices into a traceable remediation plan. Collect public advisories on a connected host, then run every assessment offline. Each decision links back to the deployment, technical scores, evidence, owner and verification step.
 
 [**Try the synthetic demo**](https://muneebz.github.io/relay-risk/) · [Scoring method](docs/methodology.md) · [Threat model](SECURITY.md) · [Repository map](docs/tree.md)
 
 [![Relay showing an internal dispatch agent ranked ahead of a public supplier gateway](docs/queue.png)](https://muneebz.github.io/relay-risk/)
+
+## Live advisory collection
+
+Run after installation. Only `collect` polls external services. `inbox` reads the local catalog and `assess` joins it to reviewed findings by CVE. No inventory leaves the workstation.
+
+```sh
+uv run relay collect --summary
+uv run relay inbox --format html -o advisories.html
+uv run relay inbox --source ics --limit 10
+uv run relay assess examples/site.json --intel private/relay.sqlite3
+```
+
+Use `--only` or `--exclude` repeatedly to select sources and `--every 360` to poll in the foreground. A partial refresh returns 3 and keeps the last successful data. The [synthetic inbox](https://muneebz.github.io/relay-risk/inbox.html) contains fictional data. The [scheduled public monitor](https://github.com/MuneebZ/relay-risk/actions/workflows/collect.yml) shares aggregate health only.
 
 ## A 90-second walkthrough
 

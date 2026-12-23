@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@JS_HASH@@'; style-src 'sha256-@@CSS_HASH@@'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Relay · Advisory inbox</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#13473f"/><path d="M6 23h6l10-12h6M6 11h6l10 12h6" stroke="#baf48d" stroke-width="3" fill="none"/><circle cx="17" cy="17" r="3" stroke="#13473f" stroke-width="2" fill="white"/></svg>Relay</div>
+<strong>Advisory inbox</strong><div class="tools"><button id="health">Source health</button></div></div></header>
+<main>
+<noscript>JavaScript is required for the interactive inbox. Use JSON or text output instead.</noscript>
+<div class="kicker">Public intelligence · Offline snapshot</div>
+<h1>Advisory inbox</h1>
+<p>Records are grouped by CVE. A mention does not confirm that a product or deployment is affected. Open the issuer’s notice before assigning a finding.</p>
+<div id="warnings"></div>
+<div class="filters"><select id="source" aria-label="Source"><option value="">All sources</option></select>
+<select id="intel" aria-label="Evidence"><option value="">All evidence</option><option>KEV listed</option><option>Multiple sources</option><option>Missing CVE</option><option>Withdrawn or rejected</option></select>
+<input type="search" id="search" placeholder="CVE, product or bulletin…" aria-label="Search advisories"><button id="reset">Reset</button></div>
+<div class="between"><span class="muted" id="range" role="status"></span><div class="meta"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<div class="panel" id="records"></div>
+<footer>Relay · Check dates and applicability before acting</footer>
+<p>This product uses data from the NVD API but is not endorsed or certified by the NVD. EPSS by FIRST and Empirical Security. GitHub Advisory Database content is provided under CC BY 4.0. See source links for original notices.</p>
+</main>
+<dialog id="about"><form method="dialog"><button>Close</button></form><h2>Source health</h2><div id="sources"></div></dialog>
+<script type="application/json" id="data">@@REPORT@@</script>
+<script>@@JS@@</script>
+</body></html>

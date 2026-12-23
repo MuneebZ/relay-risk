@@ -1,11 +1,14 @@
 """Command-line interface with explicit policy exits and non-clobbering output."""
 
 import argparse
+import sqlite3
 import sys
 from pathlib import Path
 from typing import get_args
 
 from . import __version__, report
+from .collect import commands as live
+from .collect.store import catalog
 from .engine import DEFAULT_POLICY, Query, assess
 from .models import Access, Band, Domain, Inventory, Policy, Reach
 from .planner import MAX_BUDGET
@@ -17,6 +20,7 @@ def parser() -> argparse.ArgumentParser:
     )
     top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True)
+    live.register(commands)
     schema = commands.add_parser("schema", help="Print JSON Schema")
     schema.add_argument("model", choices=["inventory", "policy"])
     for command, help_text in [
@@ -25,6 +29,7 @@ def parser() -> argparse.ArgumentParser:
     ]:
         sub = commands.add_parser(command, help=help_text, allow_abbrev=False)
         sub.add_argument("inventory", type=Path)
+        sub.add_argument("--intel", type=Path, help="Local relay collect database, no network")
         sub.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
         sub.add_argument("--kev", type=Path, help="Local CISA KEV JSON")
         sub.add_argument("--epss", type=Path, help="Local FIRST EPSS CSV or CSV.gz")
@@ -54,9 +59,25 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(report.pretty(model.model_json_schema()))
         return 0
     try:
-        params = {"policy_path": args.policy, "kev": args.kev, "epss": args.epss}
+        if args.command == "collect":
+            return live.poll(args)
+        if args.command == "inbox":
+            return live.inbox(args)
+
+        def run(**options):
+            if not args.intel:
+                return assess(
+                    args.inventory, policy_path=args.policy, kev=args.kev, epss=args.epss, **options
+                )
+            if args.kev or args.epss:
+                raise ValueError("choose --intel or explicit snapshots")
+            with catalog(args.intel) as cache:
+                return cache.attach(
+                    assess(args.inventory, policy_path=args.policy, **cache.paths, **options)
+                )
+
         if args.command == "validate":
-            result = assess(args.inventory, **params)
+            result = run()
             print(f"Validated {result['total']} findings.")
             return 0
         query = Query(
@@ -67,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
             args.kev_only,
             tuple(args.band),
         )
-        data = assess(args.inventory, query=query, budget=args.budget, **params)
+        data = run(query=query, budget=args.budget)
         render = {
             "text": report.brief,
             "json": report.pretty,
@@ -85,6 +106,11 @@ def main(argv: list[str] | None = None) -> int:
         ):
             return 1
         return 0
+    except sqlite3.Error:
+        print("relay — database unavailable or invalid", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 130
     except (OSError, ValueError) as exc:
         message = exc.strerror if isinstance(exc, OSError) else str(exc)
         print(f"relay — {message}", file=sys.stderr)

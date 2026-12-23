@@ -13,8 +13,12 @@ def pretty(value: object) -> str:
 
 
 def html(report: dict) -> str:
-    template = (UI / "index.html").read_text(encoding="utf-8")
-    for name, filename in [("CSS", "style.css"), ("JS", "app.js")]:
+    return render_page(report, "index.html", "app.js")
+
+
+def render_page(report: dict, page: str, js: str) -> str:
+    template = (UI / page).read_text(encoding="utf-8")
+    for name, filename in [("CSS", "style.css"), ("JS", js)]:
         source = (UI / filename).read_text(encoding="utf-8")
         digest = b64encode(sha256(source.encode()).digest()).decode("ascii")
         template = template.replace(f"@@{name}_HASH@@", digest).replace(f"@@{name}@@", source)
@@ -45,6 +49,7 @@ def sarif(report: dict) -> str:
                     "review": r["review"],
                     "mitigations": r["mitigations"],
                     "knownExploited": r["known_exploited"],
+                    **({"advisories": r["advisories"]} if "advisories" in r else {}),
                 },
             }
         )
@@ -92,6 +97,10 @@ def brief(report: dict) -> str:
         )
         if r["known_exploited"]:
             lines.append(f"  KEV listed {r['kev_date']}")
+        for item in r.get("advisories", []):
+            lines.append(
+                f"  {item['source']} · {item['status']} · {item['relation']} · {item['title']}"
+            )
         for path in r["paths"]:
             cv, ai = path["cvss"], path["aivss"]
             line = (

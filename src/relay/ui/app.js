@@ -377,6 +377,23 @@ function inspect() {
         kv(detail, "Adjacent band", fix1(ai.boundary_adjacent_aivss));
     }
   }
+  if (r.advisories?.length) {
+    const evidence = section(
+      parent,
+      "Collected advisories · " + r.advisories.length,
+    );
+    evidence.append(
+      para(
+        "Exact CVE references only. Review the issuer and product scope before acting.",
+      ),
+    );
+    for (const item of r.advisories)
+      kv(
+        evidence,
+        item.source + " · " + item.status + " · " + item.relation,
+        item.title,
+      );
+  }
   const sys = section(parent, "Deployment · " + r.system.name);
   sys.append(para(r.system.purpose));
   kv(sys, a.id, a.kind + " · " + a.version);
@@ -475,13 +492,17 @@ function planner() {
     kv(rest, r.priority.band + " · " + r.id, r.title + " · " + r.asset.owner);
   out.append(rest);
 }
-function view(plan) {
-  byId("queue").hidden = plan;
+function view(plan, map = false) {
+  byId("map").hidden = !map;
+  pressed(byId("mapTab"), map);
+  if (map) handoff();
+  byId("queue").hidden = plan || map;
   byId("planner").hidden = !plan;
   pressed(byId("planTab"), plan);
-  pressed(byId("queueTab"), !plan);
+  pressed(byId("queueTab"), !plan && !map);
   if (plan) planner();
 }
+byId("mapTab").onclick = () => view(false, true);
 byId("planTab").onclick = () => view(true);
 byId("queueTab").onclick = () => view(false);
 filters.forEach((k) => {
@@ -539,3 +560,198 @@ byId("export").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 refresh();
+// These are fictional teaching patterns, independent of any assessed environment.
+const patterns = [
+  [
+    "Maintenance",
+    "A closed job influences tomorrow’s work",
+    "A note can outlive the shift that created it. Check who can turn that note into an operational decision.",
+    [
+      "Input",
+      "Work order",
+      "An earlier note enters a new job.",
+      "Confirm origin and expiry.",
+    ],
+    [
+      "Agent",
+      "Planner memory",
+      "The assistant treats the note as current guidance.",
+      "Separate memory by job and shift.",
+    ],
+    [
+      "Authority",
+      "Scheduling API",
+      "A service identity can submit a change.",
+      "Bind writes to an approved work order.",
+    ],
+    [
+      "Impact",
+      "Delayed check",
+      "An operator could miss a time-sensitive inspection.",
+      "Reconcile the schedule against the safety register.",
+    ],
+    "Keep the operator in charge of schedule changes. The agent has no direct controller access in this example.",
+  ],
+  [
+    "Cloud support",
+    "A support request crosses a tenant boundary",
+    "The assistant can reach data that the person asking the question cannot normally read.",
+    [
+      "Input",
+      "API gateway",
+      "A customer request enters the support queue.",
+      "Record the original tenant and requester.",
+    ],
+    [
+      "Agent",
+      "Support assistant",
+      "The agent asks a connector for context.",
+      "Treat customer text as data.",
+    ],
+    [
+      "Authority",
+      "Identity broker",
+      "The tool runs with delegated permissions.",
+      "Enforce the user’s access at every read.",
+    ],
+    [
+      "Impact",
+      "Data store",
+      "A reply could disclose another tenant’s records.",
+      "Audit returned tenant IDs and stop mismatched responses.",
+    ],
+    "Check the authorization decision at the data service. Filtering the model response alone cannot establish isolation.",
+  ],
+  [
+    "Software delivery",
+    "A suggested change reaches production",
+    "A coding assistant can influence a release even when it has no direct access to production.",
+    [
+      "Input",
+      "Issue tracker",
+      "A proposed change includes untrusted text.",
+      "Verify the request and owner.",
+    ],
+    [
+      "Agent",
+      "Coding workspace",
+      "A suggestion changes a build definition.",
+      "Review changes to release permissions.",
+    ],
+    [
+      "Authority",
+      "CI/CD identity",
+      "An automated job can publish a release.",
+      "Require independent approval and verify provenance.",
+    ],
+    [
+      "Impact",
+      "Cloud control plane",
+      "A bad release could change service availability.",
+      "Check deployment health and the rollback record.",
+    ],
+    "Separate the right to suggest changes from permission to deploy them.",
+  ],
+  [
+    "Edge fleet",
+    "A stale reading shapes a fleet decision",
+    "One data-quality error can affect many endpoints when actions are automated.",
+    [
+      "Input",
+      "Endpoint telemetry",
+      "An old measurement enters the device stream.",
+      "Verify device identity and freshness.",
+    ],
+    [
+      "Agent",
+      "Fleet assistant",
+      "The model interprets stale data as a current fault.",
+      "Check independent sensor agreement.",
+    ],
+    [
+      "Authority",
+      "Device service",
+      "A proposed action reaches a fleet manager.",
+      "Limit scope and require operator confirmation.",
+    ],
+    [
+      "Impact",
+      "Field endpoints",
+      "Unnecessary maintenance could interrupt service.",
+      "Validate a staged change and recovery plan.",
+    ],
+    "Check the age of the observation and the size of the affected group before authorizing a change.",
+  ],
+];
+function pattern(i) {
+  const [name, title, desc, ...steps] = patterns[i];
+  const route = byId("route"),
+    grid = block("route-grid");
+  const takeaway = steps.pop();
+  route.replaceChildren(
+    span("Illustration · " + name, "eyebrow"),
+    el("h2", title),
+    para(desc),
+    grid,
+  );
+  steps.forEach(([type, caption, outcome, verify], idx) => {
+    const card = block("stage"),
+      check = block("verify");
+    check.append(el("b", "Check"), para(verify));
+    card.append(
+      span("0" + (idx + 1) + " / " + type, "eyebrow"),
+      el("h3", caption),
+      para(outcome),
+      check,
+    );
+    grid.append(card);
+  });
+  route.append(el("div", takeaway, "math"));
+  [...byId("patterns").children].forEach((b, j) => pressed(b, i === j));
+}
+patterns.forEach(([name], i) => {
+  const b = el("button", name);
+  b.onclick = () => pattern(i);
+  byId("patterns").append(b);
+});
+pattern(0);
+function handoff() {
+  const out = byId("handoff");
+  out.replaceChildren(
+    span("Evidence from this report", "eyebrow"),
+    el("h2", "Trace a finding"),
+  );
+  if (!rows.length) return out.append(para("No findings in scope."));
+  const pick = el("select");
+  pick.setAttribute("aria-label", "Finding to trace");
+  rows.forEach((row, i) =>
+    pick.add(new Option(row.id + " · " + row.title, String(i))),
+  );
+  pick.value = String(Math.max(0, rows.indexOf(selected)));
+  const evidence = block("");
+  function trace() {
+    const r = rows[Number(pick.value)];
+    evidence.replaceChildren();
+    kv(
+      evidence,
+      "Deployment",
+      [
+        r.system.name,
+        r.asset.name,
+        r.asset.domain,
+        label(r.asset.reach),
+        label(r.asset.access),
+      ].join(" · "),
+    );
+    kv(evidence, "Leading path", r.paths[0].description);
+    kv(evidence, "Consequence", r.consequence);
+    kv(evidence, "Owner", r.asset.owner);
+    for (const note of r.review) evidence.append(notice(note));
+    r.mitigations.forEach((id) =>
+      kv(evidence, fixes.get(id).name, fixes.get(id).verify),
+    );
+  }
+  pick.onchange = trace;
+  out.append(pick, evidence);
+  trace();
+}

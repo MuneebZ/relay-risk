@@ -11,3 +11,6 @@ build/
 reports/
 private/
 *.env
+*.sqlite3
+*.sqlite3-*
+*.db

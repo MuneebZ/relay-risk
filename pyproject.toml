@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "relay-risk"
-version = "1.0.0"
-description = "Offline AI and cyber-physical vulnerability triage and change planning"
+version = "1.1.0"
+description = "Live advisory collection and offline AI and cyber-physical risk triage"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["cvss==3.6", "pydantic>=2.12,<3"]
+dependencies = ["defusedxml==0.7.1", "cvss==3.6", "pydantic>=2.12,<3"]
 
 [project.urls]
 Repository = "https://github.com/MuneebZ/relay-risk"

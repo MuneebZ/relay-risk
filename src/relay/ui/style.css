@@ -773,3 +773,165 @@ dialog h3 {
     gap: 6px;
   }
 }
+#records {
+  margin: 16px 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#records details {
+  padding: 17px 22px;
+}
+#records summary {
+  display: block;
+  list-style: none;
+}
+#records summary::after {
+  content: "Show evidence +";
+  font-size: 12px;
+  color: var(--accent);
+}
+#records details[open] summary::after {
+  content: "Hide evidence −";
+}
+#records summary strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 580;
+  margin: 8px 0;
+}
+#records a {
+  font-size: 13px;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+#records .fix {
+  margin: 20px 0;
+}
+#records .meta {
+  gap: 12px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#patterns button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+#handoff {
+  margin-top: 18px;
+}
+.route-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px;
+  margin: 24px 0 18px;
+}
+.stage {
+  position: relative;
+  border-radius: 12px;
+  background: #eff3ec;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.stage:last-child {
+  background: #194b40;
+  color: white;
+}
+.stage:last-child p,
+.stage:last-child .eyebrow {
+  color: #def2df;
+}
+.stage:not(:last-child)::after {
+  position: absolute;
+  top: 42%;
+  right: -25px;
+  content: "→";
+  font-size: 20px;
+  color: var(--accent);
+}
+.stage h3 {
+  margin-top: 13px;
+  font-size: 18px;
+}
+.stage p {
+  min-height: 60px;
+}
+.stage .verify {
+  border-top: 1px solid #8ba99b6b;
+  padding-top: 12px;
+  margin-top: 15px;
+}
+#route h2 {
+  margin-top: 8px;
+}
+#route .math {
+  font: inherit;
+  padding: 15px;
+}
+#handoff select {
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .route-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stage:not(:last-child)::after {
+    display: none;
+  }
+  .bar {
+    gap: 14px;
+  }
+  nav {
+    gap: 14px;
+  }
+  .tools {
+    gap: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    gap: 6px;
+  }
+  .bar nav {
+    order: 3;
+    width: 100%;
+    height: 43px;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .bar nav button {
+    font-size: 13px;
+  }
+  .bar > .tools {
+    margin: 0 0 0 auto;
+  }
+  .route-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  .stage:not(:last-child)::after {
+    display: block;
+    content: "↓";
+    top: auto;
+    bottom: -25px;
+    left: 50%;
+    right: auto;
+  }
+  .stage p {
+    min-height: 0;
+  }
+  .stage {
+    padding: 15px;
+  }
+  .bar > strong {
+    display: none;
+  }
+  #records details {
+    padding: 14px;
+  }
+}

@@ -49,14 +49,34 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert json.loads(export.value.path().read_bytes())["budget"] == 0
     page.locator("#method").click()
     page.keyboard.press("Escape")
+    page.locator("#mapTab").click()
+    assert page.locator(".stage").count() == 4
+    for i in range(4):
+        page.locator("#patterns button").nth(i).click()
+        assert page.locator(".verify").count() == 4
+    page.get_by_label("Finding to trace").select_option("1")
+    assert "Supplier gateway" in page.locator("#handoff").inner_text()
+    page.locator("#patterns button").first.click()
+    page.screenshot(path=os.path.join(tmp, "exposure.png"))
     for width in [1440, 1200, 1024, 986, 900, 768, 650, 390, 320]:
         page.set_viewport_size({"width": width, "height": 920})
-        for tab in ["#planTab", "#queueTab"]:
+        for tab in ["#planTab", "#mapTab", "#queueTab"]:
             page.locator(tab).click()
             assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth"), (width, tab)
         assert page.locator("#search").bounding_box()["width"] >= 140
         if width == 390:
             page.screenshot(path=os.path.join(tmp, "mobile.png"))
 
+    page.goto(Path("docs/inbox.html").resolve().as_uri())
+    assert page.locator("#records details").count() == 2
+    page.locator("#source").select_option("ics")
+    assert page.locator("#records details").count() == 1
+    page.locator("#records summary").first.click()
+    page.locator("#records .fix").first.wait_for()
+    assert page.locator("#records a").count() == 0
+    page.locator("#reset").click()
+    page.locator("#intel").select_option(label="KEV listed")
+    assert page.locator("#records details").count() == 1
+    assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth")
     assert not errors
     browser.close()
