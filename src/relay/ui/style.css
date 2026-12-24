@@ -494,7 +494,7 @@ dialog h3 {margin-top:1.3rem}
   :root {color-scheme:light;--paper:#fff;--ink:#111;--prose:#222;--muted:#444;--thread:#333;--rule:#bbb;--edge:#777;--orange:#a83a00;--silver:#111}
   .header nav,.header>.quiet,.skip,.filterbox,.pick .act,.go,.onward,#path,.try,.pages,.footer .links,.wires {display:none!important}
   .split,.twin {display:block}
-  .control .detail {display:block}
+  .control .detail,.reading[hidden] {display:block!important}
   .into {position:relative}
   .into::before {content:"";position:absolute;top:.2rem;bottom:.45rem;left:calc(var(--d)/-2 - 1rem);border-left:1.5px dashed var(--thread)}
   [data-link=supported] .into::before {border-left-style:solid}

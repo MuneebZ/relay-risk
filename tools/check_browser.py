@@ -721,6 +721,14 @@ def motion(browser):
     assert page.locator(".thread li:visible").count() == 4
     assert page.locator(".control .detail:visible").count() == 2
     assert page.locator(".ask:visible").count() == 1
+    # A phone keeps the evidence closed until asked. Its printout still carries it.
+    page.emulate_media(media="screen")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(INDEX + "#findings/R-02")
+    page.locator("#view-finding .crumbs", has_text="R-02").wait_for()
+    expect(page.locator(".reading")).to_be_hidden()
+    page.emulate_media(media="print")
+    expect(page.locator(".reading")).to_be_visible()
     page.close()
 
 

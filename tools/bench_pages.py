@@ -21,12 +21,20 @@ from playwright.sync_api import sync_playwright
 
 RUNS = 5
 SNAPSHOTS = ["--kev", "examples/kev.json", "--epss", "examples/epss.csv"]
-# The first row is painted and the fonts have settled.
+# First paint is the browser's own mark for the first text on screen. The settled view is every
+# row laid out in its final fonts.
 USABLE = """async () => {
-  await document.fonts.ready;
   while (!document.querySelector('#rows > *')) await new Promise(requestAnimationFrame);
+  const total = JSON.parse(document.querySelector('#data').textContent).findings.length;
+  await document.fonts.ready;
+  while (document.querySelectorAll('#rows > *').length < total)
+    await new Promise(requestAnimationFrame);
   await new Promise(requestAnimationFrame);
-  return performance.now();
+  const settled = performance.now();
+  let paint;
+  while (!(paint = performance.getEntriesByName('first-contentful-paint')[0]))
+    await new Promise(requestAnimationFrame);
+  return [paint.startTime, settled];
 }"""
 FILTER = """async (query) => {
   const box = document.querySelector('#search');
@@ -72,7 +80,7 @@ def visit(pw, page_path):
     browser = pw.chromium.launch(**launch)
     page = browser.new_page(viewport={"width": 1440, "height": 1000})
     page.goto(page_path.as_uri(), wait_until="commit")
-    usable = page.evaluate(USABLE)
+    paint, settled = page.evaluate(USABLE)
     latency = page.evaluate(FILTER, "gateway")
     page.evaluate(FILTER, "")
     start = time.perf_counter()
@@ -86,7 +94,8 @@ def visit(pw, page_path):
     heap = page.evaluate("(gc(), performance.memory.usedJSHeapSize)") / 1048576
     browser.close()
     return {
-        "first_view_ms": usable,
+        "first_paint_ms": paint,
+        "first_view_ms": settled,
         "filter_ms": latency,
         "export_ms": saved,
         "js_heap_mib": heap,
