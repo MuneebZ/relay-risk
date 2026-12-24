@@ -37,9 +37,8 @@ MAX_ROWS = 20_000
 INVALID = (
     ValueError,
     TypeError,
-    KeyError,
+    LookupError,  # Missing keys and unknown XML encodings.
     AttributeError,
-    IndexError,
     ParseError,
     DefusedXmlException,
     RecursionError,
@@ -190,6 +189,13 @@ def _title(value):
     return title
 
 
+def _typed(value, strict):
+    """A one-off file must say null for a missing value. Other blanks are ambiguous."""
+    if strict and value is not None and not isinstance(value, str):
+        raise ValueError("expected text or null")
+    return value
+
+
 def _link(value):
     link = value or ""
     if link:
@@ -211,7 +217,7 @@ def _status(value):
     return value
 
 
-def _record(name, fields, obj):
+def _record(name, fields, obj, strict):
     def read(key, convert, default=None):
         try:
             return convert(_field(obj, getattr(fields, key), default))
@@ -235,12 +241,12 @@ def _record(name, fields, obj):
         source=name,
         identifier=read("id", _identifier),
         title=read("title", _title),
-        link=read("link", _link),
+        link=read("link", lambda value: _link(_typed(value, strict))),
         cves=read("cves", lambda value: sorted({cve_id(v) for v in _values(value)})),
         products=read("products", _values),
         cpes=read("cpes", _values),
-        published=read("published", timestamp),
-        modified=read("modified", timestamp),
+        published=read("published", lambda value: timestamp(_typed(value, strict))),
+        modified=read("modified", lambda value: timestamp(_typed(value, strict))),
         status=read("status", _status, "active"),
         cvss=read("score", ratings),
     )
@@ -253,13 +259,20 @@ def _unique(pairs):
     return obj
 
 
-def parse(name, spec, raw, *, merge=True):
+def _constant(_):
+    raise ValueError("invalid JSON number")
+
+
+def parse(name, spec, raw, *, strict=False):
+    """Map one page. `strict` reads a one-off file, which has no history to fall back on."""
     if len(raw) > MAX_BYTES:
         raise ValueError("page too large")
     if spec.type == "rss":
-        return rss_items(name, raw, merge=merge), None
+        return rss_items(name, raw, merge=not strict), None
     try:
-        data = json.loads(raw, object_pairs_hook=_unique)
+        data = json.loads(
+            raw, object_pairs_hook=_unique, parse_constant=_constant if strict else None
+        )
     except INVALID:
         raise Mismatch("that it is UTF-8 JSON without repeated keys") from None
     try:
@@ -276,13 +289,13 @@ def parse(name, spec, raw, *, merge=True):
     rows = []
     for number, item in enumerate(items, 1):
         try:
-            rows.append(_record(name, spec.fields, item))
+            rows.append(_record(name, spec.fields, item, strict))
         except Mismatch as exc:
             raise Mismatch(f"{exc}, row {number}") from None
     return rows, cursor
 
 
-def load(profile, name, path, *, label, merge=True):
+def load(profile, name, path, *, label, strict=False):
     """Read one local file through its mapping. Report the place, never the content."""
     if name not in profile.feeds:
         raise ValueError("choose a configured custom source")
@@ -293,7 +306,7 @@ def load(profile, name, path, *, label, merge=True):
     if len(raw) > MAX_BYTES:
         raise ValueError(f"{label} is larger than {MAX_BYTES // 1048576} MiB")
     try:
-        rows, cursor = parse(name, profile.feeds[name], raw, merge=merge)
+        rows, cursor = parse(name, profile.feeds[name], raw, strict=strict)
         return raw, rows, cursor
     except INVALID as exc:
         where = f" · check {exc}" if isinstance(exc, Mismatch) else ""

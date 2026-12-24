@@ -271,7 +271,22 @@ def chained(change=None):
             lambda c, p: p["agentic"].update(
                 metrics={**p["agentic"]["metrics"], "CP": "X"}, reassess_by="2026-12-15"
             ),
-            "cites CP as support, but it is unknown",
+            "cites CP as support, but it is rated X",
+        ),
+        (lambda c, p: c[2]["link"].update(evidence="AP"), "cites AP as support, but it is rated N"),
+        (
+            lambda c, p: (
+                c[2]["link"].update(evidence="exploitation"),
+                p["agentic"]["exploitation"].update(basis="unresolved"),
+            ),
+            "cites exploitation as support, but it is rated unresolved",
+        ),
+        (
+            lambda c, p: (
+                c[2]["link"].update(evidence="exploitation"),
+                p["agentic"]["exploitation"].update(basis="checked_none"),
+            ),
+            "rated checked_none",
         ),
         (lambda c, p: c.clear(), "at least 2"),
     ],

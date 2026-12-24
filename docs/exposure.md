@@ -26,7 +26,7 @@ A chain has two to eight steps in order. Every step after the first has a link t
 
 | `state` | Drawn as | Rules |
 | --- | --- | --- |
-| `supported` | Solid line | Cites a field on this finding and path. It can't cite the consequence or a metric rated X. |
+| `supported` | Solid line | Cites a field on this finding and path. It can't cite the consequence, a metric rated X or N, or exploit evidence that is unresolved or found nothing. |
 | `possible` | Dashed line, marked possible | Needs a `question` that would settle it. |
 | `unknown` | A gap with a question mark | Needs a `question`. No control can act on it. |
 

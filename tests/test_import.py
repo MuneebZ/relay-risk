@@ -171,6 +171,9 @@ def test_issuer_claims_cannot_become_exploitation_evidence(capsys, tmp_path):
         ({"reference": "http://secret-value.invalid"}, "link, row 2"),
         ({"cvss": {"score": 11, "vector": "secret-value"}}, "score or vector, row 2"),
         ({"products": "x" * 513}, "products, row 2"),
+        ({"updated": False}, "modified, row 2"),
+        ({"published": 0}, "published, row 2"),
+        ({"reference": {}}, "link, row 2"),
     ],
 )
 def test_one_bad_row_rejects_the_file_without_quoting_it(capsys, tmp_path, change, place):
@@ -198,7 +201,7 @@ def test_unreadable_files_say_why(capsys, tmp_path, monkeypatch):
     missing = run(capsys, *feed(path=tmp_path / "secret-name.json"), status=2)
     assert missing == "relay — file not found, or not a regular file\n"
     path = tmp_path / "export.json"
-    for text in ("not JSON", '{"data": NaN', '{"a": 1, "a": 2}', "[" * 100_000):
+    for text in ("not JSON", '{"data": NaN}', '{"a": 1, "a": 2}', "[" * 100_000):
         path.write_text(text, encoding="utf-8")
         assert "UTF-8 JSON without repeated keys" in run(capsys, *feed(path=path), status=2)
     path.write_text('{"data": {"next": null, "advisories": ["text"]}}', encoding="utf-8")
@@ -236,6 +239,30 @@ def test_rss_file_keeps_mentions_and_rejects_repeats(capsys, tmp_path):
     assert by_id(data)["R-02"]["advisories"][0]["relation"] == "mention"
     path.write_text(f"<rss><channel>{item}{item}</channel></rss>", encoding="utf-8")
     assert "repeats an identifier at row 2" in run(capsys, *feed("plant", path), status=2)
+
+
+@pytest.mark.parametrize("encoding", ["SECRET-TOKEN-123", "rot13", "hex", "base64"])
+def test_unknown_xml_encoding_is_a_clean_rejection(capsys, tmp_path, encoding):
+    path = tmp_path / "plant.xml"
+    path.write_text(f'<?xml version="1.0" encoding="{encoding}"?><rss/>', encoding="utf-8")
+    err = run(capsys, *feed("plant", path), status=2)
+    assert err == "relay — file does not match the configured feed\n"
+
+
+def test_late_records_are_judged_by_the_clock_not_the_calendar(capsys, tmp_path):
+    site = json.loads(SITE.read_bytes())
+    site["assessed_at"] = "2026-12-01T20:00:00-08:00"
+    inventory = tmp_path / "site.json"
+    inventory.write_text(json.dumps(site), encoding="utf-8")
+    path = team(
+        tmp_path,
+        {"id": "BEFORE", "updated": "2026-12-01T17:00:00-08:00"},
+        {"id": "AFTER", "updated": "2026-12-01T21:00:00-08:00"},
+    )
+    assert main(["assess", str(inventory), "--format", "json", *map(str, feed(path=path))]) == 0
+    assert json.loads(capsys.readouterr().out)["warnings"] == [
+        "team · AFTER · dated after the assessment. Revalidate the finding."
+    ]
 
 
 def test_dates_that_disagree_are_flagged_and_kept(capsys, tmp_path):
@@ -280,6 +307,14 @@ def test_hostile_text_stays_inert_in_every_format(capsys, tmp_path):
     assert "\u001b" not in run(capsys, *feed(path=path))
     sarif = json.loads(run(capsys, *feed(path=path), "--format", "sarif"))
     assert sarif["runs"][0]["properties"]["imports"][0]["linked"] == 1
+
+
+def test_page_text_is_never_read_as_a_placeholder(capsys, tmp_path):
+    from relay.report import html
+
+    label = "@@COMPANION@@ @@REPORT@@ @@FONT:geist@@ @@JS@@"
+    page = html(report(capsys, *feed(path=team(tmp_path, {"summary": label}))), companion="a.html")
+    assert label in page and page.count("a.html") == 1
 
 
 def test_repeated_detail_is_bounded(capsys, tmp_path, monkeypatch):

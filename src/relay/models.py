@@ -201,12 +201,16 @@ class AssessmentPath(Record):
                     raise ValueError(
                         f"step {step.id} cites {link.evidence}, which this path does not have"
                     )
-                if (
-                    link.state == "supported"
-                    and getattr(self.agentic.metrics, link.evidence, "") == "X"
+                # X means nobody knows and N means the effect is absent.
+                rating = getattr(self.agentic.metrics, link.evidence, None)
+                basis = self.agentic.exploitation.basis
+                if link.state == "supported" and (
+                    rating in ("X", "N")
+                    or (link.evidence == "exploitation" and basis in ("unresolved", "checked_none"))
                 ):
                     raise ValueError(
-                        f"step {step.id} cites {link.evidence} as support, but it is unknown"
+                        f"step {step.id} cites {link.evidence} as support, "
+                        f"but it is rated {rating or basis}"
                     )
         return self
 
@@ -351,7 +355,16 @@ def _check_text(value):
 T = TypeVar("T", bound=Record)
 
 
-def read_model(path: Path, cls: type[T]) -> tuple[T, str]:
+def _drop_steps(doc):
+    try:
+        for finding in doc["findings"]:
+            for path in finding["paths"]:
+                path.pop("chain", None)
+    except (AttributeError, KeyError, TypeError):
+        pass  # The model reports a malformed document.
+
+
+def read_model(path: Path, cls: type[T], *, steps: bool = True) -> tuple[T, str]:
     """Check raw JSON before Pydantic so duplicate keys cannot silently win."""
     if not path.is_file():
         raise ValueError("expected regular JSON file")
@@ -362,6 +375,8 @@ def read_model(path: Path, cls: type[T]) -> tuple[T, str]:
     try:
         doc = json.loads(data.decode("utf-8"), object_pairs_hook=_unique)
         _check_text(doc)
+        if not steps:
+            _drop_steps(doc)
         # Use one parse tree. Strict JSON validation permits ISO date strings.
         model = cls.model_validate_json(json.dumps(doc, allow_nan=False))
     except ValidationError as exc:

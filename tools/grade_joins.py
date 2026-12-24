@@ -26,6 +26,13 @@ CASES = [
     ("two findings", ["CVE-2099-1004", "CVE-2099-1005"], "pipeline", "active", ["R-06", "R-07"]),
     ("lower case", ["cve-2099-1006"], "ledger", "active", ["R-08"]),
     ("withdrawn", ["CVE-2099-1002"], "sensor bridge", "withdrawn", ["R-03"]),
+    (
+        "exact beside a longer one",
+        ["CVE-2099-1001", "CVE-2099-10020"],
+        "gateway",
+        "active",
+        ["R-02"],
+    ),
     ("longer identifier", ["CVE-2099-10010"], "supplier gateway", "active", []),
     ("same number, other year", ["CVE-2098-1001"], "supplier gateway", "active", []),
     ("same product, other CVE", ["CVE-2099-7001"], "Supplier gateway 2.4", "active", []),

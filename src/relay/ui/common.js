@@ -10,8 +10,16 @@ function h(tag, props, ...children) {
     if (key.startsWith("on")) node[key] = value;
     else node.setAttribute(key, value === true ? "" : value);
   }
-  node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return add(node, ...children);
+}
+// Optional parts arrive as null, undefined or false. The DOM would print them as words.
+function add(node, ...children) {
+  node.append(...children.flat(2).filter((c) => c !== null && c !== undefined && c !== false));
   return node;
+}
+function fill(node, ...children) {
+  node.replaceChildren();
+  return add(node, ...children);
 }
 function draw(tag, props, ...children) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -33,7 +41,7 @@ function day(value) {
   const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || "") || [];
   return y ? [Number(d), MONTHS[m - 1], y].join("\u00a0") : "undated";
 }
-const dated = (text) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, day);
+const dated = (text) => text.replace(/(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])/g, day);
 const count = (n, one, many = one + "s") => n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
 const listed = (items) =>
   items.length < 2 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items.at(-1);
@@ -162,7 +170,7 @@ function companion(label) {
     : null;
 }
 function announceSwitch(text) {
-  if (location.hash !== "#switched") return;
+  if (location.hash !== "#switched" || !document.body.dataset.companion) return;
   $("switched").textContent = text;
   $("switched").hidden = false;
   history.replaceState(null, "", location.pathname + location.search);

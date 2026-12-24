@@ -1,23 +1,23 @@
 {
   "kind": "Public regression cases, not a holdout",
-  "records": 12,
-  "expected_joins": 7,
+  "records": 13,
+  "expected_joins": 8,
   "expected_abstentions": 6,
   "relay": {
-    "correct_joins": 7,
+    "correct_joins": 8,
     "missed_joins": 0,
     "false_joins": 0,
     "correct_abstentions": 6
   },
   "control_joining_by_name": {
-    "correct_joins": 7,
+    "correct_joins": 8,
     "missed_joins": 0,
     "false_joins": 7,
     "correct_abstentions": 0
   },
   "control_dropping_links": {
     "correct_joins": 0,
-    "missed_joins": 7,
+    "missed_joins": 8,
     "false_joins": 0,
     "correct_abstentions": 6
   }

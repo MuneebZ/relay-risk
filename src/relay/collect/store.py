@@ -149,9 +149,8 @@ def collect(
             except (
                 Unavailable,
                 ValueError,
-                KeyError,
+                LookupError,
                 TypeError,
-                IndexError,
                 AttributeError,
                 ParseError,
                 DefusedXmlException,

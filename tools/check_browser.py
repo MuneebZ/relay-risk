@@ -1,17 +1,26 @@
-"""Exercise both published pages as an analyst would, with every network request refused.
+"""Exercise the published pages as an analyst would, with every network request refused.
 
-Run from the repository root. Set CHROME to use an installed browser. Set SHOTS to a
-directory to keep the screenshots.
+Then build reports from awkward data and read what they say. Run it with
+`uv run --with playwright python tools/check_browser.py`. Set CHROME to use an installed
+browser. Set SHOTS to a directory to keep the screenshots.
 """
 
 import json
 import os
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+from relay.collect.custom import read_profile
+from relay.collect.local import attach, read_exports
+from relay.engine import Query, assess
+from relay.feeds import load_feeds
+from relay.report import html
+
 ROOT = Path(__file__).resolve().parents[1]
+EX = ROOT / "examples"
 INDEX = (ROOT / "docs/index.html").as_uri()
 INBOX = (ROOT / "docs/inbox.html").as_uri()
 WIDTHS = [1440, 1024, 768, 390, 320]
@@ -87,7 +96,7 @@ def path(page):
         "Closed job note", "Dispatch agent", "Queued job", "Safety check",
     ]  # fmt: skip
     assert [s.get_attribute("data-in") for s in steps.all()] == [
-        None, "supported", "supported", "possible",
+        None, "solid", "solid", "dashed",
     ]  # fmt: skip
     assert "C06 · Proposed" in text(steps.nth(2)) and view.locator(".cut").count() == 1
     reading = view.locator(".reading")
@@ -109,7 +118,7 @@ def path(page):
     # Every step and link works from the keyboard.
     view.locator(".edge").nth(2).focus()
     page.keyboard.press("Enter")
-    assert "Possible, not observed" in reading.inner_text() or "POSSIBLE" in reading.inner_text()
+    assert "marked possible" in text(reading).lower()
     assert "Stated consequence" in text(reading) and "safety register" in text(reading)
     view.locator(".knot").nth(1).focus()
     page.keyboard.press("Space")
@@ -131,15 +140,26 @@ def path(page):
     # Without declared steps, only the stated relationships appear.
     page.goto(INDEX + "#findings/R-02")
     page.wait_for_function("document.querySelector('.score').textContent.includes('104.4')")
-    assert "Where it acts on the path is not recorded" in text(view)
+    assert [text(s.locator("b")) for s in steps.all()][1] == "Supplier gateway"
+    assert "returns" in text(view.locator(".reading")) and "Fixture G2" in text(view)
     claims = text(view.locator(".claims"))
     assert "team/TEAM-42: 8.7" in claims and "desk/DESK-310: 8.2" in claims
-    assert "KEV listed 28 Nov 2026" in claims and "No local evidence recorded" in claims
+    assert (
+        "KEV listed 28 Nov 2026" in claims
+        and "No local evidence of exploitation recorded" in claims
+    )
+
+    page.goto(INDEX + "#findings/R-03")
+    page.wait_for_function("document.querySelector('.score').textContent.includes('76.7')")
+    page.locator("#control-C04").click()
+    assert "its mark is not a location" in text(view)
+    assert "C04 · Proposed, place not recorded" in text(view.locator(".thread"))
+    assert "as stated" in text(view.locator(".thread"))
 
     page.goto(INDEX + "#findings/R-04")
     page.wait_for_function("document.querySelector('.score').textContent.includes('63.9')")
     gap = view.locator(".thread li").nth(3)
-    assert gap.get_attribute("data-in") == "unknown" and gap.locator(".strand").count() == 0
+    assert gap.get_attribute("data-in") == "none" and gap.locator(".strand").count() == 0
     assert "5.5–7.1" in text(view) and "Reassess by 15 Dec 2026" in text(view)
 
 
@@ -176,7 +196,7 @@ def records(page):
     view = page.locator("#view-inbox")
     view.locator("h1").wait_for()
     assert "5 records from 2 files. 2 records could not be linked" in text(view)
-    assert "Issuers differ: 8.7 by team and 8.2 by desk. Relay uses neither." in text(view)
+    assert "Ratings differ: 8.7 by team and 8.2 by desk. Relay uses none of them." in text(view)
     assert "A similar product name is not a match" in text(view)
     page.goto(INDEX + "#examples")
     page.locator("#view-examples h1").wait_for()
@@ -224,6 +244,136 @@ def inbox(page):
     assert page.evaluate(
         "[probability(0),probability(0.00001),probability(0.99999),probability(1)]"
     ) == ["0.00%", "<0.01%", ">99.99%", "100.00%"]
+
+
+VIEWS = ["#findings", "#plan", "#inbox", "#examples", "#method"]
+
+
+class Reports:
+    """Pages for data the example does not cover, built by the same renderer."""
+
+    def __init__(self, page, folder):
+        self.page, self.folder, self.count = page, Path(folder), 0
+        self.site = json.loads((EX / "site.json").read_bytes())
+
+    def open(self, data=None, *, team=False, kev=None, view="", **options):
+        source = self.folder / "site.json"
+        source.write_text(json.dumps(data or self.site), encoding="utf-8")
+        assessed = set()
+
+        def snapshots(cves):
+            assessed.update(cves)
+            return load_feeds(kev)
+
+        report = assess(source, catalog_feeds=snapshots, **options)
+        if team:
+            profile = read_profile(EX / "feeds.toml")
+            report = attach(report, read_exports(profile, [("team", EX / "team.json")]), assessed)
+        self.count += 1
+        target = self.folder / f"report-{self.count}.html"
+        target.write_text(html(report), encoding="utf-8")
+        address = target.as_uri()
+        findings = ["#findings/" + row["id"] for row in report["findings"]]
+        for name in [*VIEWS, *findings]:
+            self.page.goto(address + name)
+            self.page.locator("main h1:visible").wait_for()
+            shown = text(self.page.locator("main"))
+            for leak in ("undefined", "null", "NaN", "[object", "function "):
+                assert leak not in shown, (leak, name)
+        assert self.page.evaluate("rows.every((r) => points(r, r.severity) === r.priority.points)")
+        self.page.goto(address + (view or "#findings"))
+        self.page.locator("main h1:visible").wait_for()
+        return text(self.page.locator("main"))
+
+    def finding(self, data, name):
+        return next(f for f in data["findings"] if f["id"] == name)
+
+
+def variants(page, folder):
+    """Wording that only goes wrong on someone else's data."""
+    make = Reports(page, folder)
+
+    shown = make.open(view="#findings/R-02")
+    assert "KEV unknown, no snapshot supplied" in shown
+    assert "No KEV snapshot was supplied. Is CVE-2099-1001 listed as exploited?" in shown
+    assert "No advisory file came with this assessment." in make.open(view="#inbox")
+
+    shown = make.open(query=Query(band=("P2",)))
+    assert "No P0 findings in this scope." in shown and "used a filter" in shown
+    shown = make.open(query=Query(domain=("OT",)), team=True, view="#inbox")
+    assert "No advisory links to a finding in this file." in shown
+    assert "1 record linked to findings outside this report’s filter" in shown
+    shown = make.open(query=Query(kev=True))
+    assert "The filter left out all 9" in shown
+    assert "With no effort, none is covered." in make.open(budget=0)
+
+    empty = {**make.site, "findings": []}
+    assert "nobody assessed" in make.open(empty)
+    alone = {**make.site, "findings": make.site["findings"][:1]}
+    assert "R-01 is the only finding in scope" in make.open(alone)
+
+    # KEV can put a low score first. Say so instead of crediting a factor.
+    data = deepcopy(make.site)
+    make.finding(data, "R-06")["cve"], make.finding(data, "R-02")["cve"] = (
+        "CVE-2099-1001",
+        "CVE-2099-1004",
+    )
+    data["findings"] = [f for f in data["findings"] if f["id"] in ("R-03", "R-06")]
+    shown = make.open(data, kev=EX / "kev.json")
+    assert "R-06 leads at 47.2 local points. P0 comes before P1." in shown
+    assert "The KEV listing sets its band whatever the points." in shown
+    page.goto(page.url.partition("#")[0] + "#findings/R-06")
+    page.locator(".against").wait_for()
+    assert page.locator(".decisive").count() == 0
+
+    # An assessor attests a listing that the snapshot does not have.
+    data = deepcopy(make.site)
+    agent = make.finding(data, "R-09")
+    agent["cve"] = make.finding(data, "R-03")["cve"] = "CVE-2099-1002"
+    agent["paths"][0]["agentic"]["exploitation"].update(basis="kev", kev_added="2026-11-28")
+    shown = make.open(data, kev=EX / "kev.json", view="#findings/R-03")
+    assert "but the supplied snapshot has none. Which is right?" in shown
+    assert "is listed as exploited" not in shown and "Not in the KEV snapshot" in shown
+
+    # Equal findings. Neither is ahead and the plan does not call one more urgent.
+    data = deepcopy(make.site)
+    first = make.finding(data, "R-08")
+    second = {**deepcopy(first), "id": "R-18", "mitigations": ["C04"]}
+    first["mitigations"] = ["C07"]
+    data["findings"] = [first, second]
+    assert "The points match. Severity and then the ID settle the order." in make.open(data)
+    for control in data["mitigations"]:
+        control["effort"] = 2
+    shown = make.open(data, budget=4, view="#plan/4/2")
+    assert "C07 (2 units) would fit alone. This plan uses C04 instead." in shown
+    assert "It would fit alone, but that window uses C04 instead." in shown
+    assert "priority work" not in shown
+
+    # Only factors that differ are named, and each points the right way.
+    page.goto(INDEX + "#findings/R-04")
+    page.wait_for_function("document.querySelector('.score').textContent.includes('63.9')")
+    against = text(page.locator(".against"))
+    assert "R-08 is ahead on access. R-04 is ahead on severity, which is not enough." in against
+    page.goto(INDEX + "#plan/3/2")
+    page.wait_for_function("document.querySelector('#plan-title').textContent.startsWith('Three')")
+    table = text(page.locator("#changes"))
+    assert "Needs C01 (3 units) or C06 (3 units)." in table
+    assert "C03 (2 units) would fit alone. This plan uses C06 instead." in table
+    page.goto(INDEX + "#findings")
+    page.locator("#rows tr").first.wait_for()
+    shown = text(page.locator("#view-findings"))
+    assert "Three units would cover one." in shown and "In 3-unit plan" in shown
+
+
+def pointer(page):
+    """The control label must not sit on top of the link it describes."""
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    for name in ("R-01", "R-02", "R-04"):
+        page.goto(INDEX + "#findings/" + name)
+        page.wait_for_timeout(700)
+        for button in page.locator(".edge, .knot").all():
+            button.click()
+            assert "true" == page.evaluate("document.activeElement.getAttribute('aria-pressed')")
 
 
 def layouts(page, folder):
@@ -277,9 +427,11 @@ def main():
                 None if r.url.startswith(("file:", "blob:", "data:")) else problems.append(r.url)
             ),
         )
-        for check in (findings, path, plan, records, inbox):
+        for check in (findings, path, plan, records, inbox, pointer):
             check(page)
             print(check.__name__, "· passed")
+        variants(page, tmp)
+        print("variants · passed")
         layouts(page, folder)
         print("layouts · passed")
         motion(browser)

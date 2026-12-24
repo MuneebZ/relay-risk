@@ -138,10 +138,11 @@ def assess(
     query: Query = Query(),
     budget: int = 5,
     catalog_feeds=None,
+    steps: bool = True,
 ) -> dict:
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError("budget must be in 0..20")
-    data, source_hash = read_model(inventory, Inventory)
+    data, source_hash = read_model(inventory, Inventory, steps=steps)
     policy, policy_hash = read_model(policy_path, Policy)
     feeds = (
         catalog_feeds({f.cve for f in data.findings if f.cve})

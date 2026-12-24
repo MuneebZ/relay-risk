@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from relay.cli import main
+from relay.engine import assess
 from relay.review import agreement, compare
 
 EX = Path(__file__).resolve().parents[1] / "examples"
@@ -61,3 +62,15 @@ def test_agreement_cases():
     assert agreement([])["kappa"] is None
     assert agreement([("A", "B"), ("B", "A")])["kappa"] == -1
     assert agreement([("A", "A"), ("B", "B")])["kappa"] == 1
+
+
+def test_raters_can_disagree_with_a_rating_that_a_step_cites(tmp_path):
+    data = json.loads(SITE.read_bytes())
+    path = data["findings"][0]["paths"][0]
+    path["agentic"]["metrics"]["CP"] = "N"
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps(data), encoding="utf-8")
+    result = compare(SITE, other)
+    assert [c["metric"] for c in result["disagreements"]] == ["CP"]
+    with pytest.raises(ValueError, match="rated N"):
+        assess(other)

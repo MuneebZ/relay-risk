@@ -1,6 +1,8 @@
 """Attach advisory files a team already holds. No endpoint, key, store or checkpoint."""
 
+import json
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 
 from .custom import load
@@ -28,7 +30,7 @@ def read_exports(profile, files):
 
 
 def _read(profile, name, path):
-    raw, rows, cursor = load(profile, name, path, label="file", merge=False)
+    raw, rows, cursor = load(profile, name, path, label="file", strict=True)
     if cursor:
         raise ValueError(f"{name} file is an unfinished page. Export every record into one file")
     seen = set()
@@ -61,7 +63,8 @@ def attach(report, exports, assessed):
             if others := [cve for cve in notice.cves if cve not in assessed]:
                 unassessed.append({"identifier": notice.identifier, "cves": others})
             rows = matches(index, notice)
-            size += len(notice.model_dump_json()) * len(rows)
+            # Count escaped characters, which is what a report or page will hold.
+            size += len(json.dumps(notice.model_dump())) * len(rows)
             if size > MAX_EXPANSION:
                 raise ValueError(f"{export.source} file repeats too much detail across findings")
             for row in rows:
@@ -85,13 +88,16 @@ def attach(report, exports, assessed):
                 "unassessed_cves": unassessed,
             }
         )
-        report["warnings"].extend(_warnings(export, related, report["assessed_at"][:10]))
+        report["warnings"].extend(_warnings(export, related, report["assessed_at"]))
     return report
 
 
-def _warnings(export, related, assessed_on):
-    def day(notice):
-        return (notice.modified or notice.published or "")[:10]
+def _warnings(export, related, assessed_at):
+    cutoff = datetime.fromisoformat(assessed_at)
+
+    def late(notice):
+        when = notice.modified or notice.published
+        return bool(when) and datetime.fromisoformat(when) > cutoff
 
     checks = [
         (
@@ -99,7 +105,7 @@ def _warnings(export, related, assessed_on):
             "withdrawn or rejected by the issuer. Check whether the finding still stands.",
         ),
         (
-            [n for n in related if day(n) > assessed_on],
+            [n for n in related if late(n)],
             "dated after the assessment. Revalidate the finding.",
         ),
         (

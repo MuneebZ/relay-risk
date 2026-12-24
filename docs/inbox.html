@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-o6NoUwBahale06g530VFrjFCoYqNktNMzkf6g5T8xag='; style-src 'sha256-baezEOEW04Jk4TM3J1Lba+uQf1MTg1izcIpOU8DFT7I='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I2kf6G/SUs2+3ZIsVZUeK3ytKiVHtUk6+z3ak/hWO1U='; style-src 'sha256-RX0MdHKFF5iAqqWngMqmqfK5+VZIiQ+PkGE85em+ns0='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="color-scheme" content="dark light">
 <title>Relay · Advisory inbox</title>
 <style>/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
@@ -59,6 +59,7 @@ svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 #switched {margin:0 0 1.4rem}
 .note {border-left:2px solid var(--edge);padding-left:.9rem;font-size:.95rem;max-width:75ch}
 .aside {border-top:1px solid var(--rule);padding:.8rem 0;margin:0;font-size:.95rem}
+.muted+.aside {margin-top:1.1rem}
 code {display:block;font-size:.8rem;line-height:1.6;color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap}
 code.block {margin-top:1.4rem;color:var(--ink);font-size:.86rem}
 
@@ -251,7 +252,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .wide .gap {display:block;position:absolute;left:0;top:calc(var(--mid) - .9rem);width:1.2rem;margin-left:-.6rem;text-align:center;color:var(--muted);font:640 1.4rem/1.8rem var(--display)}
   .wide .cut {display:block;position:absolute;z-index:1;left:-3px;top:calc(var(--mid) - 1.05rem);width:6px;height:2.1rem;background:var(--orange);box-shadow:0 0 0 3px var(--paper);transform:rotate(28deg)}
   .wide [data-slope=up] .cut {transform:rotate(-28deg)}
-  .wide .callout {position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .5rem);height:6.2rem;margin:0;padding:0 .8rem;width:max-content;max-width:15rem;line-height:1.25}
+  .wide .callout {pointer-events:none;position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .5rem);height:6.2rem;margin:0;padding:0 .8rem;width:max-content;max-width:15rem;line-height:1.25}
   .wide [data-slope=down] .callout {left:-1px;border-left:2px solid var(--orange)}
   .wide [data-slope=down] .last {max-width:100%}
   .wide [data-slope=up] .callout {right:calc(100% - 1px);border-right:2px solid var(--orange);text-align:right}
@@ -456,8 +457,16 @@ function h(tag, props, ...children) {
     if (key.startsWith("on")) node[key] = value;
     else node.setAttribute(key, value === true ? "" : value);
   }
-  node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return add(node, ...children);
+}
+// Optional parts arrive as null, undefined or false. The DOM would print them as words.
+function add(node, ...children) {
+  node.append(...children.flat(2).filter((c) => c !== null && c !== undefined && c !== false));
   return node;
+}
+function fill(node, ...children) {
+  node.replaceChildren();
+  return add(node, ...children);
 }
 function draw(tag, props, ...children) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -479,7 +488,7 @@ function day(value) {
   const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || "") || [];
   return y ? [Number(d), MONTHS[m - 1], y].join("\u00a0") : "undated";
 }
-const dated = (text) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, day);
+const dated = (text) => text.replace(/(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])/g, day);
 const count = (n, one, many = one + "s") => n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
 const listed = (items) =>
   items.length < 2 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items.at(-1);
@@ -608,7 +617,7 @@ function companion(label) {
     : null;
 }
 function announceSwitch(text) {
-  if (location.hash !== "#switched") return;
+  if (location.hash !== "#switched" || !document.body.dataset.companion) return;
   $("switched").textContent = text;
   $("switched").hidden = false;
   history.replaceState(null, "", location.pathname + location.search);
@@ -641,7 +650,7 @@ function describe() {
   $("lede").textContent = snapshot
     ? "The newest " + groups.length + " of " + kev.count.toLocaleString("en-GB") + " entries in one CISA release. Relay does not know whether you run any of these products."
     : "Records are grouped by exact identifier. A record or mention does not show that a deployment is affected.";
-  data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, dated(w))));
+  data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, w)));
   if (!snapshot && groups.length < data.total)
     $("warnings").append(h("p", { class: "note" }, "This export holds " + groups.length + " of " + count(data.total, "group") + ". A missing record says nothing about exposure."));
   $("filter-scope").textContent = "Filters change this list only. The export keeps all " + groups.length + ".";

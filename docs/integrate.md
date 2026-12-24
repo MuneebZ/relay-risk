@@ -95,7 +95,7 @@ Only `id` and `title` must be mapped. Once you map a field, every record needs t
 | `id` | Text or a whole number, unique in the file |
 | `cves`, `products` | One text value or a list of them. `null` and `[]` mean none. An empty string, `N/A` or several CVEs in one string are rejected. |
 | `status` | `active`, `withdrawn` or `rejected`, in lower case |
-| `published`, `modified` | An ISO date or timestamp, or `null` |
+| `published`, `modified` | An ISO date or timestamp, or `null`. Stored in UTC. |
 
 `type = "rss"` reads an RSS 2.0 file and needs no field map. The [mapping reference](custom-feeds.md#what-the-mapping-language-supports) lists every option. Check the mapping, then link the file:
 
@@ -121,7 +121,7 @@ An unlinked record isn't safe and isn't a finding. Someone has to check whether 
 
 ## 3. Read the result
 
-[`consume.py`](../examples/consume.py) is a complete consumer in about 50 lines of standard-library Python. It checks the version, then prints one JSON line per finding, per CVE record without one and per warning. Copy it and change what it emits.
+[`consume.py`](../examples/consume.py) is a complete consumer in about 50 lines of standard-library Python. It checks the version, then prints one JSON line for each finding, each advisory without a finding and each warning. Copy it and change what it emits.
 
 ```sh
 uv run --offline relay assess examples/site.json \

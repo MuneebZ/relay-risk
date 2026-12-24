@@ -22,7 +22,7 @@ function describe() {
   $("lede").textContent = snapshot
     ? "The newest " + groups.length + " of " + kev.count.toLocaleString("en-GB") + " entries in one CISA release. Relay does not know whether you run any of these products."
     : "Records are grouped by exact identifier. A record or mention does not show that a deployment is affected.";
-  data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, dated(w))));
+  data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, w)));
   if (!snapshot && groups.length < data.total)
     $("warnings").append(h("p", { class: "note" }, "This export holds " + groups.length + " of " + count(data.total, "group") + ". A missing record says nothing about exposure."));
   $("filter-scope").textContent = "Filters change this list only. The export keeps all " + groups.length + ".";
