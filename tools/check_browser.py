@@ -11,7 +11,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from relay.collect.custom import read_profile
 from relay.collect.local import attach, read_exports
@@ -139,7 +139,7 @@ def path(page):
 
     # The draft path makes no claim about anything that outlives the session.
     page.locator("#path").select_option("draft")
-    page.wait_for_function("document.querySelectorAll('.thread li').length === 3")
+    expect(steps).to_have_count(3)
     left = text(view.locator(".major"))
     for claim in ("shift", "survives", "outlives", "safety check", "new session", "retained note"):
         assert claim not in left.lower(), claim
@@ -371,7 +371,7 @@ def variants(page, folder):
     against = text(page.locator(".against"))
     assert "R-08 is ahead on access. R-04 is ahead on severity, which is not enough." in against
     page.goto(INDEX + "#plan/3/2")
-    page.wait_for_function("document.querySelector('#plan-title').textContent.startsWith('Three')")
+    page.locator("#plan-title", has_text="Three units").wait_for()
     table = text(page.locator("#changes"))
     assert "Needs C01 (3 units) or C06 (3 units)." in table
     assert "C03 (2 units) would fit alone. This plan uses C06 instead." in table
@@ -445,7 +445,7 @@ def resilience(page, folder):
     chooser = page.get_by_role("combobox", name="Assessed path")
     chooser.focus()
     page.keyboard.press("ArrowDown")
-    page.wait_for_function("document.querySelectorAll('#view-finding .thread li').length === 3")
+    expect(view.locator(".thread li")).to_have_count(3)
     assert page.evaluate("document.activeElement.id") == "path"
     assert page.get_by_role("button", name="Dispatch agent , assessed deployment").count() == 1
     page.goto(INDEX + "#plan")
