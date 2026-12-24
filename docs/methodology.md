@@ -54,7 +54,7 @@ The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, inva
 
 ## ASSUMPTIONS
 
-- The intended reviewer understands AI or operational risk and benefits from a reproducible, offline handoff. The fictional scenario implies no employer, product deployment, equipment access or past incident.
+- The intended reviewer understands AI or operational risk and benefits from a reproducible, offline handoff. The fictional scenario describes no real deployment, equipment access or past incident.
 - A trusted assessor supplies applicability and evidence. A control owner verifies the recommendation. Default policy values are illustrative and uncalibrated.
 - The first release prioritizes a bounded work package. Partition larger programs deliberately. A plan per partition may miss shared controls.
 
@@ -65,6 +65,6 @@ The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, inva
 3. Use [the paired comparison](evaluation.md) after two assessors code LC, CP, AP, RH and ES independently. Publish disagreements by metric before expanding automation.
 4. Decide whether to add licensed advisory adapters or a validated SSVC/BOD track after the evidence model has been tested on sanctioned records.
 
-## Portfolio summary
+## What the cold-store example demonstrates
 
 Relay combines configurable advisory collection with offline decision support for AI and cyber-physical security teams. It traces individual findings from CVSS and OWASP AIVSS evidence through local exposure policy to a constrained maintenance plan. Its synthetic cold-storage demonstration shows how persistent agent memory changes a priority, where missing evidence matters and which fixes fit a five-unit window.

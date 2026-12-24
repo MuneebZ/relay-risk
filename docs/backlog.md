@@ -1,6 +1,6 @@
 # Decisions and follow-up work
 
-This register combines the release brief, the original [method review](methodology.md), [test audit](validation.md), field integration review and evaluation research. Estimates are engineering days for a first useful pass. Recruitment, procurement, access approvals and waiting for evidence are excluded.
+This register combines the release brief, the original [method review](methodology.md), [test audit](validation.md), field integration review and evaluation research. Estimates are engineering days for a first useful pass. Estimates exclude time spent arranging reviews, obtaining approvals and gathering evidence.
 
 ## Delivered in this release
 
@@ -20,7 +20,7 @@ Priorities here describe project work. They do not change the finding bands. **P
 
 | Order | Item and origin | Why and acceptance criterion | Effort | Dependency |
 | --- | --- | --- | ---: | --- |
-| 1 | Pilot paired ratings · methods and hiring review | Have two independent reviewers label a balanced frozen set. Publish consented agreement counts, uncertainty, top-three order, control changes and an unresolved disagreement. | 4–6 | Reviewers, evidence rubric, blinded case packets, holdout |
+| 1 | Pilot paired ratings · scoring methodology | Have two independent reviewers label a balanced frozen set. Publish consented agreement counts, uncertainty, top-three order, control changes and an unresolved disagreement. | 4–6 | Reviewers, evidence rubric, blinded case packets, holdout |
 | 2 | Adjudicate priority bands · methodology | Compare P0/P1 to recorded operator decisions and safety obligations. Report false escalations and dangerous misses by domain. | 5–10 | Authorized, de-identified examples and independent safety review |
 | 3 | **Proposed** · Feed drift and replay | Freeze a sanitized response per customer adapter. Fail if required fields disappear or a rolling list unexpectedly empties. Track lag, withdrawals and duplicates by issuer. | 2–4 | Publisher permission, owner, test responses and expected fields |
 | 4 | Preserve an untouched defect set · test audit | Have a separate maintainer freeze new defects outside the public repository. Run after the grader is frozen. Publish whole-task and per-check failures. | 3–5 | Independent author, clean runtime and control run |
@@ -38,4 +38,4 @@ Start with independent ratings and a sanitized replay case from a real provider.
 
 ## ASSUMPTIONS
 
-A collector host can reach approved publishers. Each team controls its endpoint list, credentials, licenses, data retention and outbound policy. An assessor already has legitimate evidence about the deployment. The example estate, owners, findings and edits are fictional. There is no assumed employer, production access, actual incident, or attribution to a particular offensive agent. A portfolio demo can show design, controls and measurements without disclosing private operational data.
+A collector host can reach approved publishers. Each team controls its endpoint list, credentials, licenses, data retention and outbound policy. An assessor already has legitimate evidence about the deployment. The example estate, owners, findings and edits are fictional. The example describes no actual incident or production access. Use only approved public data when sharing demonstrations and measurements.

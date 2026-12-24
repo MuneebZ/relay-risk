@@ -113,11 +113,11 @@ A second experiment asks whether **a different score changes the work**. Across 
 
 Relay consumes assessments supplied by a human or an upstream system. It performs no discovery, vulnerability matching by product name, interaction with plant equipment or automatic fixes. The AIVSS implementation covers numeric scoring and selected evidence checks. It makes no certification or complete conformance claim. Local points are a policy choice. A low rank cannot authorize a release or a safety decision.
 
-See the [four exposure maps](docs/exposure.md) for conceptual review paths. Real reports contain sensitive inventory, evidence and configuration. Keep them outside the public tree. See [security guidance](SECURITY.md) before automation. See [validation and limitations](docs/methodology.md) for assumptions, score boundaries and a portfolio summary.
+See the [four exposure maps](docs/exposure.md) for conceptual review paths. Real reports contain sensitive inventory, evidence and configuration. Keep them outside the public tree. See [security guidance](SECURITY.md) before automation. See [validation and limitations](docs/methodology.md) for assumptions, score boundaries and worked examples.
 
 ## ASSUMPTIONS
 
-A connected collector can be separated from a trusted assessment workstation. Asset owners supply authorized evidence, verify applicability and decide whether changes are safe. The fictional estate illustrates an AI and industrial security review. No production use or employer is implied. See [remaining questions and recommendations](docs/backlog.md).
+A connected collector can be separated from a trusted assessment workstation. Asset owners supply authorized evidence, verify applicability and decide whether changes are safe. The cold store is a fictional example of an AI and industrial security review. See [remaining questions and recommendations](docs/backlog.md).
 
 ## Development
 
