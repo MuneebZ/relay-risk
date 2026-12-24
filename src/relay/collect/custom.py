@@ -29,7 +29,7 @@ from .sources import (
 )
 
 FieldPath = Annotated[
-    str, Field(pattern=r"^[a-zA-Z0-9_@/-]+(\.[a-zA-Z0-9_@/-]+)*$", max_length=150)
+    str, Field(pattern=r"^[a-zA-Z0-9_@/-]+([. ][a-zA-Z0-9_@/-]+)*$", max_length=150)
 ]
 Param = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]{1,64}$")]
 MAX_BYTES = 8 * 1024 * 1024
@@ -150,7 +150,7 @@ def read_profile(path: Path | None):
         raise ValueError(
             "invalid feed profile"
             + (" near " + ".".join(where) if where else "")
-            + " — check examples/feeds.toml"
+            + " — compare it with examples/feeds.toml"
         ) from None
 
 
@@ -216,9 +216,9 @@ def _record(name, fields, obj):
         try:
             return convert(_field(obj, getattr(fields, key), default))
         except INVALID:
-            raise Mismatch(key) from None
+            raise Mismatch("score or vector" if key == "score" else key) from None
 
-    def ratings():
+    def ratings(_):
         score, vector = _field(obj, fields.score), _field(obj, fields.vector)
         if score is None and vector is None:
             return []
@@ -231,10 +231,6 @@ def _record(name, fields, obj):
             raise ValueError("invalid CVSS")
         return [Rating(issuer=name, score=score, vector=clean(vector))]
 
-    try:
-        rated = ratings()
-    except INVALID:
-        raise Mismatch("score or vector") from None
     return Notice(
         source=name,
         identifier=read("id", _identifier),
@@ -246,7 +242,7 @@ def _record(name, fields, obj):
         published=read("published", timestamp),
         modified=read("modified", timestamp),
         status=read("status", _status, "active"),
-        cvss=rated,
+        cvss=read("score", ratings),
     )
 
 
@@ -262,14 +258,19 @@ def parse(name, spec, raw, *, merge=True):
         raise ValueError("page too large")
     if spec.type == "rss":
         return rss_items(name, raw, merge=merge), None
-    data = json.loads(raw, object_pairs_hook=_unique)
+    try:
+        data = json.loads(raw, object_pairs_hook=_unique)
+    except INVALID:
+        raise Mismatch("that it is UTF-8 JSON without repeated keys") from None
     try:
         items = _field(data, spec.items, data)
         cursor = _field(data, spec.cursor_path)
     except INVALID:
         raise Mismatch("items or cursor_path") from None
-    if not isinstance(items, list) or len(items) > MAX_ROWS:
+    if not isinstance(items, list):
         raise Mismatch("items")
+    if len(items) > MAX_ROWS:
+        raise Mismatch(f"the record count, over {MAX_ROWS}")
     if cursor is not None and (not isinstance(cursor, str) or len(cursor) > 2048):
         raise Mismatch("cursor_path")
     rows = []
@@ -285,11 +286,13 @@ def load(profile, name, path, *, label, merge=True):
     """Read one local file through its mapping. Report the place, never the content."""
     if name not in profile.feeds:
         raise ValueError("choose a configured custom source")
+    if not path.is_file():
+        raise ValueError(f"{label} not found, or not a regular file")
+    with path.open("rb") as sample:
+        raw = sample.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError(f"{label} is larger than {MAX_BYTES // 1048576} MiB")
     try:
-        if not path.is_file():
-            raise ValueError
-        with path.open("rb") as sample:
-            raw = sample.read(MAX_BYTES + 1)
         rows, cursor = parse(name, profile.feeds[name], raw, merge=merge)
         return raw, rows, cursor
     except INVALID as exc:

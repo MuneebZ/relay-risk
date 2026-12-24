@@ -289,8 +289,8 @@
       "synthetic": true,
       "version": "1.2.0",
       "input_sha256": [
-        "6f418742a72db1a002b03c7cb1ae3bde683cbb76d541bcb2c379623d373c32bf",
-        "9df6429df986e7149e8f0c726cc9842f83fe08e6b72c03406174ae25d61654c3"
+        "df301784cbf7f2c91c77d2c5c67caf0f3e9f2e360b7397b14b684114bfae0cf2",
+        "4191175fa76784a4dd18fa8c40fc3a9d5bf2deb0e063e329ecbbee2e943deddb"
       ],
       "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
       "feeds": {
@@ -413,8 +413,8 @@
       "synthetic": true,
       "version": "1.2.0",
       "input_sha256": [
-        "6f418742a72db1a002b03c7cb1ae3bde683cbb76d541bcb2c379623d373c32bf",
-        "b32cb64f5953c8196b84fd41a7b5c0ba57855d4c5b19999a7f4b62de047fd4c4"
+        "df301784cbf7f2c91c77d2c5c67caf0f3e9f2e360b7397b14b684114bfae0cf2",
+        "2225de70fb23eaa78c1a86bc2fddff6ac8863443c623ec3ba156bf80a4319cb5"
       ],
       "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
       "feeds": {

@@ -1,4 +1,4 @@
-"""Turn a Relay report into one JSON line per finding, then one per unlinked advisory.
+"""Turn a Relay report into JSON lines. Findings, then advisories without one, then warnings.
 
 Standard library only. Copy this file into your project and change `rows` to suit it.
 
@@ -15,6 +15,7 @@ def rows(report):
         raise ValueError(f"unsupported report version {version}")
     plan = next(p for p in report["plans"] if p["budget"] == report["budget"])
     controls = {c["id"]: c for c in report["mitigations"]}
+    # Keep this order. It sorts by band first, and a P0 can have fewer points than a P1.
     for finding in report["findings"]:
         planned = [c for c in finding["mitigations"] if c in plan["mitigations"]]
         yield {
@@ -33,12 +34,15 @@ def rows(report):
             ],
         }
     for item in report.get("imports", []):
-        for record in item["unlinked"]:
+        for record in item["unlinked"] + item["unassessed_cves"]:
             yield {
-                "advisory": f"{record['source']}/{record['identifier']}",
+                "advisory": f"{item['source']}/{record['identifier']}",
                 "finding": None,
-                "reason": record["reason"],
+                "cves": record["cves"],
+                "reason": record.get("reason", "cve_not_assessed"),
             }
+    for warning in report["warnings"]:
+        yield {"warning": warning}
 
 
 if __name__ == "__main__":

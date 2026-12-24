@@ -158,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             result = run()
             print(f"Validated {result['total']} findings.")
+            for item in result.get("imports", []):
+                print(
+                    f"{item['source']} · {item['records']} read · {item['linked']} linked · "
+                    f"{len(item['unlinked'])} unlinked"
+                )
             return 0
         query = Query(
             tuple(args.domain),

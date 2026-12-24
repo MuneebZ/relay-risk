@@ -85,7 +85,7 @@ def test_record_reaches_the_finding_with_its_provenance(capsys):
     assert (item["records"], item["linked"], item["outside_filter"], item["unlinked"]) == (
         1,
         1,
-        0,
+        [],
         [],
     )
     assert item["scope"].endswith("Publisher coverage is unknown.")
@@ -130,7 +130,16 @@ def test_similar_names_and_missing_ids_never_link(capsys):
 def test_filtered_finding_is_not_reported_as_unlinked(capsys):
     data = report(capsys, *feed(), "--domain", "OT")
     (item,) = data["imports"]
-    assert (item["linked"], item["outside_filter"], item["unlinked"]) == (0, 1, [])
+    assert (item["linked"], item["outside_filter"], item["unlinked"]) == (0, ["TEAM-42"], [])
+
+
+def test_second_cve_in_a_linked_bulletin_is_not_lost(capsys, tmp_path):
+    path = team(tmp_path, {"identifiers": {"cve": [CVE, "CVE-2099-8888"]}})
+    (item,) = report(capsys, *feed(path=path))["imports"]
+    assert item["linked"] == 1 and item["unlinked"] == []
+    assert item["unassessed_cves"] == [{"identifier": "TEAM-42", "cves": ["CVE-2099-8888"]}]
+    text = run(capsys, *feed(path=path))
+    assert "team/TEAM-42 · also names CVE-2099-8888 · no assessed finding" in text
 
 
 def test_issuer_claims_cannot_become_exploitation_evidence(capsys, tmp_path):
@@ -185,6 +194,37 @@ def test_unfinished_page_and_repeated_identity(capsys, tmp_path):
     assert "cursor_path" in run(capsys, *feed(path=path), status=2)
 
 
+def test_unreadable_files_say_why(capsys, tmp_path, monkeypatch):
+    missing = run(capsys, *feed(path=tmp_path / "secret-name.json"), status=2)
+    assert missing == "relay — file not found, or not a regular file\n"
+    path = tmp_path / "export.json"
+    for text in ("not JSON", '{"data": NaN', '{"a": 1, "a": 2}', "[" * 100_000):
+        path.write_text(text, encoding="utf-8")
+        assert "UTF-8 JSON without repeated keys" in run(capsys, *feed(path=path), status=2)
+    path.write_text('{"data": {"next": null, "advisories": ["text"]}}', encoding="utf-8")
+    assert "check id, row 1" in run(capsys, *feed(path=path), status=2)
+    monkeypatch.setattr("relay.collect.custom.MAX_ROWS", 1)
+    assert "record count, over 1" in run(
+        capsys, *feed(path=team(tmp_path, {}, {"id": "2"})), status=2
+    )
+    monkeypatch.setattr("relay.collect.custom.MAX_BYTES", 1024 * 1024)
+    path.write_text(" " * (1024 * 1024 + 1), encoding="utf-8")
+    assert "larger than 1 MiB" in run(capsys, *feed(path=path), status=2)
+
+
+def test_spreadsheet_headers_can_be_mapped(capsys, tmp_path):
+    config = tmp_path / "feeds.toml"
+    config.write_text(
+        'version = 1\nenabled = ["sheet"]\n[feeds.sheet]\ntype = "json"\n'
+        '[feeds.sheet.fields]\nid = "Ref ID"\ntitle = "Short title"\ncves = "CVE"\n',
+        encoding="utf-8",
+    )
+    path = tmp_path / "sheet.json"
+    path.write_text(json.dumps([{"Ref ID": 7, "Short title": "T", "CVE": CVE}]), encoding="utf-8")
+    data = report(capsys, "--feed-config", config, "--feed-file", "sheet", path)
+    assert by_id(data)["R-02"]["advisories"][0]["identifier"] == "7"
+
+
 def test_rss_file_keeps_mentions_and_rejects_repeats(capsys, tmp_path):
     item = (
         "<item><title>Notice</title><guid>PLANT-1</guid><link>https://example.invalid/1</link>"
@@ -224,7 +264,7 @@ def test_dates_that_disagree_are_flagged_and_kept(capsys, tmp_path):
         (feed("kev", EX / "kev.json"), "configured custom source"),
         (feed("absent"), "configured custom source"),
         (feed("desk"), "does not match"),
-        (feed(path=EX), "does not match"),
+        (feed(path=EX), "not a regular file"),
     ],
 )
 def test_ambiguous_input_stops_before_output(capsys, args, message):
@@ -264,7 +304,9 @@ def test_existing_store_is_untouched(capsys, tmp_path):
     report(capsys, *feed())
     assert store.read_bytes() == before
     assert main(["validate", str(SITE), *map(str, feed())]) == 0
-    assert capsys.readouterr().out == "Validated 9 findings.\n"
+    assert capsys.readouterr().out == (
+        "Validated 9 findings.\nteam · 1 read · 1 linked · 0 unlinked\n"
+    )
 
 
 @pytest.mark.parametrize(
@@ -279,7 +321,9 @@ def test_every_report_meets_the_published_contract(capsys, args):
     Report.model_validate_json(text)
     later = {**json.loads(text), "new_field": 1}
     later["policy"]["new_field"] = 1
+    later["report_version"] = "1.7"
     Draft202012Validator(schema).validate(later)
+    assert not Draft202012Validator(schema).is_valid({**later, "report_version": "2.0"})
 
 
 def consume(text):
@@ -300,7 +344,8 @@ def test_round_trip_through_an_independent_consumer(capsys):
     assert planned == data["plans"][5]["covered"] == ["R-01", "R-02", "R-04"]
     assert lines[1]["advisories"] == ["desk/DESK-310 (active)"]
     assert lines[2]["advisories"] == ["desk/DESK-311 (withdrawn)"]
-    assert [r["advisory"] for r in lines[9:]] == ["desk/DESK-312", "desk/DESK-313"]
+    assert [r.get("advisory") for r in lines[9:]] == ["desk/DESK-312", "desk/DESK-313", None]
+    assert lines[-1]["warning"] == data["warnings"][0]
     source = (EX / "consume.py").read_text(encoding="utf-8")
     assert "import relay" not in source and "from relay" not in source
 

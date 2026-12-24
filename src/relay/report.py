@@ -57,6 +57,9 @@ def sarif(report: dict) -> str:
                 "properties": {
                     "findingId": r["id"],
                     "assetId": r["asset"]["id"],
+                    "asset": r["asset"],
+                    "cve": r["cve"],
+                    "intel": r["intel"],
                     "priority": r["priority"],
                     "paths": r["paths"],
                     "review": r["review"],
@@ -129,7 +132,7 @@ def brief(report: dict) -> str:
     for item in report.get("imports", []):
         lines.append(
             f"IMPORT  /  {item['source']} · {item['scope']} {item['linked']} linked · "
-            f"{item['outside_filter']} outside this filter · {len(item['unlinked'])} unlinked"
+            f"{len(item['outside_filter'])} outside this filter · {len(item['unlinked'])} unlinked"
         )
         for r in rows:
             for notice in r["advisories"]:
@@ -145,6 +148,13 @@ def brief(report: dict) -> str:
                 "cve_not_assessed": "no assessed finding has this CVE",
             }[notice["reason"]]
             lines.append(f"  {notice['source']}/{notice['identifier']} · unlinked · {reason}")
+        for record in item["unassessed_cves"]:
+            named = ", ".join(record["cves"][:5])
+            more = f" and {len(record['cves']) - 5} more" if len(record["cves"]) > 5 else ""
+            lines.append(
+                f"  {item['source']}/{record['identifier']} · also names {named}{more} · "
+                "no assessed finding"
+            )
         lines.append("")
     lines.append(
         f"WINDOW  /  {plan['spent']} of {plan['budget']} effort units · {len(plan['covered'])} findings in scope"

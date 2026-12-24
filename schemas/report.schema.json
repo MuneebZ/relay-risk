@@ -432,7 +432,7 @@
           "$ref": "#/$defs/Intel"
         },
         "known_exploited": {
-          "description": "True from the snapshot or from an assessor's attested KEV evidence.",
+          "description": "True from the snapshot or from an assessor's attested KEV evidence. False with a null intel.kev means nobody checked.",
           "title": "Known Exploited",
           "type": "boolean"
         },
@@ -455,20 +455,12 @@
           "type": "array"
         },
         "advisories": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/Notice"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Publisher records with the same CVE. They never change a score or a plan.",
-          "title": "Advisories"
+          "description": "Absent without --feed-file or --intel. Publisher records with the same CVE. They never change a score or a plan.",
+          "items": {
+            "$ref": "#/$defs/Notice"
+          },
+          "title": "Advisories",
+          "type": "array"
         }
       },
       "required": [
@@ -515,7 +507,7 @@
           "type": "string"
         },
         "records": {
-          "description": "linked + outside_filter + unlinked",
+          "description": "Linked, outside the filter and unlinked, together.",
           "title": "Records",
           "type": "integer"
         },
@@ -524,15 +516,26 @@
           "type": "integer"
         },
         "outside_filter": {
-          "description": "Linked to a finding that a filter left out.",
+          "description": "Identifiers linked only to findings that a filter left out.",
+          "items": {
+            "type": "string"
+          },
           "title": "Outside Filter",
-          "type": "integer"
+          "type": "array"
         },
         "unlinked": {
           "items": {
             "$ref": "#/$defs/Unlinked"
           },
           "title": "Unlinked",
+          "type": "array"
+        },
+        "unassessed_cves": {
+          "description": "CVEs in otherwise linked records that no finding has.",
+          "items": {
+            "$ref": "#/$defs/Unassessed"
+          },
+          "title": "Unassessed Cves",
           "type": "array"
         }
       },
@@ -544,7 +547,8 @@
         "records",
         "linked",
         "outside_filter",
-        "unlinked"
+        "unlinked",
+        "unassessed_cves"
       ],
       "title": "Import",
       "type": "object"
@@ -933,20 +937,12 @@
           ]
         },
         "chain": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/Step"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Steps the assessor declared. Not a network map.",
-          "title": "Chain"
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "title": "Chain",
+          "type": "array"
         }
       },
       "required": [
@@ -1468,6 +1464,28 @@
       "title": "System",
       "type": "object"
     },
+    "Unassessed": {
+      "additionalProperties": true,
+      "properties": {
+        "identifier": {
+          "title": "Identifier",
+          "type": "string"
+        },
+        "cves": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cves",
+          "type": "array"
+        }
+      },
+      "required": [
+        "identifier",
+        "cves"
+      ],
+      "title": "Unassessed",
+      "type": "object"
+    },
     "Unlinked": {
       "properties": {
         "source": {
@@ -1589,7 +1607,7 @@
   "additionalProperties": true,
   "properties": {
     "report_version": {
-      "const": "1.0",
+      "pattern": "^1\\.[0-9]+$",
       "title": "Report Version",
       "type": "string"
     },
@@ -1680,7 +1698,7 @@
       "type": "integer"
     },
     "findings": {
-      "description": "Findings in scope, highest priority first.",
+      "description": "Findings in scope, in order of work. Sort by band before points.",
       "items": {
         "$ref": "#/$defs/Finding"
       },
@@ -1707,20 +1725,12 @@
       "type": "integer"
     },
     "imports": {
-      "anyOf": [
-        {
-          "items": {
-            "$ref": "#/$defs/Import"
-          },
-          "type": "array"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "Present when --feed-file supplied advisories.",
-      "title": "Imports"
+      "description": "Absent without --feed-file.",
+      "items": {
+        "$ref": "#/$defs/Import"
+      },
+      "title": "Imports",
+      "type": "array"
     }
   },
   "required": [

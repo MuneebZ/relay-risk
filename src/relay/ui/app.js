@@ -72,6 +72,7 @@ function versus(r) {
   );
   const behind = FACTORS.filter(([, n]) => n(upper) < n(lower));
   const names = (list) => listed(list.map(([name]) => low(name)));
+  const factors = upper.priority.band === lower.priority.band && upper.priority.points !== lower.priority.points;
   let why;
   if (upper.priority.band !== lower.priority.band)
     why = upper.priority.band + " comes before " + lower.priority.band + ".";
@@ -83,7 +84,7 @@ function versus(r) {
       (behind.length ? lower.id + " is ahead on " + names(behind) + ", which is not enough." : "");
   if (upper.priority.kev_override && !lower.priority.kev_override)
     why += " The KEV listing sets its band whatever the points.";
-  return { upper, lower, other, why, decisive: ahead[0]?.[0], ahead: names(ahead), behind: names(behind) };
+  return { upper, lower, other, why, decisive: factors && ahead[0][0], ahead: factors && names(ahead), behind: names(behind) };
 }
 
 /* ---- The path figure. An ordered list first, a drawing second ---- */
@@ -137,19 +138,14 @@ function steps(r, path) {
       id: "outcome",
       label: "Stated consequence",
       detail: r.consequence,
-      link: {
-        verb: "could lead to",
-        state: "possible",
-        evidence: "consequence",
-        controls: [],
-        question: "Has this outcome been seen, or ruled out, on this deployment?",
-      },
+      link: { verb: "could lead to", state: "stated", evidence: "consequence" },
     });
   return list;
 }
 const STATES = {
   supported: "Supported by the assessment",
-  possible: "Possible, not observed",
+  possible: "Marked possible",
+  stated: "Stated, not tied to evidence",
   unknown: "Not known",
   illustration: "Illustration",
 };
@@ -159,8 +155,9 @@ function thread(list, { pick, choose, preview }) {
   const y = (i) => HEIGHTS[i] + (list.length === 2 && i ? 18 : 0);
   const items = list.map((step, i) => {
     const link = step.link;
-    const next = list[i + 1]?.link.state || "";
-    const item = h("li", { class: "step", "data-in": link?.state, "data-out": next });
+    // Only a supported link is solid. Only an unknown one leaves a gap.
+    const line = (l) => l && ({ supported: "solid", unknown: "none" }[l.state] || "dashed");
+    const item = h("li", { class: "step", "data-in": line(link), "data-out": line(list[i + 1]?.link) || "none" });
     const into = h("div", { class: "into" });
     if (link) {
       const mid = (y(i - 1) + y(i)) / 2;
@@ -185,7 +182,7 @@ function thread(list, { pick, choose, preview }) {
           ? h("span", { class: "sr" }, ", supported,")
           : link.state === "illustration"
             ? null
-            : h("small", null, link.state === "possible" ? "possible" : "not known"),
+            : h("small", null, { possible: "possible", stated: "as stated", unknown: "not known" }[link.state]),
       );
       if (choose) pressed(edge, pick?.edge === i);
       into.append(edge);
@@ -195,7 +192,7 @@ function thread(list, { pick, choose, preview }) {
           h(
             "p",
             { class: "callout" + (i === list.length - 1 ? " last" : "") },
-            h("small", null, preview.id + " · Proposed"),
+            h("small", null, preview.id + " · Proposed" + (preview.placed ? "" : ", place not recorded")),
             preview.name,
           ),
         );
@@ -245,29 +242,8 @@ function buildFindings() {
       h("button", { id: "reset", onclick: reset }, "Reset"),
     ),
   );
-  const p0 = rows.filter((r) => r.priority.band === "P0");
-  const plan = plans[data.budget];
-  const lead = versus(rows[0] || {});
-  const headline = !rows.length
-    ? ["No findings in this report."]
-    : p0.length
-      ? [
-          word(p0.length) + " P0 " + (p0.length === 1 ? "finding." : "findings."),
-          effort(data.budget) + " would cover " +
-            (!plan.p0_covered ? "none" : plan.p0_covered < p0.length ? low(word(plan.p0_covered)) : p0.length === 1 ? "it" : p0.length === 2 ? "both" : "them all") + ".",
-        ]
-      : ["No P0 findings in this assessment."];
-  const summary = !rows.length
-    ? "Nothing was in scope. That says nothing about systems outside this file."
-    : lead
-      ? rows[0].id + " leads at " + fix1(rows[0].priority.points) + " local points. " +
-        (lead.ahead
-          ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
-          : lead.why)
-      : rows[0].id + " is the only finding in scope.";
   $("view-findings").append(
-    title(...headline),
-    h("p", { class: "lede" }, ids(summary)),
+    h("div", { id: "headline" }),
     h("div", { id: "warnings" }, data.warnings.map((w) => h("p", { class: "note" }, dated(w)))),
     box,
     h("p", { class: "scope" }, h("span", { id: "count", role: "status" }), " ", h("span", { id: "filter-scope" })),
@@ -280,8 +256,8 @@ function buildFindings() {
         h(
           "tr",
           { role: "row" },
-          ["Band", "Finding", "Next question", "CVSS", "AIVSS", "Points", "In plan"].map((t) =>
-            h("th", { scope: "col", role: "columnheader" }, t),
+          ["Band", "Finding", "Next question", "CVSS", "AIVSS", "Points", ""].map((t, i) =>
+            h("th", { scope: "col", role: "columnheader", id: i === 6 ? "plan-column" : null }, t),
           ),
         ),
       ),
@@ -289,6 +265,31 @@ function buildFindings() {
     ),
     h("p", { id: "empty", class: "empty", hidden: true }),
   );
+}
+// Both lines follow the window chosen on the Plan view.
+function headline() {
+  const p0 = rows.filter((r) => r.priority.band === "P0");
+  const covered = plans[state.budget].p0_covered;
+  const lead = rows.length && versus(rows[0]);
+  const lines = !rows.length
+    ? ["No findings in this report."]
+    : !p0.length
+      ? ["No P0 findings in this assessment."]
+      : [
+          word(p0.length) + " P0 " + (p0.length === 1 ? "finding." : "findings."),
+          effort(state.budget) + " would cover " +
+            (!covered ? "none" : covered < p0.length ? low(word(covered)) : p0.length === 1 ? "it" : p0.length === 2 ? "both" : "them all") + ".",
+        ];
+  const summary = !rows.length
+    ? "Nothing was in scope. That says nothing about systems outside this file."
+    : rows[0].id + (lead ? " leads at " : " is the only finding in scope, at ") + fix1(rows[0].priority.points) + " local points. " +
+      (!lead
+        ? ""
+        : lead.ahead
+          ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
+          : lead.why);
+  $("headline").replaceChildren(title(...lines), h("p", { class: "lede" }, ids(summary)));
+  $("plan-column").textContent = "In " + state.budget + "-unit plan";
 }
 function queueRow(r) {
   const top = r.paths[0];
@@ -304,7 +305,7 @@ function queueRow(r) {
   return h(
     "tr",
     { role: "row", class: r.priority.band === "P0" ? "urgent" : null },
-    cell("band", r.priority.band),
+    cell("band", h("span", null, r.priority.band)),
     h(
       "th",
       { scope: "row", role: "rowheader" },
@@ -316,7 +317,7 @@ function queueRow(r) {
     cell("num cvss", fix1(top.cvss.score)),
     cell("num ai", ai ? span(ai.aivss_min, ai.aivss_max) : "–"),
     cell("num points", fix1(r.priority.points)),
-    cell("in", planned(r).join(", ") || h("span", { class: "none" }, "Outside")),
+    cell("in", h("span", { class: "label" }, state.budget + "-unit plan: "), planned(r).join(", ") || h("span", { class: "none" }, "Outside")),
   );
 }
 function shown() {
@@ -385,7 +386,7 @@ function buildFinding(r, path) {
     const pick = state.picks.get(key);
     const figure = thread(list, {
       pick,
-      preview,
+      preview: preview && { ...preview, placed: Boolean(path.chain) },
       choose(choice) {
         state.picks.set(key, choice);
         paint();
@@ -407,8 +408,8 @@ function buildFinding(r, path) {
         ? at > 0
           ? path.chain
             ? ""
-            : " " + preview.id + " addresses this finding. Where it acts on the path is not recorded."
-          : " " + preview.id + " addresses this finding, but not a step on this path."
+            : " " + preview.id + " is listed against the whole finding, so its mark is not a location."
+          : " " + preview.id + " is listed against this finding, but not against a step on this path."
         : "");
     proposals.replaceChildren(...propose(r, paint));
   }
@@ -433,7 +434,8 @@ function buildFinding(r, path) {
       { class: "crumbs" },
       h("a", { href: "#findings", class: "back" }, arrow(true), "Findings"),
       h("i", { "aria-hidden": "true" }),
-      h("span", null, [r.id, r.asset.domain, example].filter(Boolean).join(" / ")),
+      h("span", null, r.id + " / " + r.asset.domain),
+      example && h("b", null, example),
     ),
     h(
       "div",
@@ -465,7 +467,7 @@ function buildFinding(r, path) {
           "ul",
           { class: "legend" },
           h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
-          list.some((s) => s.link?.state === "possible") && h("li", { class: "possible" }, "Possible"),
+          list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
           list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
           h("li", { class: "assessed" }, "Assessed deployment"),
           h("li", { class: "proposed" }, "Proposed control"),
@@ -501,6 +503,8 @@ function buildFinding(r, path) {
             ),
           h("div", null, h("dt", null, "Local priority" + (lead ? "" : " of the finding")), h("dd", null, fix1(r.priority.points))),
         ),
+        r.priority.kev_override &&
+          h("p", { class: "aside" }, "A KEV listing sets P0 whatever the points." + (r.priority.points >= 90 ? " This finding also passes the 90-point line." : "")),
         calculation(r),
         compare && comparison(r, compare),
         proposals,
@@ -539,7 +543,7 @@ function read(r, path, list, pick) {
         null,
         link.state === "unknown"
           ? "Is there a link from " + low(from.label) + " to " + low(step.label) + "?"
-          : from.label + " " + link.verb + " " + low(step.label) + (link.state === "possible" ? "?" : "."),
+          : from.label + " " + link.verb + " " + low(step.label) + (["possible", "stated"].includes(link.state) ? "?" : "."),
       ),
       h("p", null, basis.text),
       pairs(
@@ -550,9 +554,12 @@ function read(r, path, list, pick) {
           link.state === "supported"
             ? "Recorded by the assessor. Relay has not verified it." + (data.synthetic ? " The example is synthetic." : "")
             : link.state === "possible"
-              ? "The assessment names this outcome. It does not record it happening."
+              ? "The assessor marked this as possible. It is not recorded as happening."
+              : link.state === "stated"
+              ? "The assessor states this outcome without tying it to evidence. The path evidence says what was shown."
               : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
         ],
+        ["Tested in", link.state === "supported" && r.asset.runtime?.deployment_config],
         ["Settle it", link.question],
       ),
     ];
@@ -636,7 +643,7 @@ function propose(r, paint) {
     );
   };
   return [
-    h("p", { class: "eyebrow" }, ["Proposed control", "Proposed controls, either would do"][r.mitigations.length - 1] || "Proposed controls, any one would do"),
+    h("p", { class: "eyebrow" }, r.mitigations.length > 1 ? "Proposed controls, alternatives" : "Proposed control"),
     ...[...inPlan, ...r.mitigations.filter((id) => !inPlan.includes(id))].map((id) => {
       const m = controls.get(id);
       const on = id === active;
@@ -649,15 +656,16 @@ function propose(r, paint) {
         h("p", null, m.action),
         pairs(
           ["Verify", m.verify],
-          ["Owner", r.asset.owner],
           ["Plan", inPlan.includes(id) ? "In the " + state.budget + "-unit plan" : "Not in the " + state.budget + "-unit plan"],
         ),
         button,
       );
     }),
+    h("p", { class: "muted" }, "The assessor lists each one against the whole finding. That holds only if its check passes. " + r.asset.owner + " owns the deployment."),
     h("p", null, h("a", { class: "go", href: "#plan" }, "See the " + state.budget + "-unit plan", arrow())),
   ];
 }
+const differ = (notices) => new Set(notices.flatMap((n) => n.cvss.map((c) => c.score))).size > 1;
 function evidence(r, path) {
   const { kev, epss } = data.feeds;
   const agent = path.agentic;
@@ -669,7 +677,7 @@ function evidence(r, path) {
       ? "KEV listing attested by the assessor, " + day(r.kev_date) + "."
       : agent
         ? agent.exploitation.source + " Checked " + day(agent.exploitation.checked_on) + "."
-        : "No local evidence recorded.";
+        : "No local evidence of exploitation recorded.";
   const gaps = Object.entries(agent?.metrics || {})
     .filter(([, v]) => v === "X")
     .map(([k]) => [k + " unknown", agent.evidence[k] + " Reassess by " + day(agent.reassess_by) + "."]);
@@ -697,10 +705,11 @@ function evidence(r, path) {
       ? h(
           "table",
           { class: "claims" },
-          h("thead", null, h("tr", null, h("td", null), h("th", { scope: "col" }, "Publishers" + (data.synthetic ? " (synthetic)" : "")), h("th", { scope: "col" }, "This assessment"))),
+          h("thead", null, h("tr", null, h("td", null), h("th", { scope: "col" }, "Publishers"), h("th", { scope: "col" }, "This assessment"))),
           h(
             "tbody",
             null,
+            row("Summary", per((n) => n.title), path.evidence),
             row("Exploitation", known, exploits),
             row("Product", per((n) => n.products.join(", ") || "none given"), r.asset.name + ", version " + r.asset.version),
             row("Severity", per((n) => n.cvss.map((c) => fix1(c.score)).join(", ") || "not rated"), fix1(r.severity)),
@@ -713,7 +722,7 @@ function evidence(r, path) {
         ],
     gaps.length > 0 && pairs(...gaps),
     notices.length > 0 && [
-      h("p", { class: "muted" }, "Linked by " + r.cve + " alone. Issuer ratings never replace the assessed score. Check each product scope against your version."),
+      h("p", { class: "muted" }, "Linked by " + r.cve + " alone. " + (differ(notices) ? "The issuers rate it differently. " : "") + "Issuer ratings never replace the assessed score. Check each product scope against your version."),
       h(
         "details",
         { class: "more" },
@@ -869,7 +878,7 @@ function whyOut(r, budget) {
   const names = options.map((m) => m.id + " needs " + m.effort).join(", ");
   return cheapest > budget
     ? names + "."
-    : names + ". The window covers more priority work with " + listed(plans[budget].mitigations) + ".";
+    : names + ". The plan covers more priority work with " + listed(plans[budget].mitigations) + ".";
 }
 function showPlan() {
   const a = state.budget;
@@ -901,8 +910,9 @@ function showPlan() {
   const others = rows.filter((r) => !relevant.includes(r));
   const cell = (r, budget) => {
     const by = planned(r, budget);
-    return by.length ? listed(by) : "Not covered";
+    return by.length ? listed(by) : ["Not covered", h("small", null, whyOut(r, budget))];
   };
+  const total = (p) => h("small", null, p.spent + " used, " + count(p.covered.length, "finding") + ", " + fix1(p.points) + " points");
   $("changes").replaceChildren(
     h(
       "section",
@@ -911,7 +921,7 @@ function showPlan() {
       h(
         "table",
         { class: "changes" },
-        h("thead", null, h("tr", null, ["Finding", "Owner", "At " + units(a), "At " + units(b)].map((t) => h("th", { scope: "col" }, t)))),
+        h("thead", null, h("tr", null, ["Finding", "Owner", ["At " + units(a), total(mine)], ["At " + units(b), total(theirs)]].map((t) => h("th", { scope: "col" }, t)))),
         h(
           "tbody",
           null,
@@ -922,7 +932,7 @@ function showPlan() {
               h("th", { scope: "row" }, h("a", { href: href(r) }, r.title), h("small", null, r.priority.band + " · " + r.id + " · " + fix1(r.priority.points) + " points")),
               h("td", null, r.asset.owner),
               h("td", { "data-at": "At " + units(a) }, cell(r, a)),
-              h("td", { "data-at": "At " + units(b) }, cell(r, b), changed.includes(r) && !covers(b, r) ? h("small", null, whyOut(r, b)) : null),
+              h("td", { "data-at": "At " + units(b) }, cell(r, b)),
             ),
           ),
           !relevant.length && h("tr", null, h("td", { colspan: 4 }, "Neither window covers a finding.")),
@@ -985,6 +995,7 @@ function buildInbox() {
   const imports = data.imports || [];
   const linked = rows.filter((r) => r.advisories?.length);
   const unlinked = imports.flatMap((i) => i.unlinked);
+  const unassessed = new Map(imports.flatMap((i) => i.unassessed_cves.map((u) => [i.source + "/" + u.identifier, u.cves])));
   const total = imports.reduce((n, i) => n + i.records, 0);
   const view = $("view-inbox");
   const other = companion("Open 30 real CISA records, a separate dataset");
@@ -1009,7 +1020,7 @@ function buildInbox() {
           null,
           claim(n),
           h("p", null, n.reason === "no_cve" ? "It gives no CVE, so nothing links it to a deployment." : "No assessed finding has " + (n.cves.length > 3 ? "any of its CVEs" : listed(n.cves)) + ". A similar product name is not a match."),
-          pairs(["Deployment", "Unknown"], ["Next question", n.products.length ? "Is " + n.products[0] + " installed, and which version?" : "Which product and version does this concern?"]),
+          pairs(["Deployment", "Unknown"], ["Next question", n.reason === "no_cve" ? "Can the issuer give a CVE or an affected version?" : n.products.length ? "Is " + n.products[0] + " installed, and which version?" : "Which product and version does this concern?"]),
         ),
       ),
     );
@@ -1022,7 +1033,7 @@ function buildInbox() {
     h(
       "ul",
       { class: "plain sources-list" },
-      imports.map((i) => h("li", null, h("b", null, i.source), " " + i.scope + (i.outside_filter ? " " + count(i.outside_filter, "record") + " linked to findings outside this report’s filter." : ""), h("small", null, "SHA-256 " + i.file_sha256))),
+      imports.map((i) => h("li", null, h("b", null, i.source), " " + i.scope + (i.outside_filter.length ? " " + count(i.outside_filter.length, "record") + " linked to findings outside this report’s filter." : ""), h("small", null, "SHA-256 " + i.file_sha256))),
       Object.entries(data.collection || {}).map(([name, info]) => h("li", null, h("b", null, name), " " + info.status + (info.through ? ", through " + day(info.through) : "") + (info.error ? ", " + info.error : ""))),
     ),
     data.warnings.map((w) => h("p", { class: "note" }, dated(w))),
@@ -1042,9 +1053,16 @@ function buildInbox() {
               h("p", { class: "mono" }, r.cve),
               h("h3", null, h("a", { href: href(r) }, r.id + " " + r.title)),
               h("p", null, r.asset.name + ", version " + r.asset.version + ". " + r.asset.owner + "."),
-              h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (new Set(r.advisories.flatMap((a) => a.cvss.map((c) => c.score))).size > 1 ? " Issuers differ: " + listed(ratings) + ". Relay uses neither." : "")),
+              h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (differ(r.advisories) ? " Issuers differ: " + listed(ratings) + ". Relay uses neither." : "")),
             ),
-            h("div", { class: "from" }, r.advisories.slice(0, 25).map(claim), r.advisories.length > 25 && h("p", { class: "muted" }, r.advisories.length - 25 + " more in the JSON export.")),
+            h(
+              "div",
+              { class: "from" },
+              r.advisories.slice(0, 25).map((a) => {
+                const rest = unassessed.get(identity(a)) || [];
+                return [claim(a), rest.length > 0 && h("p", { class: "aside" }, "It also names " + listed(rest.slice(0, 5)) + (rest.length > 5 ? " and " + (rest.length - 5) + " more" : "") + ". No assessed finding has " + (rest.length === 1 ? "that CVE" : "those CVEs") + ".")];
+              }), r.advisories.length > 25 && h("p", { class: "muted" }, r.advisories.length - 25 + " more in the JSON export."),
+            ),
           );
         }),
       ),
@@ -1153,7 +1171,7 @@ function buildMethod() {
         h("p", null, "Local points multiply severity by policy weights for reach, access and impact. They can pass 100. P0 starts at 90, P1 at 70 and P2 at 40. " + (data.policy.expedite_kev ? "A KEV listing forces P0. " : "") + "EPSS is context only."),
         h("h2", null, "How a plan is chosen"),
         h("p", null, "A unit is the assessor’s relative estimate of effort. Each control covers every finding linked to it, once. Relay picks the most P0 findings, then points, then findings, then the lowest effort."),
-        h("p", null, "Only the command line changes what a plan contains. Filters on this page change the list."),
+        h("p", null, "The sliders choose which window you are looking at. Only filters on the command line change which findings a plan draws from."),
       ),
       h(
         "section",
@@ -1208,7 +1226,10 @@ function route(event) {
   if (view === "inbox") buildInbox();
   if (view === "examples") buildExamples();
   if (view === "method") buildMethod();
-  if (view === "findings") refresh();
+  if (view === "findings") {
+    headline();
+    refresh();
+  }
   for (const v of VIEWS) $("view-" + v).hidden = v !== view;
   $("dataset").hidden = view === "finding";
   const tab = r ? "findings" : view;
@@ -1225,7 +1246,8 @@ function route(event) {
 }
 
 $("dataset").replaceChildren(
-  h("span", null, [data.name, example, "assessed " + day(data.assessed_at)].filter(Boolean).join(" / ")),
+  h("span", null, data.name + " / assessed " + day(data.assessed_at)),
+  example && h("b", null, example),
 );
 $("colophon").textContent = [data.name, day(data.assessed_at), "Offline report", "Relay " + data.version].join(" / ");
 if (data.total !== rows.length)

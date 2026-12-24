@@ -4,9 +4,9 @@ These models describe output. The engine does not depend on them, and a consumer
 neither Python nor this package. Ignore any field you do not recognise.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .collect.sources import Notice
 from .models import Access, Agentic, Asset, Band, Mitigation, Policy, Reach, Step, System
@@ -48,8 +48,8 @@ class Path(Open):
     cvss: Severity
     aivss: AgenticScore | None
     agentic: Agentic | None
-    chain: list[Step] | None = Field(
-        default=None, description="Steps the assessor declared. Not a network map."
+    chain: list[Step] = Field(
+        default_factory=list, description="Steps the assessor declared. Not a network map."
     )
 
 
@@ -98,13 +98,14 @@ class Finding(Open):
     review: list[str] = Field(description="Open evidence questions.")
     intel: Intel
     known_exploited: bool = Field(
-        description="True from the snapshot or from an assessor's attested KEV evidence."
+        description="True from the snapshot or from an assessor's attested KEV evidence. "
+        "False with a null intel.kev means nobody checked."
     )
     kev_date: str | None
     scenarios: list[Scenario]
-    advisories: list[Notice] | None = Field(
-        default=None,
-        description="Publisher records with the same CVE. They never change a score or a plan.",
+    advisories: list[Notice] = Field(
+        default_factory=list,
+        description="Absent without --feed-file or --intel. Publisher records with the same CVE. They never change a score or a plan.",
     )
 
 
@@ -123,15 +124,25 @@ class Unlinked(Notice):
     reason: Literal["no_cve", "cve_not_assessed"]
 
 
+class Unassessed(Open):
+    identifier: str
+    cves: list[str]
+
+
 class Import(Open):
     source: str
     scope: str
     file_sha256: str
     mapping_sha256: str
-    records: int = Field(description="linked + outside_filter + unlinked")
+    records: int = Field(description="Linked, outside the filter and unlinked, together.")
     linked: int
-    outside_filter: int = Field(description="Linked to a finding that a filter left out.")
+    outside_filter: list[str] = Field(
+        description="Identifiers linked only to findings that a filter left out."
+    )
     unlinked: list[Unlinked]
+    unassessed_cves: list[Unassessed] = Field(
+        description="CVEs in otherwise linked records that no finding has."
+    )
 
 
 class Snapshot(Open):
@@ -142,7 +153,7 @@ class Snapshot(Open):
 
 
 class Report(Open):
-    report_version: Literal["1.0"]
+    report_version: Annotated[str, StringConstraints(pattern=r"^1\.[0-9]+$")]
     tool: Literal["Relay"]
     version: str = Field(description="Relay version that wrote the report.")
     name: str
@@ -156,13 +167,13 @@ class Report(Open):
     warnings: list[str]
     query: dict[str, bool | list[str]]
     total: int = Field(description="Findings in the inventory before filters.")
-    findings: list[Finding] = Field(description="Findings in scope, highest priority first.")
+    findings: list[Finding] = Field(
+        description="Findings in scope, in order of work. Sort by band before points."
+    )
     mitigations: list[Mitigation]
     plans: list[Plan] = Field(description="One plan for each budget from 0 to 20.")
     budget: int
-    imports: list[Import] | None = Field(
-        default=None, description="Present when --feed-file supplied advisories."
-    )
+    imports: list[Import] = Field(default_factory=list, description="Absent without --feed-file.")
 
     @classmethod
     def model_json_schema(cls, *args, **kwargs):

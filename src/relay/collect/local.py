@@ -49,23 +49,27 @@ def attach(report, exports, assessed):
     report["imports"] = []
     size = 0
     for export in exports:
-        linked = outside = 0
-        unlinked = []
-        related = []
+        linked = 0
+        outside, unlinked, unassessed, related = [], [], [], []
         for notice in export.notices:
             if not assessed.intersection(notice.cves):
                 reason = "cve_not_assessed" if notice.cves else "no_cve"
                 unlinked.append({"reason": reason, **notice.model_dump()})
                 continue
             related.append(notice)
+            # A bulletin can name one CVE you assessed and another you did not.
+            if others := [cve for cve in notice.cves if cve not in assessed]:
+                unassessed.append({"identifier": notice.identifier, "cves": others})
             rows = matches(index, notice)
             size += len(notice.model_dump_json()) * len(rows)
             if size > MAX_EXPANSION:
                 raise ValueError(f"{export.source} file repeats too much detail across findings")
             for row in rows:
                 row["advisories"].append(notice.model_dump())
-            linked += bool(rows)
-            outside += not rows
+            if rows:
+                linked += 1
+            else:
+                outside.append(notice.identifier)
         total = len(export.notices)
         report["imports"].append(
             {
@@ -78,6 +82,7 @@ def attach(report, exports, assessed):
                 "linked": linked,
                 "outside_filter": outside,
                 "unlinked": unlinked,
+                "unassessed_cves": unassessed,
             }
         )
         report["warnings"].extend(_warnings(export, related, report["assessed_at"][:10]))

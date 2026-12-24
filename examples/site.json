@@ -312,7 +312,39 @@
           "id": "main",
           "cvss": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
           "description": "A shared response ignores the tenant boundary.",
-          "evidence": "Fixture G2 demonstrates unintended disclosure without a session."
+          "evidence": "Fixture G2 demonstrates unintended disclosure without a session.",
+          "chain": [
+            {
+              "id": "request",
+              "label": "Request with no session",
+              "detail": "Anyone can send one"
+            },
+            {
+              "id": "gateway",
+              "label": "Supplier gateway",
+              "detail": "Ignores the tenant boundary",
+              "asset": "gateway",
+              "link": {
+                "verb": "reaches",
+                "state": "supported",
+                "evidence": "access"
+              }
+            },
+            {
+              "id": "record",
+              "label": "Another supplier’s record",
+              "detail": "Returned in the fixture",
+              "link": {
+                "verb": "returns",
+                "state": "supported",
+                "evidence": "evidence",
+                "controls": [
+                  "C03",
+                  "C05"
+                ]
+              }
+            }
+          ]
         }
       ],
       "mitigations": [

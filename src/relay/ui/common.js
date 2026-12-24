@@ -44,7 +44,9 @@ function probability(value) {
 }
 
 // Only the publishers' own hosts become links, and never from synthetic data.
+// A custom feed can have any name, so these maps have no inherited keys.
 const HOSTS = {
+  __proto__: null,
   kev: ["www.cisa.gov"],
   ics: ["www.cisa.gov"],
   alerts: ["www.cisa.gov"],
@@ -76,7 +78,7 @@ function original(record) {
   return h("code", null, record.link);
 }
 
-const ISSUERS = { kev: "CISA KEV", cisco: "Cisco Systems, Inc.", ics: "CISA ICS", alerts: "CISA alerts" };
+const ISSUERS = { __proto__: null, kev: "CISA KEV", cisco: "Cisco Systems, Inc.", ics: "CISA ICS", alerts: "CISA alerts" };
 const issuer = (source) =>
   ISSUERS[source] || (HOSTS[source] ? source.toUpperCase() : source);
 const identity = (record) =>
