@@ -1,607 +1,1071 @@
-"use strict";
-function probability(value) {
-  if (value > 0 && value < 0.0001) return "<0.01%";
-  if (value > 0.9999 && value < 1) return ">99.99%";
-  return (value * 100).toFixed(2) + "%";
+const rows = data.findings;
+const plans = data.plans;
+const controls = new Map(data.mitigations.map((m) => [m.id, m]));
+const byId = new Map(rows.map((r) => [r.id, r]));
+const example = data.synthetic ? "Synthetic example" : null;
+const LABELS = {
+  "internet-facing": "Internet-facing",
+  "internal-only": "Internal only",
+  isolated: "Isolated",
+  none: "No sign-in",
+  authenticated: "Authenticated",
+  privileged: "Privileged",
+  physical: "Physical access",
+};
+const label = (value) => LABELS[value] || value;
+const IMPACTS = { standard: "Standard", essential: "Essential", safety: "Safety" };
+const fix1 = (n) => n.toFixed(1);
+const span = (low, high) => (low === high ? fix1(low) : fix1(low) + "–" + fix1(high));
+const weight = (n) => "×" + (n / 100).toFixed(2);
+const WORDS = "No One Two Three Four Five Six Seven Eight Nine Ten".split(" ");
+const word = (n) => WORDS[n] || String(n);
+const low = (text) => text.toLowerCase();
+const units = (n) => count(n, "unit");
+const effort = (n) => word(n) + (n === 1 ? " unit" : " units");
+// Keep identifiers such as R-02 on one line.
+const ids = (text) =>
+  text.split(/([A-Z]+-\d+)/).map((part, i) => (i % 2 ? h("span", { class: "id" }, part) : part));
+const title = (...lines) => h("h1", { tabindex: "-1" }, lines.map((t) => h("span", null, t + " ")));
+const say = (text) => ($("live").textContent = text);
+const href = (r, path) => "#findings/" + r.id + (path ? "/" + path : "");
+const state = { budget: data.budget, other: null, picks: new Map(), previews: new Map() };
+
+/* ---- The decision, in words ---- */
+
+function openLinks(path) {
+  return (path.chain || []).flatMap((s) => (s.link && s.link.state !== "supported" ? [s.link] : []));
+}
+// The first unanswered question, in the order a reviewer should settle them.
+function nextQuestion(r, path = r.paths[0]) {
+  const withdrawn = (r.advisories || []).find((a) => a.status !== "active");
+  const unknown = openLinks(path)[0];
+  if (r.review.length)
+    return unknown?.state === "unknown"
+      ? { text: unknown.question, note: dated(r.review.join("; ")) }
+      : { text: dated(r.review.join("; ")) };
+  if (withdrawn)
+    return { text: "The issuer withdrew " + identity(withdrawn) + ". Does this finding still stand?" };
+  if (unknown) return { text: unknown.question };
+  if (r.known_exploited)
+    return { text: "This CVE is listed as exploited. Is there any sign of it on this deployment?" };
+  if (r.cve && r.intel.kev === null)
+    return { text: "No KEV snapshot was supplied. Is " + r.cve + " listed as exploited?" };
+  return null;
+}
+const planned = (r, budget = state.budget) =>
+  r.mitigations.filter((id) => plans[budget].mitigations.includes(id));
+
+const FACTORS = [
+  ["Severity", (r) => r.severity, (r) => fix1(r.severity)],
+  ["Reach", (r) => r.priority.factors.reach, (r) => label(r.asset.reach) + " " + weight(r.priority.factors.reach)],
+  ["Access", (r) => r.priority.factors.access, (r) => label(r.asset.access) + " " + weight(r.priority.factors.access)],
+  ["Impact", (r) => r.priority.factors.impact, (r) => IMPACTS[r.asset.impact] + " " + weight(r.priority.factors.impact)],
+];
+// Compare neighbours factor by factor, so the reason for the order is a fact and not a feeling.
+function versus(r) {
+  const i = rows.indexOf(r);
+  const other = rows[i ? i - 1 : 1];
+  if (!other) return null;
+  const [upper, lower] = i ? [other, r] : [r, other];
+  const ahead = FACTORS.filter(([, n]) => n(upper) > n(lower)).sort(
+    ([, a], [, b]) => b(upper) / b(lower) - a(upper) / a(lower),
+  );
+  const behind = FACTORS.filter(([, n]) => n(upper) < n(lower));
+  const names = (list) => listed(list.map(([name]) => low(name)));
+  let why;
+  if (upper.priority.band !== lower.priority.band)
+    why = upper.priority.band + " comes before " + lower.priority.band + ".";
+  else if (upper.priority.points === lower.priority.points)
+    why = "The points match. Severity and then the ID settle the order.";
+  else
+    why =
+      upper.id + " is ahead on " + names(ahead) + ". " +
+      (behind.length ? lower.id + " is ahead on " + names(behind) + ", which is not enough." : "");
+  if (upper.priority.kev_override && !lower.priority.kev_override)
+    why += " The KEV listing sets its band whatever the points.";
+  return { upper, lower, other, why, decisive: ahead[0]?.[0], ahead: names(ahead), behind: names(behind) };
 }
 
-// All inventory fields stay in text nodes, never in markup or selectors.
-const byId = (id) => document.getElementById(id);
-const data = JSON.parse(byId("data").textContent);
-const rows = data.findings;
-const fixes = new Map(data.mitigations.map((m) => [m.id, m]));
-const el = (name, text, cls) => {
-  const node = document.createElement(name);
-  if (text !== undefined) node.textContent = text;
-  if (cls) node.className = cls;
-  return node;
+/* ---- The path figure. An ordered list first, a drawing second ---- */
+
+const FIELDS = {
+  description: "Path description",
+  evidence: "Path evidence",
+  consequence: "Stated consequence",
+  reach: "Deployment reach",
+  access: "Deployment access",
+  rationale: "Agentic rationale",
+  exploitation: "Exploit evidence",
 };
-const block = (cls) => el("div", undefined, cls);
-const span = (text, cls) => el("span", text, cls);
-const para = (text) => el("p", text);
-const pressed = (node, state) =>
-  node.setAttribute("aria-pressed", String(state));
-const label = (value) =>
-  ({
-    "internet-facing": "Internet-facing",
-    "internal-only": "Internal only",
-    isolated: "Isolated",
-    none: "No auth",
-    authenticated: "Authenticated",
-    privileged: "Privileged",
-    physical: "Physical access",
-  })[value] || value;
-const fix1 = (n) => n.toFixed(1);
-const interval = (low, high, fmt = fix1) =>
-  low === high ? fmt(low) : fmt(low) + "–" + fmt(high);
-const aiScore = (ai) => (ai ? interval(ai.aivss_min, ai.aivss_max) : "—");
-const pill = (band) => span(band, "pill " + band);
-const number = (n, cls = "") => span(n, "number " + cls);
-const notice = (text) => el("div", text, "notice");
-const heading = (text) => el("h3", text, "sub");
-const kv = (parent, title, value) => {
-  const p = para("");
-  p.append(el("b", title + " · "), String(value));
-  parent.append(p);
-};
-const section = (parent, name, open = false) => {
-  const details = el("details");
-  details.open = open;
-  details.append(el("summary", name));
-  parent.append(details);
-  return details;
-};
-const options = (select, values, first) => {
-  if (first) select.add(new Option(first, ""));
-  values.forEach((v) => select.add(new Option(label(v), v)));
-};
-const reaches = Object.keys(data.policy.reach);
-const accesses = Object.keys(data.policy.access);
-const filters = ["reach", "access", "band", "signal", "search"];
-let domain = "All",
-  selected = rows[0],
-  budget = data.budget;
-byId("scope").textContent = data.name + "  /  " + data.assessed_at.slice(0, 10);
-byId("demo").hidden = !data.synthetic;
-byId("demo").textContent = "Synthetic data";
-if (
-  data.synthetic &&
-  location.protocol === "https:" &&
-  location.hostname === "muneebz.github.io"
-) {
-  const dest = el("a", "Advisory inbox →");
-  dest.href = "inbox.html";
-  byId("demo").after(dest);
+function support(r, path, field) {
+  const agent = path.agentic;
+  const metric = agent?.evidence[field];
+  if (metric)
+    return {
+      field: "Assessor evidence for " + field + ", rated " + agent.metrics[field],
+      text: metric,
+      source: agent.reference,
+      unknown: agent.metrics[field] === "X" ? "Reassess by " + day(agent.reassess_by) + "." : null,
+    };
+  const text = {
+    description: path.description,
+    evidence: path.evidence,
+    consequence: r.consequence,
+    reach: label(r.asset.reach),
+    access: label(r.asset.access),
+    rationale: agent?.rationale,
+    exploitation: agent && agent.exploitation.source,
+  }[field];
+  return { field: FIELDS[field], text, source: agent?.reference || "Path " + path.id };
 }
-byId("version").textContent =
-  "Relay " + data.version + " · " + data.policy.version;
-data.warnings.forEach((w) => byId("warnings").append(notice(w)));
-if (data.total !== rows.length)
-  byId("warnings").append(
-    notice(
-      "This file includes " +
-        rows.length +
-        " of " +
-        data.total +
-        " findings. Its planner uses only the exported scope.",
-    ),
-  );
-options(byId("reach"), reaches, "All reach");
-options(byId("access"), accesses, "All access");
-options(byId("band"), ["P0", "P1", "P2", "P3"], "All priorities");
-for (const d of ["All", "IT", "OT", "IoT"]) {
-  const b = el("button", d);
-  b.onclick = () => {
-    domain = d;
-    refresh();
-  };
-  byId("domains").append(b);
+const isLead = (r, path) => path.id === r.leading_path;
+// Without declared steps, show only the relationships every assessment already states.
+function steps(r, path) {
+  if (path.chain) return path.chain;
+  const list = [
+    { id: "path", label: "Assessed path", detail: path.description },
+    {
+      id: "asset",
+      label: r.asset.name,
+      detail: label(r.asset.reach) + ", " + low(label(r.asset.access)),
+      asset: r.asset.id,
+      link: { verb: "affects", state: "supported", evidence: "evidence", controls: r.mitigations },
+    },
+  ];
+  if (isLead(r, path))
+    list.push({
+      id: "outcome",
+      label: "Stated consequence",
+      detail: r.consequence,
+      link: {
+        verb: "could lead to",
+        state: "possible",
+        evidence: "consequence",
+        controls: [],
+        question: "Has this outcome been seen, or ruled out, on this deployment?",
+      },
+    });
+  return list;
 }
-function stats(list) {
-  const stats = byId("stats");
-  stats.replaceChildren();
-  function metric(name, n, description, ticks = false) {
-    const card = block("stat"),
-      row = block("mini");
-    card.append(el("small", name), row);
-    row.append(el("strong", n), span(description));
-    if (ticks && list.length) {
-      const seg = block("seg"),
-        total = Math.min(16, list.length);
-      seg.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < total; i++)
-        seg.append(
-          el("i", "", i < Math.round((total * n) / list.length) ? "hot" : ""),
+const STATES = {
+  supported: "Supported by the assessment",
+  possible: "Possible, not observed",
+  unknown: "Not known",
+  illustration: "Illustration",
+};
+const HEIGHTS = [50, 24, 58, 32, 52];
+function thread(list, { pick, choose, preview }) {
+  const wide = list.length <= HEIGHTS.length;
+  const y = (i) => HEIGHTS[i] + (list.length === 2 && i ? 18 : 0);
+  const items = list.map((step, i) => {
+    const link = step.link;
+    const next = list[i + 1]?.link.state || "";
+    const item = h("li", { class: "step", "data-in": link?.state, "data-out": next });
+    const into = h("div", { class: "into" });
+    if (link) {
+      const mid = (y(i - 1) + y(i)) / 2;
+      item.style.setProperty("--mid", mid + "%");
+      item.dataset.slope = y(i) > y(i - 1) ? "down" : "up";
+      if (link.state !== "unknown")
+        item.append(
+          draw(
+            "svg",
+            { class: "strand", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" },
+            draw("path", { d: `M0 ${y(i - 1)}C58 ${y(i - 1)} 42 ${y(i)} 100 ${y(i)}` }),
+          ),
+          h("i", { class: "tip", "aria-hidden": "true" }),
         );
-      row.append(seg);
+      else item.append(h("i", { class: "gap", "aria-hidden": "true" }, "?"));
+      item.append(into);
+      const edge = h(
+        choose ? "button" : "span",
+        { class: "edge", onclick: choose && (() => choose({ edge: i })) },
+        h("span", null, link.verb),
+        link.state === "supported"
+          ? h("span", { class: "sr" }, ", supported,")
+          : link.state === "illustration"
+            ? null
+            : h("small", null, link.state === "possible" ? "possible" : "not known"),
+      );
+      if (choose) pressed(edge, pick?.edge === i);
+      into.append(edge);
+      if (preview && link.controls?.includes(preview.id))
+        into.append(
+          h("i", { class: "cut", "aria-hidden": "true" }),
+          h(
+            "p",
+            { class: "callout" + (i === list.length - 1 ? " last" : "") },
+            h("small", null, preview.id + " · Proposed"),
+            preview.name,
+          ),
+        );
     }
-    stats.append(card);
-  }
-  const count = (fn) => list.filter(fn).length;
-  metric(
-    "Act first",
-    count((r) => r.priority.band === "P0"),
-    "P0 findings",
-    true,
-  );
-  metric(
-    "Agentic",
-    count((r) => r.paths[0].aivss),
-    "AI findings",
-  );
-  metric(
-    "Known exploited",
-    count((r) => r.known_exploited),
-    "KEV matches",
-  );
-  metric(
-    "Evidence gaps",
-    count((r) => r.review.length),
-    "need review",
-  );
+    const node = h(
+      choose ? "button" : "div",
+      { class: "knot" + (step.asset ? " assessed" : ""), onclick: choose && (() => choose({ node: i })) },
+      h("i", { "aria-hidden": "true" }, String(i + 1)),
+      h("span", { class: "words" }, h("b", null, step.label), step.detail && h("small", null, step.detail)),
+    );
+    if (choose) pressed(node, pick?.node === i);
+    item.style.setProperty("--y", y(i) + "%");
+    item.append(node);
+    return item;
+  });
+  const figure = h("ol", { class: "thread" + (wide ? " wide" : "") }, items);
+  figure.style.setProperty("--n", list.length);
+  return figure;
 }
-function renderRow(r) {
-  const p = r.priority,
-    a = r.asset,
-    path = r.paths[0],
-    ai = path.aivss;
-  const row = el("button", undefined, "line");
-  const summary = block(),
-    sub = el("small", r.id + " · " + a.name);
-  if (r.known_exploited) sub.append(span("KEV", "tag"));
-  if (r.review.length) sub.append(span("Review", "tag"));
-  summary.append(el("b", r.title), sub);
-  const left = block(),
-    kind = block();
-  left.append(pill(p.band));
-  kind.append(span(a.domain, "domain"));
-  row.append(
-    left,
-    summary,
-    kind,
-    number(fix1(path.cvss.score)),
-    number(
-      aiScore(ai),
-      ai ? (ai.aivss_min === ai.aivss_max ? "ai" : "ai range") : "",
-    ),
-    number(fix1(p.points), "points"),
-  );
-  pressed(row, r === selected);
-  row.onclick = () => {
-    selected = r;
-    for (const b of byId("rows").children) pressed(b, b === row);
-    inspect();
-    if (matchMedia("(max-width:985px)").matches) {
-      byId("detail").focus({ preventScroll: true });
-      byId("detail").scrollIntoView({ block: "start" });
-    }
+
+/* ---- Findings ---- */
+
+const filters = {};
+function buildFindings() {
+  const choose = (name, all, values, text = (v) => v) => {
+    filters[name] = h("select", { "aria-label": name, onchange: refresh }, h("option", { value: "" }, all));
+    filters[name].append(...values.map((v) => h("option", { value: v }, text(v))));
+    return filters[name];
   };
-  return row;
-}
-function refresh() {
-  for (const b of byId("domains").children)
-    pressed(b, b.textContent === domain);
-  const [reach, access, band, signal, query] = filters.map(
-    (k) => byId(k).value,
+  filters.Search = h("input", { type: "search", id: "search", "aria-label": "Search findings", placeholder: "Asset, CVE or owner", oninput: refresh });
+  // One row where there is space for it. A phone gets a disclosure instead.
+  const roomy = matchMedia("(min-width:48rem)");
+  roomy.onchange = () => (box.open = roomy.matches);
+  const box = h(
+    "details",
+    { class: "filterbox", open: roomy.matches },
+    h("summary", null, "Filter this list"),
+    h(
+      "div",
+      { class: "filters" },
+      filters.Search,
+      choose("Domain", "All domains", ["IT", "OT", "IoT"]),
+      choose("Reach", "All reach", Object.keys(data.policy.reach), label),
+      choose("Access", "All access", Object.keys(data.policy.access), label),
+      choose("Priority", "All bands", ["P0", "P1", "P2", "P3"]),
+      choose("Evidence", "All evidence", ["Agentic", "KEV", "Open question", "Linked advisory", "Safety impact"]),
+      h("button", { id: "reset", onclick: reset }, "Reset"),
+    ),
   );
-  const list = rows.filter((r) => {
+  const p0 = rows.filter((r) => r.priority.band === "P0");
+  const plan = plans[data.budget];
+  const lead = versus(rows[0] || {});
+  const headline = !rows.length
+    ? ["No findings in this report."]
+    : p0.length
+      ? [
+          word(p0.length) + " P0 " + (p0.length === 1 ? "finding." : "findings."),
+          effort(data.budget) + " would cover " +
+            (!plan.p0_covered ? "none" : plan.p0_covered < p0.length ? low(word(plan.p0_covered)) : p0.length === 1 ? "it" : p0.length === 2 ? "both" : "them all") + ".",
+        ]
+      : ["No P0 findings in this assessment."];
+  const summary = !rows.length
+    ? "Nothing was in scope. That says nothing about systems outside this file."
+    : lead
+      ? rows[0].id + " leads at " + fix1(rows[0].priority.points) + " local points. " +
+        (lead.ahead
+          ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
+          : lead.why)
+      : rows[0].id + " is the only finding in scope.";
+  $("view-findings").append(
+    title(...headline),
+    h("p", { class: "lede" }, ids(summary)),
+    h("div", { id: "warnings" }, data.warnings.map((w) => h("p", { class: "note" }, dated(w)))),
+    box,
+    h("p", { class: "scope" }, h("span", { id: "count", role: "status" }), " ", h("span", { id: "filter-scope" })),
+    h(
+      "table",
+      { class: "queue", role: "table" },
+      h(
+        "thead",
+        { role: "rowgroup" },
+        h(
+          "tr",
+          { role: "row" },
+          ["Band", "Finding", "Next question", "CVSS", "AIVSS", "Points", "In plan"].map((t) =>
+            h("th", { scope: "col", role: "columnheader" }, t),
+          ),
+        ),
+      ),
+      h("tbody", { id: "rows", role: "rowgroup" }),
+    ),
+    h("p", { id: "empty", class: "empty", hidden: true }),
+  );
+}
+function queueRow(r) {
+  const top = r.paths[0];
+  const ai = top.aivss;
+  const ask = nextQuestion(r);
+  const tags = [
+    r.known_exploited && "KEV",
+    r.review.length && "Evidence gap",
+    r.advisories?.length && count(r.advisories.length, "advisory", "advisories"),
+  ].filter(Boolean);
+  const cell = (name, ...content) =>
+    h("td", { role: "cell", class: name }, ...content);
+  return h(
+    "tr",
+    { role: "row", class: r.priority.band === "P0" ? "urgent" : null },
+    cell("band", r.priority.band),
+    h(
+      "th",
+      { scope: "row", role: "rowheader" },
+      h("a", { href: href(r) }, r.title),
+      h("small", null, [r.id, r.asset.name, r.asset.owner, r.asset.domain].join(" · ")),
+      tags.length ? h("small", { class: "tags" }, tags.join(" · ")) : null,
+    ),
+    cell("ask", ask ? ask.text : h("span", { class: "none" }, "None recorded")),
+    cell("num cvss", fix1(top.cvss.score)),
+    cell("num ai", ai ? span(ai.aivss_min, ai.aivss_max) : "–"),
+    cell("num points", fix1(r.priority.points)),
+    cell("in", planned(r).join(", ") || h("span", { class: "none" }, "Outside")),
+  );
+}
+function shown() {
+  const value = (name) => filters[name].value;
+  const query = low(value("Search").trim());
+  return rows.filter((r) => {
     const a = r.asset;
-    const flags = {
+    const evidence = {
       Agentic: r.paths[0].aivss,
       KEV: r.known_exploited,
-      Review: r.review.length,
-      Safety: a.impact === "safety",
+      "Open question": nextQuestion(r),
+      "Linked advisory": r.advisories?.length,
+      "Safety impact": a.impact === "safety",
     };
     return (
-      (domain === "All" || domain === a.domain) &&
-      (!reach || reach === a.reach) &&
-      (!access || access === a.access) &&
-      (!band || band === r.priority.band) &&
-      (!signal || flags[signal]) &&
-      [r.id, r.title, r.cve, a.name, a.owner, a.id, r.category, r.system.name]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
+      (!value("Domain") || value("Domain") === a.domain) &&
+      (!value("Reach") || value("Reach") === a.reach) &&
+      (!value("Access") || value("Access") === a.access) &&
+      (!value("Priority") || value("Priority") === r.priority.band) &&
+      (!value("Evidence") || evidence[value("Evidence")]) &&
+      low(
+        [r.id, r.title, r.cve, a.name, a.owner, a.id, r.category, r.system.name].join(" "),
+      ).includes(query)
     );
   });
-  if (!list.includes(selected)) selected = list[0];
-  stats(list);
-  byId("count").textContent = list.length + " of " + rows.length + " findings";
-  byId("rows").replaceChildren(...list.map(renderRow));
-  if (!list.length)
-    byId("rows").append(
-      el(
-        "p",
-        rows.length
-          ? "No matches. Reset filters to see the full queue."
-          : "No findings in this report.",
-        "empty",
+}
+function refresh() {
+  const list = shown();
+  $("rows").replaceChildren(...list.map(queueRow));
+  $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
+  $("filter-scope").textContent =
+    list.length === rows.length
+      ? "Filters change this list only, never the plan or the export."
+      : "The plan and the export still use all " + rows.length + ".";
+  $("empty").hidden = Boolean(list.length);
+  $("empty").textContent = rows.length
+    ? "No finding matches these filters. Reset them to see all " + rows.length + "."
+    : "No findings in this report.";
+}
+function reset() {
+  for (const input of Object.values(filters)) input.value = "";
+  refresh();
+  filters.Search.focus();
+}
+
+/* ---- One finding ---- */
+
+function buildFinding(r, path) {
+  const lead = isLead(r, path);
+  const list = steps(r, path);
+  const key = r.id + "/" + path.id;
+  if (!state.previews.has(r.id)) state.previews.set(r.id, planned(r)[0] || null);
+  const cutAt = () => list.findIndex((s) => s.link?.controls?.includes(state.previews.get(r.id)));
+  if (!state.picks.has(key)) {
+    const at = cutAt();
+    const last = list.findLastIndex((s) => s.link?.state === "supported");
+    state.picks.set(key, { edge: at > 0 ? at : last });
+  }
+  const drawing = h("div", { class: "drawing" });
+  const reading = h("div", { class: "reading", "aria-live": "polite" });
+  const caption = h("p", { class: "caption" });
+  const proposals = h("div", { class: "proposals" });
+
+  function paint(first) {
+    const preview = controls.get(state.previews.get(r.id));
+    const pick = state.picks.get(key);
+    const figure = thread(list, {
+      pick,
+      preview,
+      choose(choice) {
+        state.picks.set(key, choice);
+        paint();
+        const at = choice.edge ?? choice.node;
+        drawing.querySelectorAll("li")[at].querySelector(choice.edge ? ".edge" : ".knot").focus();
+      },
+    });
+    if (first) {
+      figure.classList.add("fresh");
+      setTimeout(() => figure.classList.remove("fresh"), 600);
+    }
+    drawing.replaceChildren(figure);
+    reading.replaceChildren(...read(r, path, list, pick));
+    const at = cutAt();
+    caption.textContent =
+      (path.chain ? "Steps declared by the assessor." : "Drawn from the fields every assessment has.") +
+      " This is not a network map." +
+      (preview
+        ? at > 0
+          ? path.chain
+            ? ""
+            : " " + preview.id + " addresses this finding. Where it acts on the path is not recorded."
+          : " " + preview.id + " addresses this finding, but not a step on this path."
+        : "");
+    proposals.replaceChildren(...propose(r, paint));
+  }
+  paint(true);
+
+  const compare = versus(r);
+  const ai = path.aivss;
+  const next = rows[rows.indexOf(r) + 1];
+  const ask = nextQuestion(r, path);
+  const chooser =
+    r.paths.length > 1 &&
+    h(
+      "select",
+      { id: "path", "aria-label": "Assessed path", onchange: (e) => (location.hash = href(r, e.target.value)) },
+      r.paths.map((p) =>
+        h("option", { value: p.id, selected: p === path }, p.id + (isLead(r, p) ? " (leading)" : "")),
       ),
     );
-  inspect();
-}
-function scenario(parent, r) {
-  const box = section(parent, "What if access changes?");
-  box.append(
-    para(
-      "Preview the policy weights with technical severity held fixed. Reassess the vector after a real deployment change.",
+  $("view-finding").replaceChildren(
+    h(
+      "p",
+      { class: "crumbs" },
+      h("a", { href: "#findings", class: "back" }, arrow(true), "Findings"),
+      h("i", { "aria-hidden": "true" }),
+      h("span", null, [r.id, r.asset.domain, example].filter(Boolean).join(" / ")),
     ),
+    h(
+      "div",
+      { class: "decision" },
+      h(
+        "div",
+        null,
+        h("h1", { tabindex: "-1", class: r.title.length > 48 ? "long" : null }, r.title, h("span", { class: "stop", "aria-hidden": "true" }, ".")),
+        h("p", { class: "facts" }, [r.asset.name, r.asset.owner, label(r.asset.reach) + ", " + low(label(r.asset.access))].join(" · ")),
+      ),
+      h(
+        "p",
+        { class: "score" },
+        h("span", null, r.priority.band),
+        h("strong", null, fix1(r.priority.points)),
+        h("small", null, "Local priority points"),
+      ),
+    ),
+    h(
+      "div",
+      { class: "split finding" },
+      h(
+        "section",
+        { class: "major" },
+        h("div", { class: "between" }, h("h2", null, "Exposure path"), chooser),
+        h("p", { class: "outcome" }, lead ? r.consequence : path.description),
+        drawing,
+        h(
+          "ul",
+          { class: "legend" },
+          h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
+          list.some((s) => s.link?.state === "possible") && h("li", { class: "possible" }, "Possible"),
+          list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
+          h("li", { class: "assessed" }, "Assessed deployment"),
+          h("li", { class: "proposed" }, "Proposed control"),
+        ),
+        caption,
+        reading,
+        ask &&
+          h(
+            "div",
+            { class: "question" },
+            h("p", { class: "eyebrow" }, "Next question"),
+            h("p", { class: "strong" }, ask.text),
+            ask.note && h("p", { class: "muted" }, "Open since the assessment: " + ask.note + "."),
+          ),
+      ),
+      h(
+        "section",
+        { class: "minor" },
+        h("h2", null, "Why " + r.priority.band + "?"),
+        h("p", null, reason(r, path)),
+        !lead &&
+          h("p", { class: "aside" }, "The " + r.leading_path + " path sets this finding’s priority. This path alone would give " + fix1(points(r, path.severity)) + " points."),
+        h(
+          "dl",
+          { class: "values" },
+          h("div", null, h("dt", null, path.cvss.nomenclature), h("dd", null, fix1(path.cvss.score))),
+          ai &&
+            h(
+              "div",
+              null,
+              h("dt", null, "OWASP AIVSS", ai.evidence_incomplete && h("small", null, "Upper bound used for triage")),
+              h("dd", null, span(ai.aivss_min, ai.aivss_max)),
+            ),
+          h("div", null, h("dt", null, "Local priority" + (lead ? "" : " of the finding")), h("dd", null, fix1(r.priority.points))),
+        ),
+        calculation(r),
+        compare && comparison(r, compare),
+        proposals,
+      ),
+      evidence(r, path),
+    ),
+    records(r, path),
+    next &&
+      h("p", { class: "onward" }, h("span", null, "Next finding"), h("a", { href: href(next), class: "go" }, next.id + " " + next.title, arrow())),
   );
-  const switches = block("switches"),
-    reach = el("select"),
-    access = el("select");
-  reach.setAttribute("aria-label", "Scenario reach");
-  access.setAttribute("aria-label", "Scenario access");
-  options(reach, reaches);
-  options(access, accesses);
+}
+// The same integer arithmetic as the engine.
+function points(r, severity) {
+  const f = r.priority.factors;
+  return Math.floor((Math.round(severity * 10) * 10 * f.reach * f.access * f.impact + 500000) / 1000000) / 10;
+}
+function reason(r, path) {
+  if (!path.agentic) return path.description + " Relay scores this path with CVSS alone.";
+  const { CP, LC } = path.agentic.evidence;
+  const known = path.agentic.metrics;
+  return [known.LC !== "X" && known.LC !== "N" && LC, known.CP !== "X" && known.CP !== "N" && CP]
+    .filter(Boolean)
+    .join(" ") || path.aivss.rationale;
+}
+// What one node or link rests on.
+function read(r, path, list, pick) {
+  if (pick.edge) {
+    const from = list[pick.edge - 1];
+    const step = list[pick.edge];
+    const link = step.link;
+    const basis = support(r, path, link.evidence);
+    return [
+      h("p", { class: "eyebrow" }, STATES[link.state]),
+      h(
+        "h3",
+        null,
+        link.state === "unknown"
+          ? "Is there a link from " + low(from.label) + " to " + low(step.label) + "?"
+          : from.label + " " + link.verb + " " + low(step.label) + (link.state === "possible" ? "?" : "."),
+      ),
+      h("p", null, basis.text),
+      pairs(
+        ["Field", basis.field],
+        ["Source", basis.source],
+        [
+          "Uncertainty",
+          link.state === "supported"
+            ? "Recorded by the assessor. Relay has not verified it." + (data.synthetic ? " The example is synthetic." : "")
+            : link.state === "possible"
+              ? "The assessment names this outcome. It does not record it happening."
+              : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
+        ],
+        ["Settle it", link.question],
+      ),
+    ];
+  }
+  const step = list[pick.node];
+  const asset = step.asset && rows.map((x) => x.asset).find((a) => a.id === step.asset);
+  return [
+    h("p", { class: "eyebrow" }, "Step " + (pick.node + 1) + " of " + list.length),
+    h("h3", null, step.label),
+    step.detail && h("p", null, step.detail),
+    step.asset
+      ? pairs(
+          ["Deployment", asset ? asset.name + ", version " + asset.version : step.asset],
+          ["Owner", asset?.owner],
+          ["Exposure", asset && label(asset.reach) + ", " + low(label(asset.access))],
+        )
+      : h("p", { class: "muted" }, "Named by the assessor. It is not an assessed deployment in this file."),
+  ].filter(Boolean);
+}
+function calculation(r) {
+  const f = r.priority.factors;
+  const reach = h("select", { "aria-label": "Reach to try" }, Object.keys(data.policy.reach).map((v) => h("option", { value: v }, label(v))));
+  const access = h("select", { "aria-label": "Access to try" }, Object.keys(data.policy.access).map((v) => h("option", { value: v }, label(v))));
+  const result = h("output", { class: "formula" });
   reach.value = r.asset.reach;
   access.value = r.asset.access;
-  switches.append(reach, access);
-  const output = block("math");
-  output.setAttribute("role", "status");
-  function recalc() {
-    const item = r.scenarios.find(
-      (s) => s.reach === reach.value && s.access === access.value,
-    );
-    output.textContent =
-      item.band +
-      " · " +
-      fix1(item.points) +
-      " pts · Δ " +
-      fix1(item.points - r.priority.points) +
-      (item.kev_override ? " · KEV floor" : "");
-  }
-  reach.onchange = access.onchange = recalc;
-  recalc();
-  box.append(switches, output);
+  const work = () => {
+    const s = r.scenarios.find((x) => x.reach === reach.value && x.access === access.value);
+    const change = s.points - r.priority.points;
+    result.textContent =
+      s.band + " at " + fix1(s.points) + " points" +
+      (Math.abs(change) < 0.05 ? ", as assessed" : ", " + (change > 0 ? "up " : "down ") + fix1(Math.abs(change)));
+  };
+  reach.onchange = access.onchange = work;
+  work();
+  return h(
+    "details",
+    { class: "more" },
+    h("summary", null, "Inspect the calculation"),
+    h("p", { class: "formula" }, `${fix1(r.severity)} × 10 × ${[f.reach, f.access, f.impact].map((n) => (n / 100).toFixed(2)).join(" × ")} = ${fix1(r.priority.points)}`),
+    h("p", { class: "muted" }, "Severity × 10, then the policy weights for reach, access and impact. P0 starts at 90, P1 at 70 and P2 at 40." + (r.priority.kev_override ? " A KEV listing sets P0 whatever the points." : "")),
+    h("h3", null, "What if access changes?"),
+    h("div", { class: "try" }, reach, access),
+    result,
+    h("p", { class: "muted" }, "This changes policy weights only. Reassess the severity after a real change."),
+  );
 }
-function inspect() {
-  const parent = byId("detail"),
-    r = selected;
-  parent.replaceChildren();
-  parent.hidden = !r;
-  if (!r) return;
-  const a = r.asset,
-    p = r.priority,
-    top = r.paths[0],
-    ai = top.aivss,
-    cv = top.cvss;
-  const header = block("between"),
-    back = el("button", "↑ List");
-  back.id = "back";
-  back.onclick = () =>
-    byId("rows").querySelector("[aria-pressed=true]").focus();
-  const left = block("meta");
-  left.append(pill(p.band), span(r.id + "  /  " + r.category, "eyebrow"));
-  header.append(left, back, span(a.domain, "domain"));
-  const tags = block("tags");
-  [label(a.reach), label(a.access), a.impact + " impact"].forEach((t) =>
-    tags.append(span(t, "chip")),
-  );
-  parent.append(
-    header,
-    el("h2", r.title),
-    el("div", a.name + " · " + a.owner, "meta"),
-    tags,
-    para(r.consequence),
-  );
-  const scores = block("scores");
-  for (const [name, n] of [
-    [cv.nomenclature, fix1(cv.score)],
-    ["AIVSS 1.0", aiScore(ai)],
-    ["PRIORITY", fix1(p.points)],
-  ]) {
-    const card = block("score");
-    card.append(
-      el("small", name),
-      el("strong", n, n.length > 6 ? "tight" : ""),
-    );
-    scores.append(card);
-  }
-  parent.append(scores);
-  if (r.cve)
-    kv(
-      parent,
-      r.cve,
-      (r.known_exploited
-        ? "KEV · " + r.kev_date
-        : r.intel.kev === false
-          ? "Absent from KEV snapshot"
-          : "KEV unknown") +
-        (r.intel.epss === null ? "" : " · EPSS " + probability(r.intel.epss)),
-    );
-  for (const note of r.review) parent.append(notice(note));
-  const why = section(parent, "Why this priority?", true);
-  if (ai) {
-    kv(
-      why,
-      ai.effect_class + " · U " + interval(ai.u_min, ai.u_max, String),
-      ai.rationale,
-    );
-    why.append(el("code", ai.vector));
-  }
-  const f = p.factors;
-  why.append(
-    el(
-      "div",
-      fix1(r.severity) +
-        " × 10 × " +
-        [f.reach, f.access, f.impact]
-          .map((n) => (n / 100).toFixed(2))
-          .join(" × ") +
-        " = " +
-        fix1(p.points) +
-        " pts",
-      "math",
+function comparison(r, { upper, lower, other, why, decisive }) {
+  return h(
+    "div",
+    { class: "against" },
+    h("h3", null, r === upper ? "Why above " + other.id + "?" : "Why below " + other.id + "?"),
+    h("p", null, ids(why)),
+    h(
+      "table",
+      null,
+      h("thead", null, h("tr", null, h("th", { scope: "col" }, h("span", { class: "sr" }, "Factor")), [upper, lower].map((x) => h("th", { scope: "col" }, x === r ? x.id : h("a", { href: href(x) }, x.id))))),
+      h(
+        "tbody",
+        null,
+        FACTORS.map(([name, , text]) =>
+          h("tr", { class: name === decisive ? "decisive" : null }, h("th", { scope: "row" }, name), h("td", null, text(upper)), h("td", null, text(lower))),
+        ),
+        h("tr", null, h("th", { scope: "row" }, "Points"), h("td", null, fix1(upper.priority.points)), h("td", null, fix1(lower.priority.points))),
+      ),
     ),
   );
-  why.append(
-    para(
-      "Severity × 10, then reach, access and impact." +
-        (p.kev_override ? " KEV policy sets P0 regardless of points." : ""),
-    ),
-  );
-  scenario(parent, r);
-  const actions = section(parent, "Remediation options", true);
-  for (const id of r.mitigations) {
-    const m = fixes.get(id),
-      fix = block("fix");
-    fix.append(el("b", m.name + " · " + m.effort + "u"), para(m.action));
-    kv(fix, "Verify", m.verify);
-    actions.append(fix);
-  }
-  for (const path of r.paths) {
-    const v = path.cvss,
-      ai = path.aivss,
-      src = path.agentic;
-    const detail = section(
-      parent,
-      "Evidence · " + path.id + (path === top ? " · leading path" : ""),
+}
+function propose(r, paint) {
+  const active = state.previews.get(r.id);
+  const inPlan = planned(r);
+  const toggle = (id) => {
+    const adding = state.previews.get(r.id) !== id;
+    state.previews.set(r.id, adding ? id : null);
+    paint();
+    $("control-" + id)?.focus();
+    say(
+      adding
+        ? id + " previewed on the path. Evidence, scores and plan are unchanged."
+        : "Preview removed. This is the original assessment.",
     );
-    detail.append(
-      para(path.description),
-      para(path.evidence),
-      el("code", v.vector),
-    );
-    kv(detail, "CVSS-B " + fix1(v.base), v.nomenclature + " " + fix1(v.score));
-    if (ai) {
-      kv(
-        detail,
-        "AIVSS " + aiScore(ai),
-        ai.effect_class +
-          " · possible " +
-          interval(ai.class_min, ai.class_max, String) +
-          " · U " +
-          interval(ai.u_min, ai.u_max, String),
+  };
+  return [
+    h("p", { class: "eyebrow" }, ["Proposed control", "Proposed controls, either would do"][r.mitigations.length - 1] || "Proposed controls, any one would do"),
+    ...[...inPlan, ...r.mitigations.filter((id) => !inPlan.includes(id))].map((id) => {
+      const m = controls.get(id);
+      const on = id === active;
+      const button = h("button", { id: "control-" + id, onclick: () => toggle(id) }, on ? "Remove preview" : "Preview on the path");
+      pressed(button, on);
+      return h(
+        "div",
+        { class: "control" + (on ? " on" : "") },
+        h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
+        h("p", null, m.action),
+        pairs(
+          ["Verify", m.verify],
+          ["Owner", r.asset.owner],
+          ["Plan", inPlan.includes(id) ? "In the " + state.budget + "-unit plan" : "Not in the " + state.budget + "-unit plan"],
+        ),
+        button,
       );
-      detail.append(el("code", ai.vector), para(src.rationale));
-      kv(detail, "Reference", src.reference);
-      for (const [key, value] of Object.entries(ai.metrics))
-        kv(detail, key + " " + value, src.evidence[key]);
-      const e = src.exploitation;
-      kv(detail, e.basis + " · " + e.checked_on, e.source);
-      if (src.rh_evidence)
-        kv(
-          detail,
-          "Reward evidence",
-          Object.values(src.rh_evidence).join(" · "),
-        );
-      if (ai.boundary_adjacent_aivss !== null)
-        kv(detail, "Adjacent band", fix1(ai.boundary_adjacent_aivss));
+    }),
+    h("p", null, h("a", { class: "go", href: "#plan" }, "See the " + state.budget + "-unit plan", arrow())),
+  ];
+}
+function evidence(r, path) {
+  const { kev, epss } = data.feeds;
+  const agent = path.agentic;
+  const notices = r.advisories || [];
+  const shownNotices = notices.slice(0, 25);
+  const assessed = day(data.assessed_at) + " by " + data.assessor;
+  const exploits =
+    r.known_exploited && r.intel.kev !== true
+      ? "KEV listing attested by the assessor, " + day(r.kev_date) + "."
+      : agent
+        ? agent.exploitation.source + " Checked " + day(agent.exploitation.checked_on) + "."
+        : "No local evidence recorded.";
+  const gaps = Object.entries(agent?.metrics || {})
+    .filter(([, v]) => v === "X")
+    .map(([k]) => [k + " unknown", agent.evidence[k] + " Reassess by " + day(agent.reassess_by) + "."]);
+  const per = (text) =>
+    shownNotices.length
+      ? shownNotices.map((n) => h("span", { class: n.status === "active" ? null : "none" }, identity(n) + ": " + text(n)))
+      : "No record supplied.";
+  const known = [
+    r.intel.kev === null
+      ? "KEV unknown, no snapshot supplied."
+      : r.intel.kev
+        ? "KEV listed " + day(r.intel.kev_added) + ", snapshot of " + day(kev.date) + "."
+        : "Not in the KEV snapshot of " + day(kev.date) + ". That does not show it is safe.",
+    r.intel.epss === null
+      ? "EPSS unknown, " + (epss ? "no forecast in the snapshot." : "no snapshot supplied.")
+      : "EPSS " + probability(r.intel.epss) + " on " + day(epss.date) + ". Context only.",
+  ].map((t) => h("span", null, t));
+  const row = (name, theirs, ours) =>
+    h("tr", null, h("th", { scope: "row" }, name), h("td", null, theirs), h("td", null, ours));
+  return h(
+    "section",
+    { class: "sides" },
+    h("h2", null, "Publisher claims and local evidence"),
+    r.cve
+      ? h(
+          "table",
+          { class: "claims" },
+          h("thead", null, h("tr", null, h("td", null), h("th", { scope: "col" }, "Publishers" + (data.synthetic ? " (synthetic)" : "")), h("th", { scope: "col" }, "This assessment"))),
+          h(
+            "tbody",
+            null,
+            row("Exploitation", known, exploits),
+            row("Product", per((n) => n.products.join(", ") || "none given"), r.asset.name + ", version " + r.asset.version),
+            row("Severity", per((n) => n.cvss.map((c) => fix1(c.score)).join(", ") || "not rated"), fix1(r.severity)),
+            row("Status", per(status), "Assessed " + assessed),
+          ),
+        )
+      : [
+          h("p", null, "No CVE is recorded, so no publisher record can link to this finding. It rests on local evidence."),
+          pairs(["Deployment", r.asset.name + ", version " + r.asset.version], ["Assessed", assessed], ["Exploitation", exploits]),
+        ],
+    gaps.length > 0 && pairs(...gaps),
+    notices.length > 0 && [
+      h("p", { class: "muted" }, "Linked by " + r.cve + " alone. Issuer ratings never replace the assessed score. Check each product scope against your version."),
+      h(
+        "details",
+        { class: "more" },
+        h("summary", null, count(notices.length, "linked record") + " in full"),
+        shownNotices.map(claim),
+        notices.length > 25 && h("p", { class: "muted" }, notices.length - 25 + " more in the JSON export."),
+      ),
+    ],
+  );
+}
+function records(r, selected) {
+  return h(
+    "div",
+    { class: "records" },
+    r.paths.map((path) => {
+      const ai = path.aivss;
+      const agent = path.agentic;
+      return h(
+        "details",
+        { class: "more" },
+        h("summary", null, "Vectors and ratings, " + path.id + (isLead(r, path) ? " (leading path)" : "") + (path === selected ? "" : ", not shown above")),
+        h("code", null, path.cvss.vector),
+        pairs(["CVSS-B", fix1(path.cvss.base)], [path.cvss.nomenclature === "CVSS-B" ? null : path.cvss.nomenclature, path.cvss.nomenclature !== "CVSS-B" && fix1(path.cvss.score)]),
+        ai && [
+          h("code", null, ai.vector),
+          pairs(
+            ["AIVSS", span(ai.aivss_min, ai.aivss_max) + ", class " + ai.effect_class + (ai.class_min === ai.class_max ? "" : " (possible " + ai.class_min + " to " + ai.class_max + ")") + ", U " + (ai.u_min === ai.u_max ? ai.u_min : ai.u_min + "–" + ai.u_max)],
+            ["Class", ai.rationale],
+            ["Next band", ai.boundary_adjacent_aivss !== null && "A CVSS score up to 0.2 away would give " + fix1(ai.boundary_adjacent_aivss) + "."],
+            ...Object.entries(ai.metrics).map(([k, v]) => [k + " " + v, agent.evidence[k]]),
+            ["Agentic scope", agent.rationale],
+            ["Reward tests", agent.rh_evidence && Object.values(agent.rh_evidence).join(", ")],
+          ),
+        ],
+      );
+    }),
+    h(
+      "details",
+      { class: "more" },
+      h("summary", null, "Deployment, " + r.asset.name),
+      h("p", null, r.system.name + ". " + r.system.purpose),
+      pairs(
+        ["Asset", r.asset.id + ", " + r.asset.kind + ", version " + r.asset.version],
+        ["Impact", r.asset.impact],
+        ...Object.entries(r.asset.runtime || {}).map(([k, v]) => [k.replaceAll("_", " "), v]),
+      ),
+    ),
+  );
+}
+
+/* ---- Plan ---- */
+
+const covers = (budget, r) => plans[budget].covered.includes(r.id);
+function defaultOther() {
+  // The largest smaller window in which the first finding drops out.
+  for (let b = state.budget - 1; rows.length && b >= 0; b--) if (!covers(b, rows[0]) && covers(state.budget, rows[0])) return b;
+  return Math.max(0, state.budget - 1);
+}
+function buildPlan() {
+  const slider = (name, key, text) => {
+    const output = h("output", null);
+    const input = h("input", { type: "range", min: 0, max: plans.length - 1, step: 1, id: key });
+    input.value = state[key];
+    input.oninput = () => {
+      state[key] = Number(input.value);
+      history.replaceState(null, "", "#plan/" + state.budget + "/" + state.other);
+      showPlan();
+    };
+    return h("label", { class: "dial " + key }, h("span", null, text, output), input);
+  };
+  $("view-plan").replaceChildren(
+    h("h1", { tabindex: "-1" }, h("span", { id: "plan-title" }), h("span", { id: "plan-change" })),
+    h(
+      "div",
+      { class: "split" },
+      h("section", { class: "major" }, h("h2", null, "Coverage by window size"), h("div", { id: "weave" })),
+      h(
+        "section",
+        { class: "minor" },
+        h("h2", null, "Compare two windows"),
+        slider("Plan", "budget", "Planned effort"),
+        slider("Compare", "other", "Compared with"),
+        h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses all " + count(rows.length, "finding") + " in this file."),
+        h("p", { class: "aside" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
+      ),
+    ),
+    h("div", { id: "changes" }),
+    h("div", { id: "work", "aria-live": "off" }),
+  );
+  showPlan();
+}
+function weave() {
+  const top = rows.slice(0, 12);
+  const last = plans.length;
+  const place = (b) => ((b + 0.5) / last) * 100 + "%";
+  const lines = top.map((r) => {
+    const runs = [];
+    for (let b = 0; b < last; b++) {
+      if (!covers(b, r)) continue;
+      const start = b;
+      while (b + 1 < last && covers(b + 1, r)) b++;
+      runs.push(`M${start + 0.08} .5H${b + 0.92}`);
     }
-  }
-  if (r.advisories?.length) {
-    const evidence = section(
-      parent,
-      "Collected advisories · " + r.advisories.length,
-    );
-    evidence.append(
-      para(
-        "Exact CVE references only. Review the issuer and product scope before acting.",
+    const lost = covers(state.budget, r) !== covers(state.other, r);
+    return h(
+      "div",
+      { class: "weft" + (lost ? " changed" : "") },
+      h("span", { class: "mono" }, r.id),
+      h("span", { class: "name" }, r.title),
+      h(
+        "span",
+        { class: "run" },
+        draw("svg", { viewBox: `0 0 ${last} 1`, preserveAspectRatio: "none", "aria-hidden": "true" }, draw("path", { class: "rest", d: `M0 .5H${last}` }), draw("path", { d: runs.join("") || "M0 0" })),
       ),
     );
-    for (const item of r.advisories)
-      kv(
-        evidence,
-        item.source + " · " + item.status + " · " + item.relation,
-        item.title,
-      );
-  }
-  const sys = section(parent, "Deployment · " + r.system.name);
-  sys.append(para(r.system.purpose));
-  kv(sys, a.id, a.kind + " · " + a.version);
-  if (a.runtime)
-    for (const [k, v] of Object.entries(a.runtime))
-      kv(sys, k.replaceAll("_", " "), v);
-}
-function planner() {
-  const plans = data.plans,
-    best = plans[budget],
-    out = byId("plan");
-  const max = Math.max(1, ...plans.map((p) => p.points));
-  byId("planScope").textContent =
-    "All " +
-    rows.length +
-    " findings in this file · Queue filters only affect the Findings view. Each option prioritizes P0 coverage, then total points.";
-  const curve = byId("curve");
-  curve.replaceChildren(
-    heading("Available effort · " + budget + " units"),
-    para(
-      "Select a budget below. Bar height shows the priority points covered by the recommended controls.",
-    ),
-  );
-  const bars = block();
-  bars.id = "bars";
-  for (const p of plans) {
-    const b = el("button"),
-      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const rect = document.createElementNS(svg.namespaceURI, "rect");
-    const h = (100 * p.points) / max;
-    svg.setAttribute("viewBox", "0 0 20 100");
-    svg.setAttribute("preserveAspectRatio", "none");
-    rect.setAttribute("y", 100 - h);
-    rect.setAttribute("width", 20);
-    rect.setAttribute("height", h);
-    svg.append(rect);
-    b.title =
-      p.budget +
-      " units · " +
-      fix1(p.points) +
-      " pts · " +
-      p.covered.length +
-      " findings";
-    b.setAttribute("aria-label", b.title);
-    pressed(b, p === best);
-    b.onclick = () => {
-      budget = p.budget;
-      planner();
-      byId("bars").children[budget].focus({ preventScroll: true });
-    };
-    b.append(svg, span(p.budget));
-    bars.append(b);
-  }
-  curve.append(bars);
-  const info = block("card panel wide");
-  info.append(
-    el(
+  });
+  const rule = (b, name) => {
+    const line = h("i", { class: "rule " + name });
+    line.style.left = place(b);
+    return line;
+  };
+  const summary =
+    "Thread chart. Each line is a finding, unbroken where the plan for that many units covers it. The table below gives the same facts for the two windows.";
+  const figure = h(
+    "div",
+    { class: "weave", role: "img", "aria-label": summary },
+    lines,
+    h("div", { class: "rules" }, rule(state.other, "other"), rule(state.budget, "budget")),
+    h(
       "div",
-      "Proposed window · " + best.spent + " of " + budget + " units used",
-      "eyebrow",
-    ),
-    el(
-      "h2",
-      best.covered.length +
-        " findings covered · " +
-        best.p0_covered +
-        " of " +
-        rows.filter((r) => r.priority.band === "P0").length +
-        " P0 · " +
-        fix1(best.points) +
-        " pts",
-    ),
-    para(
-      "Coverage assumes each listed control works as specified. Overlapping findings count once. Confirm the change and rollback plan with site owners.",
+      { class: "axis" },
+      plans.filter((p) => p.budget % 5 === 0 || p.budget === state.budget || p.budget === state.other).map((p) => {
+        const tick = h("span", { class: p.budget === state.budget ? "budget" : p.budget === state.other ? "other" : null }, String(p.budget));
+        tick.style.left = place(p.budget);
+        return tick;
+      }),
     ),
   );
-  out.replaceChildren(info);
-  for (const mid of best.mitigations) {
-    const m = fixes.get(mid),
-      card = block("card panel");
-    card.append(
-      el("div", m.id + " / " + m.effort + " effort units", "eyebrow"),
-      el("h2", m.name),
-      para(m.action),
+  const near = (a, b) => a !== b && Math.abs(a - b) < 2;
+  for (const tick of figure.querySelectorAll(".axis span:not([class])"))
+    if (near(Number(tick.textContent), state.budget) || near(Number(tick.textContent), state.other)) tick.classList.add("tight");
+  return h(
+    "div",
+    null,
+    figure,
+    h("p", { class: "caption" }, "Units of effort. A line is unbroken where that plan would cover the finding." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
+  );
+}
+// Why a finding falls out of the smaller window. Costs are facts. The choice follows the stated order.
+function whyOut(r, budget) {
+  const options = r.mitigations.map((id) => controls.get(id));
+  const cheapest = Math.min(...options.map((m) => m.effort));
+  const names = options.map((m) => m.id + " needs " + m.effort).join(", ");
+  return cheapest > budget
+    ? names + "."
+    : names + ". The window covers more priority work with " + listed(plans[budget].mitigations) + ".";
+}
+function showPlan() {
+  const a = state.budget;
+  const b = state.other;
+  const [mine, theirs] = [plans[a], plans[b]];
+  $("budget").parentNode.querySelector("output").textContent = units(a);
+  $("other").parentNode.querySelector("output").textContent = units(b);
+  const p0 = rows.filter((r) => r.priority.band === "P0");
+  const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
+  const urgent = changed.filter((r) => r.priority.band === "P0");
+  const named = (urgent.length ? urgent : changed).filter((r) => covers(a, r) === covers(a, (urgent.length ? urgent : changed)[0]));
+  const verb = (covers(a, named[0] || rows[0] || {}) ? "lose" : "gain") + (named.length === 1 ? "s" : "");
+  $("plan-title").textContent =
+    !a ? "Without effort, nothing is covered. " : effort(a) + " would cover " +
+    (p0.length
+      ? mine.p0_covered === p0.length
+        ? p0.length === 1 ? "the only P0 finding." : p0.length === 2 ? "both P0 findings." : "all " + low(word(p0.length)) + " P0 findings."
+        : (mine.p0_covered ? low(word(mine.p0_covered)) + " of " : "none of ") + low(word(p0.length)) + " P0 findings."
+      : mine.covered.length + " of " + count(rows.length, "finding") + ".") + " ";
+  $("plan-change").textContent =
+    a === b
+      ? "Move a slider to compare."
+      : changed.length
+        ? "At " + low(word(b)) + ", " + listed(named.slice(0, 4).map((r) => r.id)) + (named.length > 4 ? " and others" : "") + " " + verb + " coverage."
+        : "At " + low(word(b)) + ", the same findings are covered.";
+  $("weave").replaceChildren(weave());
+
+  const relevant = rows.filter((r) => covers(a, r) || covers(b, r) || r.priority.band === "P0");
+  const others = rows.filter((r) => !relevant.includes(r));
+  const cell = (r, budget) => {
+    const by = planned(r, budget);
+    return by.length ? listed(by) : "Not covered";
+  };
+  $("changes").replaceChildren(
+    h(
+      "section",
+      { class: "major" },
+      h("h2", null, "What changes"),
+      h(
+        "table",
+        { class: "changes" },
+        h("thead", null, h("tr", null, ["Finding", "Owner", "At " + units(a), "At " + units(b)].map((t) => h("th", { scope: "col" }, t)))),
+        h(
+          "tbody",
+          null,
+          relevant.map((r) =>
+            h(
+              "tr",
+              { class: changed.includes(r) ? "changed" : null },
+              h("th", { scope: "row" }, h("a", { href: href(r) }, r.title), h("small", null, r.priority.band + " · " + r.id + " · " + fix1(r.priority.points) + " points")),
+              h("td", null, r.asset.owner),
+              h("td", { "data-at": "At " + units(a) }, cell(r, a)),
+              h("td", { "data-at": "At " + units(b) }, cell(r, b), changed.includes(r) && !covers(b, r) ? h("small", null, whyOut(r, b)) : null),
+            ),
+          ),
+          !relevant.length && h("tr", null, h("td", { colspan: 4 }, "Neither window covers a finding.")),
+        ),
+      ),
+    ),
+  );
+  const why = (m, plan, hits) => {
+    const total = fix1(hits.reduce((n, r) => n + r.priority.points, 0));
+    const urgent = hits.filter((r) => r.priority.band === "P0").length;
+    const worth = units(m.effort) + " for " + total + " local points" + (urgent ? ", with " + low(word(urgent)) + " P0" : "") + ".";
+    const dropped = plan === mine && !theirs.mitigations.includes(m.id);
+    return worth + (!dropped ? "" : m.effort > b ? " The compared window has only " + units(b) + "." : " The compared window covers more priority work without it.");
+  };
+  const only = (x, y) => x.mitigations.filter((id) => !y.mitigations.includes(id));
+  const card = (id, plan, extra) => {
+    const m = controls.get(id);
+    const hits = rows.filter((r) => r.mitigations.includes(id) && plan.covered.includes(r.id));
+    return h(
+      "li",
+      null,
+      h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
+      h("p", null, m.action),
+      pairs(
+        [extra || "Would cover", listed(hits.map((r) => r.id + " " + r.title))],
+        ["Rationale", why(m, plan, hits)],
+        ["Owner", listed([...new Set(hits.map((r) => r.asset.owner))])],
+        ["Verify", m.verify],
+      ),
     );
-    kv(card, "Verify", m.verify);
-    for (const r of rows.filter((r) => r.mitigations.includes(mid)))
-      kv(card, r.id, r.asset.name + " · " + r.asset.owner);
-    out.append(card);
+  };
+  const group = (title, ids, plan, empty, extra) =>
+    (ids.length || empty) &&
+    h("section", null, h("h2", null, title), ids.length ? h("ul", { class: "cards" }, ids.map((id) => card(id, plan, extra))) : h("p", { class: "muted" }, empty));
+  const smaller = b < a;
+  $("work").replaceChildren(
+    ...[
+      a !== b && group((smaller ? "Dropped at " : "Replaced at ") + units(b), only(mine, theirs), mine, null, "Leaves uncovered"),
+      a !== b && group("Added at " + units(b), only(theirs, mine), theirs),
+      group(a === b ? "Proposed at " + units(a) : "Proposed at both sizes", a === b ? mine.mitigations : mine.mitigations.filter((id) => theirs.mitigations.includes(id)), mine, a === b || !mine.mitigations.length ? "No control fits." : "No control is in both plans."),
+    ].filter(Boolean),
+    others.length
+      ? h(
+          "details",
+          { class: "more" },
+          h("summary", null, count(others.length, "finding") + " outside both windows"),
+          h(
+            "ul",
+            { class: "plain" },
+            others.map((r) => h("li", null, h("a", { href: href(r) }, r.title), h("small", null, [r.priority.band, r.id, r.asset.owner, r.mitigations.map((id) => id + " needs " + units(controls.get(id).effort)).join(" or ")].join(" · ")))),
+          ),
+        )
+      : "",
+  );
+}
+
+/* ---- Records that came with the assessment ---- */
+
+function buildInbox() {
+  const imports = data.imports || [];
+  const linked = rows.filter((r) => r.advisories?.length);
+  const unlinked = imports.flatMap((i) => i.unlinked);
+  const total = imports.reduce((n, i) => n + i.records, 0);
+  const view = $("view-inbox");
+  const other = companion("Open 30 real CISA records, a separate dataset");
+  if (!imports.length && !data.collection) {
+    view.replaceChildren(
+      h("h1", { tabindex: "-1" }, "No advisory file came with this assessment."),
+      h("p", { class: "lede" }, "That says nothing about exposure. To see which findings an export relates to, map it once and add it to the command."),
+      h("code", { class: "block" }, "relay assess site.json --feed-config feeds.toml --feed-file team export.json"),
+      other && h("p", null, other),
+    );
+    return;
   }
-  const rest = block("card panel wide");
-  rest.append(
-    el("h3", "Outside this window · " + (rows.length - best.covered.length)),
+  const PAGE = 50;
+  const open = h("ul", { class: "cards" });
+  const more = h("button", { onclick: () => add() }, "Show more");
+  const add = () => {
+    const at = open.children.length;
+    open.append(
+      ...unlinked.slice(at, at + PAGE).map((n) =>
+        h(
+          "li",
+          null,
+          claim(n),
+          h("p", null, n.reason === "no_cve" ? "It gives no CVE, so nothing links it to a deployment." : "No assessed finding has " + (n.cves.length > 3 ? "any of its CVEs" : listed(n.cves)) + ". A similar product name is not a match."),
+          pairs(["Deployment", "Unknown"], ["Next question", n.products.length ? "Is " + n.products[0] + " installed, and which version?" : "Which product and version does this concern?"]),
+        ),
+      ),
+    );
+    more.hidden = open.children.length >= unlinked.length;
+  };
+  add();
+  view.replaceChildren(
+    h("h1", { tabindex: "-1" }, linked.length ? word(linked.length) + (linked.length === 1 ? " finding has" : " findings have") + " a linked advisory." : "No advisory links to an assessed finding."),
+    h("p", { class: "lede" }, imports.length ? count(total, "record") + " from " + count(imports.length, "file") + ". " + count(unlinked.length, "record") + " could not be linked. A record missing here says nothing about exposure." : "Records from the local collector, linked by CVE."),
+    h(
+      "ul",
+      { class: "plain sources-list" },
+      imports.map((i) => h("li", null, h("b", null, i.source), " " + i.scope + (i.outside_filter ? " " + count(i.outside_filter, "record") + " linked to findings outside this report’s filter." : ""), h("small", null, "SHA-256 " + i.file_sha256))),
+      Object.entries(data.collection || {}).map(([name, info]) => h("li", null, h("b", null, name), " " + info.status + (info.through ? ", through " + day(info.through) : "") + (info.error ? ", " + info.error : ""))),
+    ),
+    data.warnings.map((w) => h("p", { class: "note" }, dated(w))),
+    linked.length &&
+      h(
+        "section",
+        { class: "major" },
+        h("h2", null, "Linked by CVE"),
+        linked.map((r) => {
+          const ratings = r.advisories.flatMap((a) => a.cvss.map((c) => fix1(c.score) + " by " + issuer(c.issuer)));
+          return h(
+            "div",
+            { class: "group" },
+            h(
+              "div",
+              { class: "to" },
+              h("p", { class: "mono" }, r.cve),
+              h("h3", null, h("a", { href: href(r) }, r.id + " " + r.title)),
+              h("p", null, r.asset.name + ", version " + r.asset.version + ". " + r.asset.owner + "."),
+              h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (new Set(r.advisories.flatMap((a) => a.cvss.map((c) => c.score))).size > 1 ? " Issuers differ: " + listed(ratings) + ". Relay uses neither." : "")),
+            ),
+            h("div", { class: "from" }, r.advisories.slice(0, 25).map(claim), r.advisories.length > 25 && h("p", { class: "muted" }, r.advisories.length - 25 + " more in the JSON export.")),
+          );
+        }),
+      ),
+    unlinked.length ? h("section", { class: "major" }, h("h2", null, "Not linked"), open, more) : null,
+    other && h("p", null, other),
   );
-  for (const r of rows.filter((r) => !best.covered.includes(r.id)))
-    kv(rest, r.priority.band + " · " + r.id, r.title + " · " + r.asset.owner);
-  out.append(rest);
+  view.replaceChildren(...[...view.childNodes].filter((n) => n.nodeType === 1));
 }
-function view(plan, map = false) {
-  byId("map").hidden = !map;
-  pressed(byId("mapTab"), map);
-  if (map) handoff();
-  byId("queue").hidden = plan || map;
-  byId("planner").hidden = !plan;
-  pressed(byId("planTab"), plan);
-  pressed(byId("queueTab"), !plan && !map);
-  if (plan) planner();
-}
-byId("mapTab").onclick = () => view(false, true);
-byId("planTab").onclick = () => view(true);
-byId("queueTab").onclick = () => view(false);
-filters.forEach((k) => {
-  byId(k).oninput = refresh;
-});
-byId("reset").onclick = () => {
-  domain = "All";
-  filters.forEach((k) => (byId(k).value = ""));
-  selected = rows[0];
-  refresh();
-};
-const notes = byId("notes");
-notes.append(
-  heading("Severity"),
-  para(
-    "The leading path has the highest assessed severity. Agentic paths use OWASP AIVSS 1.0 Table 12 and a separate CVSS v4.0 vector. U is an ordinal. For incomplete evidence, triage uses the high end of the displayed range. Conventional paths show CVSS alone.",
-  ),
-  heading("Priority"),
-  para(
-    "Local points can exceed 100. P0 starts at 90, P1 at 70, P2 at 40 and P3 covers the rest. " +
-      (data.policy.expedite_kev ? "A KEV listing forces P0. " : "") +
-      "EPSS is context only. A missing match provides no assurance of safety.",
-  ),
-  heading("Window planner"),
-  para(
-    "A unit is a relative estimate supplied by the analyst. Each control covers every finding linked to it. The planner maximizes P0 count, then points, then total count. It prefers lower cost and then lexical IDs. Only the CLI filters change its scope.",
-  ),
-  heading("Provenance"),
-);
-kv(notes, "Assessor", data.assessor + " · " + data.assessed_at);
-for (const [k, v] of Object.entries(data.feeds))
-  kv(notes, k.toUpperCase(), v ? v.version + " · " + v.date : "No snapshot");
-notes.append(
-  el(
-    "code",
-    "Inventory SHA-256\n" +
-      data.inventory_sha256 +
-      "\nPolicy SHA-256\n" +
-      data.policy_sha256,
-  ),
-  para(
-    "Export JSON includes the entire report, including evidence and all plans. Treat it as sensitive.",
-  ),
-);
-byId("method").onclick = () => byId("about").showModal();
-byId("export").onclick = () => {
-  const link = el("a");
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ ...data, budget }, null, 2)], {
-      type: "application/json",
-    }),
-  );
-  link.download = "relay-report.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-};
-refresh();
-// These are fictional teaching patterns, independent of any assessed environment.
-const patterns = [
+
+/* ---- Fixed teaching patterns. No assessment data is used here ---- */
+
+const PATTERNS = [
   [
     "Maintenance",
     "A closed job influences tomorrow’s work",
     "A note can outlive the shift that created it. Check who can turn that note into an operational decision.",
     [
-      "Input",
-      "Work order",
-      "An earlier note enters a new job.",
-      "Confirm origin and expiry.",
-    ],
-    [
-      "Agent",
-      "Planner memory",
-      "The assistant treats the note as current guidance.",
-      "Separate memory by job and shift.",
-    ],
-    [
-      "Authority",
-      "Scheduling API",
-      "A service identity can submit a change.",
-      "Bind writes to an approved work order.",
-    ],
-    [
-      "Impact",
-      "Delayed check",
-      "An operator could miss a time-sensitive inspection.",
-      "Reconcile the schedule against the safety register.",
+      ["Work order", "An earlier note enters a new job.", "Confirm origin and expiry."],
+      ["Planner memory", "The assistant treats the note as current guidance.", "Separate memory by job and shift.", "recalled by"],
+      ["Scheduling API", "A service identity can submit a change.", "Bind writes to an approved work order.", "proposes to"],
+      ["Delayed check", "An operator could miss a time-sensitive inspection.", "Reconcile the schedule against the safety register.", "could cause"],
     ],
     "Keep the operator in charge of schedule changes. The agent has no direct controller access in this example.",
   ],
@@ -610,28 +1074,10 @@ const patterns = [
     "A support request crosses a tenant boundary",
     "The assistant can reach data that the person asking the question cannot normally read.",
     [
-      "Input",
-      "API gateway",
-      "A customer request enters the support queue.",
-      "Record the original tenant and requester.",
-    ],
-    [
-      "Agent",
-      "Support assistant",
-      "The agent asks a connector for context.",
-      "Treat customer text as data.",
-    ],
-    [
-      "Authority",
-      "Identity broker",
-      "The tool runs with delegated permissions.",
-      "Enforce the user’s access at every read.",
-    ],
-    [
-      "Impact",
-      "Data store",
-      "A reply could disclose another tenant’s records.",
-      "Audit returned tenant IDs and stop mismatched responses.",
+      ["API gateway", "A customer request enters the support queue.", "Record the original tenant and requester."],
+      ["Support assistant", "The agent asks a connector for context.", "Treat customer text as data.", "passes to"],
+      ["Identity broker", "The tool runs with delegated permissions.", "Enforce the user’s access at every read.", "asks"],
+      ["Data store", "A reply could disclose another tenant’s records.", "Audit returned tenant IDs and stop mismatched responses.", "could open"],
     ],
     "Check the authorization decision at the data service. Filtering the model response alone cannot establish isolation.",
   ],
@@ -640,28 +1086,10 @@ const patterns = [
     "A suggested change reaches production",
     "A coding assistant can influence a release even when it has no direct access to production.",
     [
-      "Input",
-      "Issue tracker",
-      "A proposed change includes untrusted text.",
-      "Verify the request and owner.",
-    ],
-    [
-      "Agent",
-      "Coding workspace",
-      "A suggestion changes a build definition.",
-      "Review changes to release permissions.",
-    ],
-    [
-      "Authority",
-      "CI/CD identity",
-      "An automated job can publish a release.",
-      "Require independent approval and verify provenance.",
-    ],
-    [
-      "Impact",
-      "Cloud control plane",
-      "A bad release could change service availability.",
-      "Check deployment health and the rollback record.",
+      ["Issue tracker", "A proposed change includes untrusted text.", "Verify the request and owner."],
+      ["Coding workspace", "A suggestion changes a build definition.", "Review changes to release permissions.", "suggests to"],
+      ["CI/CD identity", "An automated job can publish a release.", "Require independent approval and verify provenance.", "triggers"],
+      ["Cloud control plane", "A bad release could change service availability.", "Check deployment health and the rollback record.", "could change"],
     ],
     "Separate the right to suggest changes from permission to deploy them.",
   ],
@@ -670,101 +1098,153 @@ const patterns = [
     "A stale reading shapes a fleet decision",
     "One data-quality error can affect many endpoints when actions are automated.",
     [
-      "Input",
-      "Endpoint telemetry",
-      "An old measurement enters the device stream.",
-      "Verify device identity and freshness.",
-    ],
-    [
-      "Agent",
-      "Fleet assistant",
-      "The model interprets stale data as a current fault.",
-      "Check independent sensor agreement.",
-    ],
-    [
-      "Authority",
-      "Device service",
-      "A proposed action reaches a fleet manager.",
-      "Limit scope and require operator confirmation.",
-    ],
-    [
-      "Impact",
-      "Field endpoints",
-      "Unnecessary maintenance could interrupt service.",
-      "Validate a staged change and recovery plan.",
+      ["Endpoint telemetry", "An old measurement enters the device stream.", "Verify device identity and freshness."],
+      ["Fleet assistant", "The model interprets stale data as a current fault.", "Check independent sensor agreement.", "feeds"],
+      ["Device service", "A proposed action reaches a fleet manager.", "Limit scope and require operator confirmation.", "requests"],
+      ["Field endpoints", "Unnecessary maintenance could interrupt service.", "Validate a staged change and recovery plan.", "could reach"],
     ],
     "Check the age of the observation and the size of the affected group before authorizing a change.",
   ],
 ];
-function pattern(i) {
-  const [name, title, desc, ...steps] = patterns[i];
-  const route = byId("route"),
-    grid = block("route-grid");
-  const takeaway = steps.pop();
-  route.replaceChildren(
-    span("Illustration · " + name, "eyebrow"),
-    el("h2", title),
-    para(desc),
-    grid,
+function buildExamples(at = 0) {
+  const [, title, text, parts, takeaway] = PATTERNS[at];
+  const list = parts.map(([name, detail, , verb], i) => ({
+    id: String(i),
+    label: name,
+    detail,
+    link: verb && { verb, state: "illustration" },
+  }));
+  $("view-examples").replaceChildren(
+    h("h1", { tabindex: "-1" }, "Four example patterns."),
+    h("p", { class: "lede" }, "These are illustrations. They use no data from this assessment and show no real connection."),
+    h(
+      "p",
+      { class: "switches", role: "group", "aria-label": "Pattern" },
+      PATTERNS.map(([name], i) => {
+        const button = h("button", { onclick: () => { buildExamples(i); $("view-examples").querySelectorAll(".switches button")[i].focus(); } }, name);
+        pressed(button, i === at);
+        return button;
+      }),
+    ),
+    h(
+      "section",
+      { class: "major" },
+      h("h2", null, title),
+      h("p", null, text),
+      h("div", { class: "drawing" }, thread(list, {})),
+      h("h3", null, "Checks to make"),
+      h("ol", { class: "checks" }, parts.map(([name, , check]) => h("li", null, h("b", null, name), " " + check))),
+      h("p", { class: "aside" }, takeaway),
+    ),
   );
-  steps.forEach(([type, caption, outcome, verify], idx) => {
-    const card = block("stage"),
-      check = block("verify");
-    check.append(el("b", "Check"), para(verify));
-    card.append(
-      span("0" + (idx + 1) + " / " + type, "eyebrow"),
-      el("h3", caption),
-      para(outcome),
-      check,
-    );
-    grid.append(card);
-  });
-  route.append(el("div", takeaway, "math"));
-  [...byId("patterns").children].forEach((b, j) => pressed(b, i === j));
 }
-patterns.forEach(([name], i) => {
-  const b = el("button", name);
-  b.onclick = () => pattern(i);
-  byId("patterns").append(b);
-});
-pattern(0);
-function handoff() {
-  const out = byId("handoff");
-  out.replaceChildren(
-    span("Evidence from this report", "eyebrow"),
-    el("h2", "Trace a finding"),
+function buildMethod() {
+  const feeds = Object.entries(data.feeds).map(([k, v]) => [k.toUpperCase(), v ? v.version + ", " + day(v.date) + ", " + v.count + " rows, " + v.sha256 : "No snapshot supplied"]);
+  $("view-method").replaceChildren(
+    h("h1", { tabindex: "-1" }, "Method and sources."),
+    h(
+      "div",
+      { class: "twin" },
+      h(
+        "section",
+        null,
+        h("h2", null, "How a finding is ranked"),
+        h("p", null, "The leading path has the highest assessed severity. Agentic paths use OWASP AIVSS 1.0 on top of a separate CVSS v4.0 vector. When evidence is missing, triage uses the high end of the range."),
+        h("p", null, "Local points multiply severity by policy weights for reach, access and impact. They can pass 100. P0 starts at 90, P1 at 70 and P2 at 40. " + (data.policy.expedite_kev ? "A KEV listing forces P0. " : "") + "EPSS is context only."),
+        h("h2", null, "How a plan is chosen"),
+        h("p", null, "A unit is the assessor’s relative estimate of effort. Each control covers every finding linked to it, once. Relay picks the most P0 findings, then points, then findings, then the lowest effort."),
+        h("p", null, "Only the command line changes what a plan contains. Filters on this page change the list."),
+      ),
+      h(
+        "section",
+        null,
+        h("h2", null, "What this file was made from"),
+        pairs(
+          ["Assessor", data.assessor + ", " + day(data.assessed_at)],
+          ["Scope", rows.length + " of " + count(data.total, "finding")],
+          ["Relay", data.version + ", report format " + data.report_version],
+          ["Policy", data.policy.version],
+          ["Inventory SHA-256", data.inventory_sha256],
+          ["Policy SHA-256", data.policy_sha256],
+          ...feeds,
+          ...(data.imports || []).map((i) => [i.source + " file SHA-256", i.file_sha256]),
+        ),
+        h("p", { class: "muted" }, "The same inputs and version give the same findings and plans. A digest identifies a file. It does not vouch for its publisher."),
+      ),
+    ),
   );
-  if (!rows.length) return out.append(para("No findings in scope."));
-  const pick = el("select");
-  pick.setAttribute("aria-label", "Finding to trace");
-  rows.forEach((row, i) =>
-    pick.add(new Option(row.id + " · " + row.title, String(i))),
-  );
-  pick.value = String(Math.max(0, rows.indexOf(selected)));
-  const evidence = block("");
-  function trace() {
-    const r = rows[Number(pick.value)];
-    evidence.replaceChildren();
-    kv(
-      evidence,
-      "Deployment",
-      [
-        r.system.name,
-        r.asset.name,
-        r.asset.domain,
-        label(r.asset.reach),
-        label(r.asset.access),
-      ].join(" · "),
-    );
-    kv(evidence, "Leading path", r.paths[0].description);
-    kv(evidence, "Consequence", r.consequence);
-    kv(evidence, "Owner", r.asset.owner);
-    for (const note of r.review) evidence.append(notice(note));
-    r.mitigations.forEach((id) =>
-      kv(evidence, fixes.get(id).name, fixes.get(id).verify),
-    );
+}
+
+/* ---- Moving between views ---- */
+
+const VIEWS = ["findings", "finding", "plan", "inbox", "examples", "method"];
+const scroll = {};
+let current = null;
+let opened = null;
+function route(event) {
+  let parts;
+  try {
+    parts = location.hash.slice(1).split("/").map(decodeURIComponent);
+  } catch {
+    parts = [];
   }
-  pick.onchange = trace;
-  out.append(pick, evidence);
-  trace();
+  const [name, first, second] = parts;
+  const r = name === "findings" && byId.get(first);
+  const view = r ? "finding" : VIEWS.includes(name) && name !== "finding" ? name : "findings";
+  if (current) scroll[current] = scrollY;
+  const before = current;
+  current = view;
+  if (r) {
+    opened = r.id;
+    buildFinding(r, r.paths.find((p) => p.id === second) || r.paths[0]);
+  }
+  if (view === "plan") {
+    const valid = (n) => /^\d+$/.test(n || "") && Number(n) < plans.length;
+    if (valid(first)) state.budget = Number(first);
+    if (valid(second)) state.other = Number(second);
+    else state.other ??= defaultOther();
+    buildPlan();
+  }
+  if (view === "inbox") buildInbox();
+  if (view === "examples") buildExamples();
+  if (view === "method") buildMethod();
+  if (view === "findings") refresh();
+  for (const v of VIEWS) $("view-" + v).hidden = v !== view;
+  $("dataset").hidden = view === "finding";
+  const tab = r ? "findings" : view;
+  for (const link of document.querySelectorAll(".header nav a"))
+    if (link.hash === "#" + tab) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  document.title = (r ? r.id + " " + r.title : { findings: "Findings", plan: "Plan", inbox: "Inbox", examples: "Example patterns", method: "Method and sources" }[view]) + " · Relay";
+  if (!event) return;
+  $("switched").hidden = true;
+  const back = view === "findings" && before === "finding";
+  const target = back && [...$("rows").querySelectorAll("a")].find((a) => a.hash === "#findings/" + opened);
+  (target || $("view-" + view).querySelector("h1")).focus({ preventScroll: true });
+  scrollTo({ top: back ? scroll.findings : 0, behavior: "instant" });
 }
+
+$("dataset").replaceChildren(
+  h("span", null, [data.name, example, "assessed " + day(data.assessed_at)].filter(Boolean).join(" / ")),
+);
+$("colophon").textContent = [data.name, day(data.assessed_at), "Offline report", "Relay " + data.version].join(" / ");
+if (data.total !== rows.length)
+  $("dataset").after(h("p", { class: "note" }, "This file holds " + rows.length + " of " + data.total + " findings. Its plan uses only these."));
+$("export").onclick = () => {
+  const visible = shown().length;
+  confirmExport({
+    name: "relay-report.json",
+    rows: [
+      ["Findings", rows.length + " of " + data.total + " in the inventory" + (visible < rows.length ? ". Your filter shows " + visible + ", but the file holds all " + rows.length : "")],
+      ["Plan", "The " + state.budget + "-unit plan, with every window from 0 to " + (plans.length - 1)],
+      ["Advisories", count((data.imports || []).reduce((n, i) => n + i.records, 0), "imported record")],
+      ["Format", "Relay report " + data.report_version],
+    ],
+    payload: () => ({ ...data, budget: state.budget }),
+  });
+};
+history.scrollRestoration = "manual";
+buildFindings();
+announceSwitch("You changed datasets. This is a fictional cold store. None of the CISA records are linked to it.");
+route();
+addEventListener("hashchange", route);

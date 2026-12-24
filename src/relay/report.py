@@ -1,6 +1,7 @@
 """Portable outputs. User content enters the browser as inert JSON only."""
 
 import json
+import re
 from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
@@ -12,18 +13,30 @@ def pretty(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
-def html(report: dict) -> str:
-    return render_page(report, "index.html", "app.js")
+def html(report: dict, *, companion: str = "") -> str:
+    return render_page(report, "index.html", "app.js", companion=companion)
 
 
-def render_page(report: dict, page: str, js: str) -> str:
-    template = (UI / page).read_text(encoding="utf-8")
-    for name, filename in [("CSS", "style.css"), ("JS", js)]:
-        source = (UI / filename).read_text(encoding="utf-8")
-        digest = b64encode(sha256(source.encode()).digest()).decode("ascii")
-        template = template.replace(f"@@{name}_HASH@@", digest).replace(f"@@{name}@@", source)
+def render_page(report: dict, page: str, js: str, *, companion: str = "") -> str:
+    """One file with its own fonts, styles and script. The hashes admit nothing else."""
+    if companion and not re.fullmatch(r"[a-z]+\.html", companion):
+        raise ValueError("expected a plain file name")
+
+    def source(name):
+        return (UI / name).read_text(encoding="utf-8")
+
+    def font(match):
+        raw = (UI / "fonts" / f"{match[1]}.woff2").read_bytes()
+        return "data:font/woff2;base64," + b64encode(raw).decode("ascii")
+
+    template = source(page).replace("@@MARK@@", source("mark.svg").strip())
+    style = re.sub(r"@@FONT:([a-z-]+)@@", font, source("style.css"))
+    for name, text in [("CSS", style), ("JS", source("common.js") + source(js))]:
+        digest = b64encode(sha256(text.encode()).digest()).decode("ascii")
+        template = template.replace(f"@@{name}_HASH@@", digest).replace(f"@@{name}@@", text)
     payload = json.dumps(report, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
-    return template.replace("@@REPORT@@", payload)
+    # Report text goes in last so that nothing inside it is treated as a placeholder.
+    return template.replace("@@COMPANION@@", companion).replace("@@REPORT@@", payload)
 
 
 def sarif(report: dict) -> str:

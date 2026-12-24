@@ -16,7 +16,7 @@ def build(snapshot=SNAPSHOT):
     text = snapshot.read_text(encoding="utf-8")
     if sha256(text.encode()).hexdigest() != EXPORT_SHA256:
         raise ValueError("unexpected public inbox snapshot")
-    return render(json.loads(text))
+    return render(json.loads(text), companion="index.html")
 
 
 if __name__ == "__main__":
