@@ -287,7 +287,7 @@
   "examples": {
     "R-01/retained/CP/C-S": {
       "synthetic": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "input_sha256": [
         "6f418742a72db1a002b03c7cb1ae3bde683cbb76d541bcb2c379623d373c32bf",
         "9df6429df986e7149e8f0c726cc9842f83fe08e6b72c03406174ae25d61654c3"
@@ -411,7 +411,7 @@
     },
     "R-09/main/CP/C-S": {
       "synthetic": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "input_sha256": [
         "6f418742a72db1a002b03c7cb1ae3bde683cbb76d541bcb2c379623d373c32bf",
         "b32cb64f5953c8196b84fd41a7b5c0ba57855d4c5b19999a7f4b62de047fd4c4"

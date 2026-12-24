@@ -1,6 +1,7 @@
 """From a file a team already holds to a decision, with no collector involved."""
 
 import json
+import runpy
 import subprocess
 import sys
 from hashlib import sha256
@@ -311,3 +312,17 @@ def test_consumer_refuses_another_major_version(capsys, version):
     result = consume(json.dumps(data))
     assert result.returncode == 2 and not result.stdout
     assert "unsupported report version" in result.stderr
+
+
+def test_join_grader_scores_relay_and_catches_broken_joins():
+    result = runpy.run_path(str(ROOT / "tools/grade_joins.py"))["run"]()
+    assert result == json.loads((ROOT / "docs/checks/joins.json").read_bytes())
+    clean = {
+        "correct_joins": result["expected_joins"],
+        "missed_joins": 0,
+        "false_joins": 0,
+        "correct_abstentions": result["expected_abstentions"],
+    }
+    assert result["relay"] == clean
+    assert result["control_joining_by_name"]["false_joins"] > 0
+    assert result["control_dropping_links"]["missed_joins"] == result["expected_joins"]

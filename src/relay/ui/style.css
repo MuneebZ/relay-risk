@@ -1,5 +1,6 @@
-/* Geist, Plus Jakarta Sans and JetBrains Mono are embedded Latin subsets.
-   SIL Open Font License 1.1. Copyright notices are in the relay/ui/fonts directory. */
+/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
+   (c) 2020 The Plus Jakarta Sans Project Authors, and JetBrains Mono, (c) 2020 The JetBrains
+   Mono Project Authors. SIL Open Font License 1.1, https://openfontlicense.org */
 @font-face {font-family:"Relay Display";src:url(@@FONT:geist@@) format("woff2");font-weight:500 700}
 @font-face {font-family:"Relay Text";src:url(@@FONT:plus-jakarta-sans@@) format("woff2");font-weight:400 650}
 @font-face {font-family:"Relay Mono";src:url(@@FONT:jetbrains-mono@@) format("woff2")}

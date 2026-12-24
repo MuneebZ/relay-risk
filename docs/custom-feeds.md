@@ -2,6 +2,8 @@
 
 A deployment has three independent decisions. Choose the publishers, bind each publisher to a destination and credential, then choose a priority policy. The first two affect what you can see. The third determines how reviewed findings compete for a maintenance window.
 
+Already have the file? [Integrate Relay](integrate.md) links a local export to findings without a collector. This page covers live collection and the full mapping reference.
+
 ## Try an integration in one minute
 
 From the repository root, after `uv sync --locked`, run the sample without keys, network access or a database.

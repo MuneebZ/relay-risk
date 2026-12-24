@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 · release candidate
+
+From an advisory file you already hold to a decision someone else can check.
+
+- Added `--feed-config` and `--feed-file` to `assess` and `validate`. They link a local JSON or RSS export to findings by exact CVE, with no URL, key, store or network. Unfinished pages, malformed rows and repeated identities stop the run before any output, and the message names the row and field without quoting them.
+- Published the report format as `relay schema report`, with a standard-library consumer in `examples/consume.py`. The [integration guide](docs/integrate.md) is the place to start.
+- Paths can declare their steps in an optional `chain`. Every link cites a field on the same finding and path. Missing references and overstated links fail validation. Steps never change a score or a plan.
+- Rebuilt both pages. Findings leads with the decision and the next open question. A finding draws its evidence as a path and marks where a proposed control would act. Plan compares two windows and names the work that drops out.
+- `preview-feed` now says which row and field failed.
+
+**Compatibility.** Existing inventories, policies, snapshots, commands and exit codes are unchanged, and without the new options the JSON differs only in `version`. An inventory that uses `chain` needs 1.2.0 or later. The cold-store example now declares steps for R-01 and R-04, so its digest differs from 1.1.0 while its scores and plans don't. The page has new element names and addresses such as `#findings/R-01`, so scripts that read the old page need updating. Export now asks for confirmation and shows its scope first.
 
 - Retired the public feed monitor. The static inbox now shows a dated, limited CISA KEV export. The workbench retains its synthetic assessment.
 - When a local `collect --summary` is incomplete, failed source names also go to standard error. One-off collection still exits 3.

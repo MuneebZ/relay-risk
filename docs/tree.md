@@ -17,6 +17,9 @@ relay-risk/
 │   ├── checks/
 │   │   ├── after.json
 │   │   ├── before.json
+│   │   ├── joins.json
+│   │   ├── pages.json
+│   │   ├── probes.json
 │   │   ├── runtime.json
 │   │   └── sensitivity.json
 │   ├── collection.md
@@ -27,12 +30,15 @@ relay-risk/
 │   ├── feeds.md
 │   ├── inbox.html
 │   ├── index.html
+│   ├── integrate.md
 │   ├── intelligence.md
 │   ├── methodology.md
 │   ├── queue.png
 │   ├── tree.md
 │   └── validation.md
 ├── examples/
+│   ├── consume.py
+│   ├── desk.json
 │   ├── epss.csv
 │   ├── feeds.toml
 │   ├── inbox.json
@@ -46,7 +52,8 @@ relay-risk/
 │   ├── feeds.schema.json
 │   ├── inventory.schema.json
 │   ├── notice.schema.json
-│   └── policy.schema.json
+│   ├── policy.schema.json
+│   └── report.schema.json
 ├── src/
 │   └── relay/
 │       ├── __init__.py
@@ -58,9 +65,12 @@ relay-risk/
 │       │   ├── commands.py
 │       │   ├── custom.py
 │       │   ├── http.py
+│       │   ├── join.py
+│       │   ├── local.py
 │       │   ├── sources.py
 │       │   ├── store.py
 │       │   └── viewer.py
+│       ├── contract.py
 │       ├── cvss4.py
 │       ├── default.json
 │       ├── engine.py
@@ -71,9 +81,16 @@ relay-risk/
 │       ├── review.py
 │       └── ui/
 │           ├── app.js
+│           ├── common.js
+│           ├── fonts/
+│           │   ├── OFL.txt
+│           │   ├── geist.woff2
+│           │   ├── jetbrains-mono.woff2
+│           │   └── plus-jakarta-sans.woff2
 │           ├── inbox.html
 │           ├── inbox.js
 │           ├── index.html
+│           ├── mark.svg
 │           └── style.css
 ├── tests/
 │   ├── test_aivss.py
@@ -81,15 +98,21 @@ relay-risk/
 │   ├── test_collect.py
 │   ├── test_custom.py
 │   ├── test_cvss4.py
+│   ├── test_decisions.py
+│   ├── test_docs.py
 │   ├── test_feeds.py
+│   ├── test_import.py
 │   ├── test_integration.py
 │   ├── test_models.py
 │   ├── test_planner.py
 │   └── test_review.py
 ├── tools/
 │   ├── bench_catalog.py
+│   ├── bench_pages.py
+│   ├── build_demo.py
 │   ├── build_inbox.py
 │   ├── check_browser.py
+│   ├── grade_joins.py
 │   ├── probe_tests.py
 │   └── review_demo.py
 └── uv.lock

@@ -8,7 +8,7 @@ Record the assessment timestamp with UTC offset, the assessor, component version
 
 A path has one CVSS v4.0 vector. For agentic paths, confirm both scope conditions, record runtime identity and map [exploit maturity](cvss.md) before scoring. Relay checks consistency between the evidence rung and explicit E. An attested KEV listing also applies across deployments of the same CVE. Resolve conflicting dates or rungs before export. A missing snapshot stays unknown. A conventional path preserves the supplied vector even if KEV changes its local priority.
 
-The importer joins [local catalog and forecast snapshots](feeds.md) by exact CVE. With [a collected catalog](collection.md), publisher notices appear as supporting records. Only the validated official snapshots participate in KEV and EPSS lookups. An issuer CVSS rating or a custom status never replaces an assessed vector. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
+The importer joins [local catalog and forecast snapshots](feeds.md) by exact CVE. With [a collected catalog](collection.md), publisher notices appear as supporting records. Only the validated official snapshots participate in KEV and EPSS lookups. The same rule covers [a local advisory file](integrate.md). An issuer CVSS rating or a custom status never replaces an assessed vector. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
 
 ## 2. Compute severity
 
@@ -50,7 +50,7 @@ This is a scheduling aid. Effort units are relative. A dependency chain must be 
 
 ## 5. Verify and interpret
 
-The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, invalid data, feed boundaries, whole-report consistency and comparison against an independent exhaustive planner. The [browser check](../tools/check_browser.py) exercises filters, an empty state, policy preview, export and budgets at multiple widths. The standalone HTML exports the full embedded scope even after a visual filter. SARIF 2.1.0 has one result per deployment finding, no invented source lines, and uses properties for the evidence. Consumers that require code locations may need an adapter.
+The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, invalid data, feed boundaries, whole-report consistency and comparison against an independent exhaustive planner. The [browser check](../tools/check_browser.py) replays the triage, path and plan decisions, the exports, keyboard focus and return navigation, then checks the layout from 320 to 1440 pixels with the network off. The standalone HTML exports the full embedded scope even after a visual filter. SARIF 2.1.0 has one result per deployment finding, no invented source lines, and uses properties for the evidence. Consumers that require code locations may need an adapter.
 
 ## ASSUMPTIONS
 

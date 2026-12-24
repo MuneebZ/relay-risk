@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "relay-risk"
-version = "1.1.0"
+version = "1.2.0"
 description = "Live advisory collection and offline AI and cyber-physical risk triage"
 readme = "README.md"
 requires-python = ">=3.11"

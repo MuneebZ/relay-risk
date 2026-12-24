@@ -1,6 +1,36 @@
 # What could an assistant change?
 
-Open **Exposure map** in the [interactive walkthrough](https://muneebz.github.io/relay-risk/). The four diagrams below show hypothetical production arrangements. The separate **Trace a finding** selector displays only facts supplied in the assessment. An arrow represents a human or service handing information or authority to the next step. Verify each handoff before treating it as a real path.
+The four diagrams below show hypothetical production arrangements. They also appear under **Example patterns** in the [interactive example](https://muneebz.github.io/relay-risk/#examples). An arrow represents a human or service handing information or authority to the next step. Verify each handoff before treating it as a real path.
+
+The **Exposure path** on a finding is different. It shows only what the assessment states.
+
+## Declare the steps of a path
+
+A path without steps still gets a picture. It shows the assessed path, the deployment it affects and the stated consequence, because every assessment has those fields. To show more, add a `chain` to the path. This is the third step of the retained path in [site.json](../examples/site.json):
+
+```json
+{
+  "id": "job",
+  "label": "Queued job",
+  "detail": "Schedule changed in the test",
+  "link": {
+    "verb": "changes",
+    "state": "supported",
+    "evidence": "evidence",
+    "controls": ["C06", "C01"]
+  }
+}
+```
+
+A chain has two to eight steps in order. Every step after the first has a link to the one before it. The page shows the text of the cited field, so a label can't drift away from its evidence.
+
+| `state` | Drawn as | Rules |
+| --- | --- | --- |
+| `supported` | Solid line | Cites a field on this finding and path. It can't cite the consequence or a metric rated X. |
+| `possible` | Dashed line, marked possible | Needs a `question` that would settle it. |
+| `unknown` | A gap with a question mark | Needs a `question`. No control can act on it. |
+
+`evidence` names one of `description`, `evidence`, `consequence`, `reach`, `access`, `rationale`, `exploitation`, `LC`, `CP`, `AP`, `RH` or `ES`. `asset` can tie a step to a deployment in the same inventory. `controls` lists the finding's controls that would act on that link. Validation rejects a name that doesn't exist, and steps never change a score or a plan. Relay doesn't read steps out of prose, and a chain isn't a network map.
 
 ## 1 · A job ends, but the instruction survives
 
