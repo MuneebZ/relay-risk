@@ -6,7 +6,7 @@ Reviewed on 23 December 2026. Cadence below describes typical publication or an 
 
 ## Working adapters
 
-The default has six sources. [Monitor profile](../examples/monitor.toml) adds five vendor feeds. `--include` can add a single provider. [Public profile](../examples/public.toml) illustrates two more feeds defined entirely by the operator. Its example names are local labels. [Bring your own feed](custom-feeds.md) covers credentials and mappings.
+The default has six sources. The optional [local profile](../examples/monitor.toml) adds five vendor feeds. The static demo contacts none of them. `--include` can add a single provider. [Public profile](../examples/public.toml) illustrates two more feeds defined entirely by the operator. Its example names are local labels. [Bring your own feed](custom-feeds.md) covers credentials and mappings.
 
 | Source and selection | Data and typical cadence | Access and material restrictions | Why an operator cares |
 | --- | --- | --- | --- |

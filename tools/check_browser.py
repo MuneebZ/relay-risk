@@ -68,22 +68,26 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.screenshot(path=os.path.join(tmp, "mobile.png"))
 
     page.goto(Path("docs/inbox.html").resolve().as_uri())
-    assert page.locator("#records details").count() == 2
-    page.locator("#source").select_option("ics")
+    assert "24 December 2026" in page.locator("#warnings").inner_text()
+    assert page.locator("#records details").count() == 25
+    page.locator("#next").click()
+    assert page.locator("#records details").count() == 5
+    page.locator("#search").fill("CVE-2026-156442")
     assert page.locator("#records details").count() == 1
     page.locator("#records summary").first.click()
     page.locator("#records .fix").first.wait_for()
-    assert page.locator("#records a").count() == 0
+    link = page.locator("#records a")
+    assert link.get_attribute("href").startswith("https://www.cisa.gov/")
+    assert link.get_attribute("rel") == "noopener noreferrer"
     page.locator("#reset").click()
-    page.locator("#intel").select_option(label="KEV listed")
-    assert page.locator("#records details").count() == 1
     assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth")
     for width in [320, 390, 768, 1024, 1440]:
         page.set_viewport_size({"width": width, "height": 900})
         assert page.locator("body").evaluate("e=>e.scrollWidth<=innerWidth"), width
         assert page.locator("#search").bounding_box()["width"] >= 140
     page.locator("#health").click()
-    assert "GHSA" in page.locator("#about").inner_text()
+    assert "CISA" in page.locator("#about").inner_text()
+    assert "1867" in page.locator("#about").inner_text()
     page.keyboard.press("Escape")
     assert page.evaluate(
         "[probability(0),probability(0.00001),probability(0.99999),probability(1)]"

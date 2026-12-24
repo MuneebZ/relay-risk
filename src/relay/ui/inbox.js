@@ -15,7 +15,7 @@ const el = (tag, value, style) => {
   return node;
 };
 if (
-  data.synthetic &&
+  (data.synthetic || data.snapshot) &&
   location.protocol === "https:" &&
   location.hostname === "muneebz.github.io"
 ) {
@@ -103,7 +103,23 @@ function detail(parent, r) {
     div.append(el("code", r.link));
   parent.append(div);
 }
+if (data.snapshot) {
+  // This public export contains only KEV entries, all with CVEs.
+  $("source").hidden = $("intel").hidden = true;
+  $("health").textContent = "Snapshot details";
+  document.querySelector("#about h2").textContent = "Snapshot details";
+}
 for (const [name, info] of Object.entries(data.sources)) {
+  if (data.snapshot) {
+    $("sources").append(
+      el("h3", "CISA Known Exploited Vulnerabilities", "sub"),
+      el("p", "Released " + data.snapshot.release + " · Captured " + data.snapshot.captured),
+      el("p", rows.length + " of " + info.metadata.count + " entries · CC0"),
+      el("p", "Full catalogue SHA-256"),
+      el("code", info.metadata.sha256),
+    );
+    continue;
+  }
   if (name !== "epss") $("source").add(new Option(name.toUpperCase(), name));
   $("sources").append(
     el("h3", name.toUpperCase() + " · " + info.status, "sub"),
@@ -118,7 +134,7 @@ for (const [name, info] of Object.entries(data.sources)) {
     el("p", info.error || info.metadata?.date || ""),
   );
 }
-if (!data.synthetic) {
+if (!data.synthetic && !data.snapshot) {
   const dates = Object.values(data.sources)
     .flatMap((s) => (s.success ? [s.success] : []))
     .sort();

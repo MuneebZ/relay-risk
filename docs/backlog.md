@@ -6,7 +6,7 @@ This register combines the release brief, the original [method review](methodolo
 
 | Item | Origin | Why | Effort estimate | Dependencies and evidence |
 | --- | --- | --- | ---: | --- |
-| Live advisory collection with a local store and scheduled checks | Original collector goal and field extension | Recover monitoring without coupling asset review to public services | 5–8 | [Adapters, operations and recovery](collection.md) |
+| Optional advisory collection with a local store and a static public example | Original collector goal and field extension | Recover monitoring without coupling asset review to public services | 5–8 | [Adapters, operations and recovery](collection.md) |
 | Operator-selected feeds, API-key isolation, offline preview and adapter example | Field deployment request and earlier integration recommendation | Teams can change providers and reuse their own contracts | 3–5 | [Mapping guide](custom-feeds.md), synthetic response and two live public examples |
 | Source register with reuse cautions | Intelligence review and licensing follow-up | Keep vendor rights and confidence visible during deployment | 1–2 | [Feed register](intelligence.md) |
 | Consequence diagrams and a trace for assessed findings | Exposure mapping request | Tell the difference between a hypothetical failure and a verified deployment decision | 2–3 | [Four scenarios](exposure.md) and the interactive map |

@@ -4,8 +4,7 @@
 relay-risk/
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml
-│       └── collect.yml
+│       └── ci.yml
 ├── .gitignore
 ├── CHANGELOG.md
 ├── LICENSE
@@ -36,6 +35,7 @@ relay-risk/
 ├── examples/
 │   ├── epss.csv
 │   ├── feeds.toml
+│   ├── inbox.json
 │   ├── kev.json
 │   ├── monitor.toml
 │   ├── public.toml
@@ -95,4 +95,4 @@ relay-risk/
 └── uv.lock
 ```
 
-The HTML in docs is generated from the synthetic examples. Edit the source files in src/relay/ui and regenerate as described in the [README](../README.md).
+The workbench uses synthetic fixtures. The inbox uses a frozen CISA KEV export. Edit the source files in src/relay/ui and regenerate as described in the [README](../README.md).

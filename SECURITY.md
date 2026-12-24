@@ -20,11 +20,11 @@ Keep the collector away from production control networks. Built-ins contact fixe
 
 Use a private directory with one writer. A catalog is an unencrypted local database with potentially restricted publisher content, customer-specific identifiers and cache validators. Treat it as trusted input. SHA-256 detects accidental snapshot changes. An attacker who can alter the database and the digest can alter results. Protect backups and quiesce the writer before transfer. Disabling or expiring notices is not guaranteed erasure. Never load an arbitrary downloaded database or a Python adapter from an untrusted source.
 
-The inbox displays external links only for allowed built-in HTTPS hosts on non-synthetic data. Opening a link contacts the publisher and reveals the reader’s network address. Other references remain text. Verify destinations independently. Only the public monitor uses the ephemeral GitHub Actions token. Keep customer integrations in a private deployment. See [source operations](docs/collection.md) and [publisher terms](docs/intelligence.md).
+The inbox displays external links only for allowed built-in HTTPS hosts on non-synthetic data. Opening a link contacts the publisher and reveals the reader’s network address. Other references remain text. Verify destinations independently. The repository has no feed collection workflow. The static inbox is built from a digest-pinned public export without credentials. Keep customer integrations in a private deployment. See [source operations](docs/collection.md) and [publisher terms](docs/intelligence.md).
 
 ## Operating procedure
 
-Use synthetic examples for demos. Put real data in a private directory outside the checkout with restrictive permissions such as `umask 077` on Unix. Use `--out` for a new file. Shell redirection can truncate existing files. Keep reports, runtime settings and logs out of source control. Never include tokens, hidden prompts, raw personal data or sensitive process recipes in evidence fields.
+Use the supplied fixtures or the reviewed public CISA excerpt for demos. Put operational data in a private directory outside the checkout with restrictive permissions such as `umask 077` on Unix. Use `--out` for a new file. Shell redirection can truncate existing files. Keep reports, runtime settings and logs out of source control. Never include tokens, hidden prompts, raw personal data or sensitive process recipes in evidence fields.
 
 Verify provenance before opening a supplied HTML report. Prefer regenerating it locally from reviewed JSON. Check shell exit status and expected scope. Discard partial files after I/O errors. Reconcile old snapshots, missing assessments and provisional classes manually.
 

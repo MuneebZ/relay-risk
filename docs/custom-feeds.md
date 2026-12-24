@@ -71,10 +71,10 @@ Use your deployment's secret manager to inject variables into the collector proc
 
 ```sh
 uv run relay collect --config private/site.toml --check-config
-uv run relay collect --config private/site.toml --store private/site.sqlite3 --every 360
+uv run relay collect --config private/site.toml --store private/site.sqlite3 --summary
 ```
 
-The first command checks names and local bindings offline. It cannot verify credentials, network routes or the provider contract. The second stays in the foreground. Restart after changing the file or rotating process credentials. For unattended use, schedule the one-shot form under a dedicated user, with one writer per database. See [collection operations](collection.md).
+The first command checks names and local bindings offline. It cannot verify credentials, network routes or the provider contract. The second collects once and exits. Use one writer per database. See [collection operations](collection.md).
 
 ### What the mapping language supports
 

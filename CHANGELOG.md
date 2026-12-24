@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Retired the public feed monitor. The static inbox now shows a dated, limited CISA KEV export. The workbench retains its synthetic assessment.
+- When a local `collect --summary` is incomplete, failed source names also go to standard error. One-off collection still exits 3.
+
 ## 1.1.0 · 2026-12-23
 
 Restore continuous advisory collection while keeping asset review offline.

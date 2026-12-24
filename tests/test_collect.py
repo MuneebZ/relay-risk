@@ -319,3 +319,76 @@ def test_no_token_or_long_retry(monkeypatch):
     with pytest.raises(Unavailable, match="deferred"):
         client.get(RSS["aws"])
     assert client.calls == 1
+
+
+def test_monitor_failure_visible_with_redirected_summary(tmp_path, monkeypatch, capsys):
+    """Exercise the former workflow command with one malformed vendor feed."""
+    db = tmp_path / "catalog"
+    seen = []
+
+    def get(self, url, **kwargs):
+        self.calls += 1
+        seen.append(url)
+        if url == RSS["aws"]:
+            return Response(rss(title="hidden payload").replace(b"https:", b"http:"), {})
+        if url in RSS.values():
+            return Response(rss(), {"etag": "private-validator"})
+        if url.endswith(".json"):
+            return Response((EX / "kev.json").read_bytes(), {})
+        if url.endswith(".gz"):
+            return Response((EX / "epss.csv").read_bytes(), {})
+        if "services.nvd.nist.gov" in url:
+            return Response(json.dumps(nvdpage()).encode(), {})
+        if url.endswith("/graphql"):
+            page = {"nodes": [], "pageInfo": {"hasNextPage": False}}
+            return Response(json.dumps({"data": {"securityAdvisories": page}}).encode(), {})
+        assert url.startswith("https://api.github.com/advisories?")
+        return Response(b"[]", {})
+
+    monkeypatch.setattr(Client, "get", get)
+    monkeypatch.setenv("RELAY_GITHUB_TOKEN", "secret-token")
+    args = ["--config", str(EX / "monitor.toml"), "--graphql", "--hours", "12"]
+    assert main(["collect", *args, "--store", str(db), "--summary"]) == 3
+    output = capsys.readouterr()
+    assert len(seen) == 12 and RSS["cisco"] not in seen
+    assert "|aws|failed|" in output.out and "|ghsa-graphql|ok|" in output.out
+    assert output.err == "Incomplete collection for aws\n"
+    for private in ("hidden payload", "secret-token", "private-validator", "https://"):
+        assert private not in output.out + output.err
+    assert main(["inbox", "--store", str(db), "--limit", "1", "--format", "json"]) == 0
+    saved = json.loads(capsys.readouterr().out)
+    assert saved["sources"]["aws"]["status"] == "failed"
+    assert "through" not in saved["sources"]["aws"]
+    assert saved["advisories"] and saved["warnings"]
+    assert len(seen) == 12
+
+
+def test_public_inbox_is_frozen_and_offline(monkeypatch, tmp_path):
+    import runpy
+
+    def offline(*args, **kwargs):
+        pytest.fail("public example attempted network access")
+
+    monkeypatch.setattr(Client, "get", offline)
+    build = runpy.run_path(str(ROOT / "tools/build_inbox.py"))["build"]
+    page = build()
+    assert page == (ROOT / "docs/inbox.html").read_text(encoding="utf-8")
+    data = json.loads((EX / "inbox.json").read_text(encoding="utf-8"))
+    assert data["snapshot"]["captured"] == "2026-12-24"
+    assert data["sources"]["kev"]["metadata"]["count"] == data["total"] == 1867
+    assert len({row["id"] for row in data["advisories"]}) == 30
+    assert all(row["kev"] is True and row["epss"] is None for row in data["advisories"])
+    assert "connect-src 'none'" in page
+    altered = tmp_path / "inbox.json"
+    altered.write_text('{"advisories":[]}', encoding="utf-8")
+    with pytest.raises(ValueError, match="snapshot"):
+        build(altered)
+
+
+def test_repository_does_not_poll_publishers():
+    workflows = ROOT / ".github/workflows"
+    assert workflows.is_dir()
+    for workflow in workflows.glob("*.y*ml"):
+        config = workflow.read_text(encoding="utf-8")
+        assert "schedule:" not in config and "cron:" not in config
+        assert "relay collect" not in config and "RELAY_GITHUB_TOKEN" not in config

@@ -6,7 +6,7 @@ Relay turns assessed vulnerabilities in AI agents, enterprise software and indus
 
 [**Try the workbench**](https://muneebz.github.io/relay-risk/) · [Advisory inbox](https://muneebz.github.io/relay-risk/inbox.html) · [Bring your own feed](docs/custom-feeds.md) · [Scoring](docs/methodology.md) · [Evaluation](docs/evaluation.md) · [File tree](docs/tree.md)
 
-Both public demos use fictional records. Start with **Exposure map** to trace a maintenance request from a previous shift to a possible missed inspection. Then open **Window planner** to see which changes fit.
+Both demos are static. The workbench uses a fictional cold store. The [inbox](docs/inbox.html) shows 30 real entries from CISA's 23 December 2026 KEV catalogue, captured on 24 December. Search for `CatDV` and expand a record to see its listing date and source. Neither page refreshes data or needs a running collector.
 
 [![Relay showing an internal dispatch agent ranked ahead of a public supplier gateway](docs/queue.png)](https://muneebz.github.io/relay-risk/)
 
@@ -35,7 +35,7 @@ uv run relay assess examples/site.json --reach internet-facing --format json
 uv run relay assess examples/site.json --budget 5 --format html -o review.html
 ```
 
-Alternatively, install with `python -m pip install .` in an isolated environment and run `relay` directly. Add both example feed flags to reproduce the dashboard exactly. The future-year CVE identifiers and all evidence in the examples are fictional.
+Alternatively, install with `python -m pip install .` in an isolated environment and run `relay` directly. Add both example feed flags to reproduce the dashboard exactly. The workbench inventory and its matching KEV and EPSS fixtures are fictional. Keep them separate from the [public inbox export](examples/inbox.json).
 
 | Task | Options for `relay assess INVENTORY` |
 | --- | --- |
@@ -49,9 +49,9 @@ Alternatively, install with `python -m pip install .` in an isolated environment
 
 Repeat one filter to include alternatives. Different filters intersect. Validation covers the whole input before filtering. Exit 0 means success and 2 indicates usage, input or file errors. An empty filtered result can pass a threshold. Check the scope separately in automation.
 
-## Choose your intelligence sources
+## Optional one-off collection
 
-Only `relay collect` polls external services. The default uses GitHub REST, NVD, CISA ICS, CISA alerts, KEV and FIRST EPSS without requiring a key. Add a vendor with `--include`, replace the selection with repeated `--only` flags or load a complete [profile](examples/monitor.toml). Review [feed terms](docs/intelligence.md) before enabling vendors.
+Skip this section to use the static examples. Only an explicit `relay collect` polls external services. The default uses GitHub REST, NVD, CISA ICS, CISA alerts, KEV and FIRST EPSS without requiring a key. Add a vendor with `--include`, replace the selection with repeated `--only` flags or load a complete [profile](examples/monitor.toml). Review [feed terms](docs/intelligence.md) before enabling vendors.
 
 ```sh
 uv run relay collect --summary
@@ -60,7 +60,7 @@ uv run relay inbox --format html -o private/advisories.html
 uv run relay assess examples/site.json --intel private/relay.sqlite3
 ```
 
-A partial refresh exits 3 and retains last successful data for unchanged sources. Use `--every 360` for persistent six-hour polling in the foreground. The [scheduled project monitor](https://github.com/MuneebZ/relay-risk/actions/workflows/collect.yml) polls a broader public profile on fresh runners. Only health counts are shared. See [scheduling, recovery and retention](docs/collection.md).
+Each command above runs once. The repository has no scheduled collector. Incomplete collection exits 3. Check the failed sources even if the offline inbox opens successfully. Each failed source retains its last complete data and checkpoint. See [snapshot provenance, recovery and retention](docs/collection.md).
 
 ### Add a feed without changing Relay
 
@@ -131,7 +131,7 @@ uv run python tools/review_demo.py > docs/checks/sensitivity.json
 uv run relay assess examples/site.json --kev examples/kev.json --epss examples/epss.csv --format html > docs/index.html
 ```
 
-Regenerate the demo after input, scoring or UI changes, then rerun the tests. Use only the public fixtures. For optional browser checks, run `uv run --with playwright playwright install chromium` and `uv run --with playwright python tools/check_browser.py`. See the [changelog](CHANGELOG.md).
+Regenerate the HTML after UI changes, then rerun the tests. The inbox builder verifies the pinned public export offline. It never opens a private store. For optional browser checks, run `uv run --with playwright playwright install chromium` and `uv run --with playwright python tools/check_browser.py`. See the [changelog](CHANGELOG.md).
 
 [MIT license](LICENSE) for original project code. CVSS is a FIRST standard. OWASP publishes AIVSS. Both remain subject to their respective terms. This independent project has no implied endorsement.
 

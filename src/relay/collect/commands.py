@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -110,7 +111,12 @@ def poll(args):
         return 2 if failed else 0
     while True:
         results = collect(args.store, names, hours=args.hours, adapters=adapters)
+        failures = [name for name in names if results[name]["status"] == "failed"]
         if args.summary:
+            # Markdown may be redirected. Keep the failing source names visible
+            # without copying response bodies, validators or credentials to logs.
+            if failures:
+                print("Incomplete collection for " + ", ".join(failures), file=sys.stderr)
             print(
                 "## Relay · source health\n\n|Source|Status|Rows in last response|Coverage through UTC|Requests|Issue|\n|---|---|---:|---|---:|---|"
             )
@@ -125,7 +131,7 @@ def poll(args):
         else:
             print(json.dumps(results, sort_keys=True), flush=True)
         if not args.every:
-            return 3 if any(i["status"] == "failed" for i in results.values()) else 0
+            return 3 if failures else 0
         time.sleep(args.every * 60)
 
 

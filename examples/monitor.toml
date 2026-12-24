@@ -1,4 +1,4 @@
-# Public monitor. Select only publishers suitable for your own deployment.
+# Optional local profile. No repository workflow runs it. Review publisher terms first.
 version = 1
 enabled = [
     "ghsa", "nvd", "ics", "alerts", "kev", "epss",

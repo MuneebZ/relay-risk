@@ -35,6 +35,12 @@ def run(module=None, before=None, after=None):
             )
         (root / "docs").mkdir()
         shutil.copy(ROOT / "docs/index.html", root / "docs")
+        # The original 1.0 baseline predates the standalone inbox.
+        if (ROOT / "tools/build_inbox.py").is_file():
+            (root / "tools").mkdir()
+            shutil.copy(ROOT / "tools/build_inbox.py", root / "tools")
+            shutil.copy(ROOT / "docs/inbox.html", root / "docs")
+            shutil.copytree(ROOT / ".github/workflows", root / ".github/workflows")
         shutil.copy(ROOT / "pyproject.toml", root)
         if module:
             file = root / "src" / "relay" / (module + ".py")
