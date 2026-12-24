@@ -113,6 +113,26 @@ def brief(report: dict) -> str:
             lines.extend([line, "  " + cv["vector"]])
         lines.extend("  Review · " + note for note in r["review"])
         lines.extend(["  Fix · " + " OR ".join(fixes[m]["name"] for m in r["mitigations"]), ""])
+    for item in report.get("imports", []):
+        lines.append(
+            f"IMPORT  /  {item['source']} · {item['scope']} {item['linked']} linked · "
+            f"{item['outside_filter']} outside this filter · {len(item['unlinked'])} unlinked"
+        )
+        for r in rows:
+            for notice in r["advisories"]:
+                if notice["source"] == item["source"]:
+                    dated = notice["modified"] or notice["published"] or "undated"
+                    lines.append(
+                        f"  {notice['source']}/{notice['identifier']} → {r['id']} by {r['cve']} · "
+                        f"{notice['status']} · {dated[:10]}"
+                    )
+        for notice in item["unlinked"]:
+            reason = {
+                "no_cve": "no CVE supplied",
+                "cve_not_assessed": "no assessed finding has this CVE",
+            }[notice["reason"]]
+            lines.append(f"  {notice['source']}/{notice['identifier']} · unlinked · {reason}")
+        lines.append("")
     lines.append(
         f"WINDOW  /  {plan['spent']} of {plan['budget']} effort units · {len(plan['covered'])} findings in scope"
     )

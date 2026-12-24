@@ -107,6 +107,23 @@
             }
           ],
           "default": null
+        },
+        "chain": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Step"
+              },
+              "maxItems": 8,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chain"
         }
       },
       "required": [
@@ -394,6 +411,75 @@
       "title": "Finding",
       "type": "object"
     },
+    "Link": {
+      "additionalProperties": false,
+      "description": "How a step follows from the one before it, and which assessed field says so.",
+      "properties": {
+        "verb": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Verb",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "supported",
+            "possible",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "description",
+            "evidence",
+            "consequence",
+            "reach",
+            "access",
+            "rationale",
+            "exploitation",
+            "LC",
+            "CP",
+            "AP",
+            "RH",
+            "ES"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question"
+        },
+        "controls": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Controls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "verb",
+        "state",
+        "evidence"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
     "Metrics": {
       "additionalProperties": false,
       "properties": {
@@ -619,6 +705,66 @@
         "deployment_config"
       ],
       "title": "Runtime",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Link"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "Step",
       "type": "object"
     },
     "System": {

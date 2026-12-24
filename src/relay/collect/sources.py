@@ -101,11 +101,12 @@ def cve_id(text):
     return text.upper()
 
 
-def rss_items(name, raw):
+def rss_items(name, raw, *, merge=True):
     channel = ElementTree.fromstring(raw, forbid_dtd=True).find("channel")
     if channel is None or not 0 < len(channel.findall("item")) <= 20000:
         raise ValueError("empty or invalid RSS")
     latest = {}
+    rows = []
     for item in channel.findall("item"):
         title = clean(item.findtext("title") or "")
         url = item.findtext("link") or ""
@@ -133,6 +134,10 @@ def rss_items(name, raw):
             relation="mention",
             cves=ids,
         )
+        if not merge:
+            # A one-off file has no revision history. Its reader rejects repeats.
+            rows.append(row)
+            continue
         previous = latest.get(identifier)
         if previous:
             dates = [v for v in (previous.published, previous.modified, published) if v]
@@ -142,7 +147,7 @@ def rss_items(name, raw):
                 row.modified = max(dates)
                 row.published = min(dates)
         latest[identifier] = row
-    return list(latest.values())
+    return list(latest.values()) if merge else rows
 
 
 def _snapshot(name, raw):

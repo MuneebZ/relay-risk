@@ -16,6 +16,7 @@ from defusedxml.common import DefusedXmlException
 
 from ..feeds import load_feeds
 from .http import Client, Unavailable
+from .join import by_cve, matches
 from .sources import SOURCES, Adapter, Notice, stamp, window_for
 
 API = {"ghsa", "ghsa-graphql", "nvd"}
@@ -317,15 +318,10 @@ class Catalog:
         }
 
     def attach(self, report):
-        index = defaultdict(list)
-        for row in report["findings"]:
-            if row["cve"]:
-                index[row["cve"]].append(row)
-            row["advisories"] = []
+        index = by_cve(report["findings"])
         for notice in self.records():
-            for cve in notice.cves:
-                for row in index.get(cve, ()):
-                    row["advisories"].append(notice.model_dump())
+            for row in matches(index, notice):
+                row["advisories"].append(notice.model_dump())
         report["collection"] = self.states
         report["warnings"].extend(self.warnings())
         return report

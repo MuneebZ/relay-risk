@@ -92,7 +92,7 @@ def _assess(f: Finding, asset: Asset, feeds: Feeds, policy: Policy, attested: di
                 review.append(f"{p.id} — verify zero impact")
         paths.append(
             {
-                **p.model_dump(mode="json", exclude={"cvss"}),
+                **p.model_dump(mode="json", exclude={"cvss"} if p.chain else {"cvss", "chain"}),
                 "cvss": conventional,
                 "aivss": result,
                 "severity": severity,

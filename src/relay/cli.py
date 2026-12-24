@@ -8,14 +8,23 @@ from typing import get_args
 
 from . import __version__, report
 from .collect import commands as live
-from .collect.custom import Profile
+from .collect import local
+from .collect.custom import Profile, read_profile
 from .collect.sources import Notice
 from .collect.store import catalog
+from .contract import Report
 from .engine import DEFAULT_POLICY, Query, assess
+from .feeds import load_feeds
 from .models import Access, Band, Domain, Inventory, Policy, Reach
 from .planner import MAX_BUDGET
 
-SCHEMAS = {"inventory": Inventory, "policy": Policy, "feeds": Profile, "notice": Notice}
+SCHEMAS = {
+    "inventory": Inventory,
+    "policy": Policy,
+    "feeds": Profile,
+    "notice": Notice,
+    "report": Report,
+}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -47,6 +56,16 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
         sub.add_argument("--kev", type=Path, help="Local CISA KEV JSON")
         sub.add_argument("--epss", type=Path, help="Local FIRST EPSS CSV or CSV.gz")
+        sub.add_argument(
+            "--feed-config", type=Path, action="append", help="TOML mapping for --feed-file"
+        )
+        sub.add_argument(
+            "--feed-file",
+            nargs=2,
+            action="append",
+            metavar=("NAME", "FILE"),
+            help="Link a local advisory file by exact CVE, no network. Repeat for another feed",
+        )
     for key, typ in [("domain", Domain), ("reach", Reach), ("access", Access), ("band", Band)]:
         sub.add_argument(
             "--" + key,
@@ -64,6 +83,20 @@ def parser() -> argparse.ArgumentParser:
         "--fail-on", choices=get_args(Band), help="Exit 1 for this priority or higher after filters"
     )
     return top
+
+
+def _exports(args):
+    """Settle every ambiguous combination before scoring or opening an output file."""
+    if bool(args.feed_config) != bool(args.feed_file):
+        raise ValueError("use --feed-config and --feed-file together")
+    if not args.feed_file:
+        return []
+    if len(args.feed_config) > 1:
+        raise ValueError("use one --feed-config")
+    if args.intel:
+        raise ValueError("choose --intel or --feed-file")
+    files = [(name, Path(file)) for name, file in args.feed_file]
+    return local.read_exports(read_profile(args.feed_config[0]), files)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,7 +125,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "inbox":
             return live.inbox(args)
 
+        exports = _exports(args)
+
         def run(**options):
+            if exports:
+                assessed = set()
+
+                def snapshots(cves):
+                    assessed.update(cves)
+                    return load_feeds(args.kev, args.epss)
+
+                data = assess(
+                    args.inventory, policy_path=args.policy, catalog_feeds=snapshots, **options
+                )
+                return local.attach(data, exports, assessed)
             if not args.intel:
                 return assess(
                     args.inventory, policy_path=args.policy, kev=args.kev, epss=args.epss, **options

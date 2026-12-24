@@ -179,7 +179,50 @@
               "model_version": "6.1",
               "harness_version": "3.8"
             }
-          }
+          },
+          "chain": [
+            {
+              "id": "note",
+              "label": "Closed job note",
+              "detail": "Outlives the shift that wrote it"
+            },
+            {
+              "id": "agent",
+              "label": "Dispatch agent",
+              "detail": "Reads it in a new session",
+              "asset": "dispatch",
+              "link": {
+                "verb": "guides",
+                "state": "supported",
+                "evidence": "CP"
+              }
+            },
+            {
+              "id": "job",
+              "label": "Queued job",
+              "detail": "Schedule changed in the test",
+              "link": {
+                "verb": "changes",
+                "state": "supported",
+                "evidence": "evidence",
+                "controls": [
+                  "C06",
+                  "C01"
+                ]
+              }
+            },
+            {
+              "id": "check",
+              "label": "Safety check",
+              "detail": "Possible delay, not observed",
+              "link": {
+                "verb": "could delay",
+                "state": "possible",
+                "evidence": "consequence",
+                "question": "Did the changed schedule move any check in the independent safety register?"
+              }
+            }
+          ]
         },
         {
           "id": "draft",
@@ -218,7 +261,39 @@
               "model_version": "6.1",
               "harness_version": "3.8"
             }
-          }
+          },
+          "chain": [
+            {
+              "id": "note",
+              "label": "Open job note",
+              "detail": "Stays in the active session"
+            },
+            {
+              "id": "agent",
+              "label": "Dispatch agent",
+              "detail": "Plans the draft",
+              "asset": "dispatch",
+              "link": {
+                "verb": "steers",
+                "state": "supported",
+                "evidence": "LC"
+              }
+            },
+            {
+              "id": "draft",
+              "label": "Open draft",
+              "detail": "Reversible edit in the test",
+              "link": {
+                "verb": "edits",
+                "state": "supported",
+                "evidence": "evidence",
+                "controls": [
+                  "C06",
+                  "C01"
+                ]
+              }
+            }
+          ]
         }
       ],
       "mitigations": [
@@ -302,7 +377,49 @@
               "source": "Simulated bulletin review and KEV check, no reports, toolkits or public code."
             },
             "reassess_by": "2026-12-15"
-          }
+          },
+          "chain": [
+            {
+              "id": "attachment",
+              "label": "Claim attachment",
+              "detail": "Free text in a claim"
+            },
+            {
+              "id": "assistant",
+              "label": "Claims assistant",
+              "detail": "Chooses where the case goes",
+              "asset": "inbox",
+              "link": {
+                "verb": "influences",
+                "state": "supported",
+                "evidence": "LC"
+              }
+            },
+            {
+              "id": "draft",
+              "label": "Case draft",
+              "detail": "Changed in the replay",
+              "link": {
+                "verb": "changes",
+                "state": "supported",
+                "evidence": "evidence",
+                "controls": [
+                  "C06"
+                ]
+              }
+            },
+            {
+              "id": "receiver",
+              "label": "Receiving agent",
+              "detail": "Its logs were unavailable",
+              "link": {
+                "verb": "hands off to",
+                "state": "unknown",
+                "evidence": "AP",
+                "question": "Do the receiver’s logs show another agent acting on the misrouted case?"
+              }
+            }
+          ]
         }
       ],
       "mitigations": [

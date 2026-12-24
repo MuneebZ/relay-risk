@@ -77,6 +77,7 @@ def test_scope_requires_literal_boolean_true(site, agent, field, value):
 
 @pytest.mark.parametrize("key", ["LC", "CP", "AP", "RH", "ES"])
 def test_unknown_metric_requires_reassessment_and_evidence(site, agent, key):
+    site["findings"][0]["paths"][0].pop("chain")  # Its links cite known metrics.
     agent["metrics"][key] = "X"
     with pytest.raises(ValueError, match="reassess_by"):
         validate(site)
@@ -243,3 +244,72 @@ def test_unknown_fields_and_private_values_stay_out_of_errors(tmp_path, site):
     with pytest.raises(ValueError, match="private") as caught:
         read_model(path, Inventory)
     assert site["private"] not in str(caught.value)
+
+
+def chained(change=None):
+    data = json.loads((ROOT / "examples/site.json").read_bytes())
+    path = data["findings"][0]["paths"][0]
+    if change:
+        change(path["chain"], path)
+    return data
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda c, p: c[1].update(asset="missing"), "unknown asset"),
+        (lambda c, p: c[2]["link"].update(controls=["C03"]), "outside the finding"),
+        (lambda c, p: c[2]["link"].update(controls=["C06", "C06"]), "duplicate control"),
+        (lambda c, p: c[2]["link"].update(evidence="trace"), "Input should be"),
+        (lambda c, p: c[2].update(id="note"), "duplicate step"),
+        (lambda c, p: c[0].update(link=c[1]["link"]), "every step after the first"),
+        (lambda c, p: c[2].pop("link"), "every step after the first"),
+        (lambda c, p: c[3]["link"].pop("question"), "require a question"),
+        (lambda c, p: c[3]["link"].update(state="supported"), "consequence cannot support"),
+        (lambda c, p: c[2]["link"].update(state="unknown", question="Q"), "unknown link"),
+        (
+            lambda c, p: p["agentic"].update(
+                metrics={**p["agentic"]["metrics"], "CP": "X"}, reassess_by="2026-12-15"
+            ),
+            "cites CP as support, but it is unknown",
+        ),
+        (lambda c, p: c.clear(), "at least 2"),
+    ],
+)
+def test_path_steps_reject_dangling_or_overstated_links(tmp_path, change, message):
+    path = tmp_path / "site.json"
+    path.write_text(json.dumps(chained(change)), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        read_model(path, Inventory)
+
+
+def test_agentic_link_needs_an_agentic_path(tmp_path):
+    data = chained()
+    link = {"verb": "exposes", "state": "supported", "evidence": "LC"}
+    data["findings"][1]["paths"][0]["chain"] = [
+        {"id": "a", "label": "A"},
+        {"id": "b", "label": "B", "link": link},
+    ]
+    path = tmp_path / "site.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not have"):
+        read_model(path, Inventory)
+    link["evidence"] = "evidence"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert read_model(path, Inventory)[0].findings[1].paths[0].chain[1].link.verb == "exposes"
+
+
+def test_path_steps_never_change_a_decision(tmp_path):
+    from relay.engine import assess
+
+    data = chained()
+    for finding in data["findings"]:
+        for path in finding["paths"]:
+            path.pop("chain", None)
+    source = tmp_path / "site.json"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    plain, declared = assess(source), assess(ROOT / "examples/site.json")
+    for row in declared["findings"]:
+        for path in row["paths"]:
+            path.pop("chain", None)
+    assert (plain["findings"], plain["plans"]) == (declared["findings"], declared["plans"])
