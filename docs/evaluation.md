@@ -57,15 +57,17 @@ The two controls are broken on purpose. They show that the grader can fail. The 
 
 | | 9 findings, 1.1.0 | 9 findings, 1.2.0 | 495 findings, 1.1.0 | 495 findings, 1.2.0 |
 | --- | ---: | ---: | ---: | ---: |
-| Page size | 81 KB | 186 KB | 1,952 KB | 2,057 KB |
-| First usable view | 94 ms (84 to 116) | 121 ms (86 to 134) | 222 ms (206 to 244) | 346 ms (322 to 405) |
-| Filter the list | 3.3 ms (3.1 to 4.3) | 2.3 ms (1.2 to 4.3) | 17.0 ms (11.7 to 20.4) | 24.3 ms (16.4 to 26.8) |
-| Export JSON | 64 ms (61 to 67) | 115 ms (112 to 131) | 126 ms (125 to 140) | 274 ms (241 to 282) |
-| Page memory | 1.6 MiB (1.6 to 1.6) | 1.8 MiB (1.8 to 1.8) | 3.2 MiB (3.2 to 3.2) | 3.4 MiB (3.3 to 3.4) |
-| `assess --format json` | 197 ms (189 to 239) | 207 ms (196 to 262) | 364 ms (348 to 456) | 399 ms (369 to 554) |
-| Its peak memory | 36.8 MiB (36.7 to 36.8) | 37.3 MiB (37.2 to 37.4) | 60.6 MiB (60.6 to 60.6) | 61.2 MiB (61.2 to 61.3) |
+| Page size | 81 KB | 189 KB | 1,952 KB | 2,060 KB |
+| First usable view | 89 ms (82 to 154) | 111 ms (87 to 144) | 196 ms (191 to 233) | 354 ms (335 to 396) |
+| Filter the list | 4.7 ms (2.7 to 8.2) | 2.6 ms (1.9 to 7.4) | 15.0 ms (11.4 to 19.2) | 20.4 ms (18.2 to 22.1) |
+| Export JSON | 80 ms (67 to 85) | 116 ms (112 to 129) | 126 ms (112 to 132) | 263 ms (259 to 298) |
+| Page memory | 1.6 MiB (1.6 to 1.6) | 1.8 MiB (1.8 to 1.8) | 3.2 MiB (3.2 to 3.2) | 3.4 MiB (3.4 to 3.4) |
+| `assess --format json` | 215 ms (191 to 233) | 233 ms (217 to 251) | 384 ms (354 to 554) | 484 ms (384 to 566) |
+| Its peak memory | 36.0 MiB (35.9 to 36.0) | 36.4 MiB (36.3 to 36.5) | 59.8 MiB (59.7 to 59.9) | 60.4 MiB (60.4 to 60.5) |
 
-The page is about 105 KB larger. The three embedded font subsets account for 47 KB, and the path figure, the plan comparison and the record views for most of the rest. The size is fixed, so it matters less as an inventory grows. The export figure includes a second click, because the page now shows what the file will contain before it saves. [Raw timings](checks/pages.json). The published example is slightly larger than the first column suggests because it also contains five imported records.
+The page is 108 KB larger at any size of inventory. The three embedded font subsets account for 47 KB, and the path figure, the plan comparison and the record views for most of the rest.
+
+Two figures got clearly worse. At 495 findings the first usable view takes about 160 ms longer. In a separate test of nine runs each, removing the fonts brought that view from 312 ms to 235 ms, against 204 ms for 1.1.0. The browser lays the list out again once the fonts are ready. The rest is the next question and the plan column that each row now carries. Relay accepts at most 500 findings, so this is close to the worst case. Export takes longer because it includes a second click. The page now shows what the file will contain before it saves. The ranges of the other times overlap. [Raw timings](checks/pages.json). The published example is slightly larger than the second column suggests because it also contains five imported records.
 
 Nobody has timed analysts on these pages. A fair trial would give each person counterbalanced cases on both versions and record the time to a correct decision, unsupported claims and missed work.
 
