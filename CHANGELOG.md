@@ -7,7 +7,7 @@ From an advisory file you already hold to a decision someone else can check.
 - Added `--feed-config` and `--feed-file` to `assess` and `validate`. They link a local JSON or RSS export to findings by exact CVE, with no URL, key, store or network. Unfinished pages, malformed rows and repeated identities stop the run before any output. For JSON, the message names the row and field without quoting them.
 - Published the report format as `relay schema report`, with a standard-library consumer in `examples/consume.py`. The [integration guide](docs/integrate.md) is the place to start.
 - Paths can declare their steps in an optional `chain`. Every link cites a field on the same finding and path. Missing references and overstated links fail validation. Steps never change a score or a plan.
-- Rebuilt both pages. Findings leads with the decision and the next open question. A finding draws its evidence as a path and marks where a proposed control would act. Plan compares two budgets and names the work that drops out.
+- Rebuilt both pages. Findings leads with the decision and the next open question. A finding draws its path level while the evidence supports it, drops it below a rule where that stops, and marks where a proposed control would act. Plan puts two budgets on the chart's own scale and names the work that drops out. The [design notes](DESIGN.md) give the rules.
 - `preview-feed` now says which row and field failed.
 - SARIF results also carry `cve` and `intel`, the KEV and EPSS values for that CVE.
 

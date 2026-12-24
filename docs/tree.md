@@ -7,6 +7,7 @@ relay-risk/
 │       └── ci.yml
 ├── .gitignore
 ├── CHANGELOG.md
+├── DESIGN.md
 ├── LICENSE
 ├── README.md
 ├── SECURITY.md

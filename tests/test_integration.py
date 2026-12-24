@@ -77,7 +77,7 @@ def test_published_pages_load_nothing_else(name):
         "base-uri", "form-action", "connect-src",
     }  # fmt: skip
     assert "@@" not in page
-    assert re.findall(r"url\((?!data:font/woff2;base64,|#wind\))", page) == []
+    assert re.findall(r"url\((?!data:font/woff2;base64,|#(?:wind|sweep)\))", page) == []
     assert not re.search(r"<(?:link|img|iframe|object|embed)\b|\ssrc=|@import", page)
 
 

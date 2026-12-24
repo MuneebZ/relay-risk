@@ -180,97 +180,238 @@ const STATES = {
   unknown: "Not known",
   illustration: "Illustration",
 };
-const HEIGHTS = [50, 24, 58, 32, 52];
-function thread(list, { pick, choose, preview }) {
-  // Longer paths are never drawn, so their height only has to be a number.
-  const y = (i) => (HEIGHTS[i] ?? 50) + (list.length === 2 && i ? 18 : 0);
+const OPEN = {
+  possible: "Marked possible, not shown",
+  stated: "Stated, not shown",
+  unknown: "Not known",
+};
+const HINTS = { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" };
+
+/* The list lays itself out, down the page or across it. The wires are then drawn from the measured
+   positions of its circles, so every line, arrowhead and control mark shares one set of pixels.
+   Height means one thing. The path runs level while the assessment supports it, and drops below the
+   rule at the first link that it does not. */
+const COLUMN = 138; // The narrowest column that keeps a label readable.
+const BREATH = 7; // Clear space between a circle and either end of a line.
+const FALL = 0.5; // Extra width, in columns, where the path drops. Labels never use it.
+const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+const EASE = "cubic-bezier(.22,1,.36,1)";
+const line = (d, more) => draw("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round", ...more });
+
+function thread(list, { choose, proposals = [], placed = true, note, onlayout } = {}) {
+  // Evidence can resume later on a path, but the path as a whole still rests on this link.
+  const drop = list.findIndex((s) => s.link?.state in OPEN);
+  const wires = draw("svg", { class: "wires", "aria-hidden": "true" });
+  const pressable = choose ? "button" : "div";
+  const marks = (id) => list.flatMap((s, i) => (s.link?.controls?.includes(id) ? [i] : []));
   const items = list.map((step, i) => {
     const link = step.link;
-    // Only a supported link is solid. Only an unknown one leaves a gap.
-    const line = (l) => l && ({ supported: "solid", unknown: "none" }[l.state] || "dashed");
-    const item = h("li", { class: "step", "data-in": line(link), "data-out": line(list[i + 1]?.link) || "none" });
-    const into = h("div", { class: "into" });
-    if (link) {
-      const mid = (y(i - 1) + y(i)) / 2;
-      item.style.setProperty("--mid", mid + "%");
-      item.dataset.slope = y(i) > y(i - 1) ? "down" : "up";
-      if (link.state !== "unknown")
-        item.append(
-          draw(
-            "svg",
-            { class: "strand", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" },
-            draw("path", { d: `M0 ${y(i - 1)}C58 ${y(i - 1)} 42 ${y(i)} 100 ${y(i)}` }),
-          ),
-          h("i", { class: "tip", "aria-hidden": "true" }),
-        );
-      else item.append(h("i", { class: "gap", "aria-hidden": "true" }, "?"));
-      item.append(into);
-      const edge = h(
-        choose ? "button" : "span",
-        { class: "edge", onclick: choose && (() => choose({ edge: i })) },
-        h("span", null, link.verb),
-        link.state === "supported"
-          ? h("span", { class: "sr" }, ", supported,")
-          : link.state === "illustration"
-            ? null
-            : h("small", null, { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" }[link.state]),
-      );
-      if (choose) pressed(edge, pick?.edge === i);
-      into.append(edge);
-      if (preview && link.controls?.includes(preview.id))
-        into.append(
-          h("i", { class: "cut", "aria-hidden": "true" }),
+    const item = h(
+      "li",
+      { class: "step" + (drop > 0 && i >= drop ? " open" : "") + (i === drop ? " crossing" : ""), "data-link": link?.state },
+      link &&
+        h(
+          "div",
+          { class: "into" },
           h(
-            "p",
-            { class: "callout" + (i === list.length - 1 ? " last" : "") },
-            h("small", null, preview.id + " · Proposed" + (preview.placed ? "" : ", place not recorded")),
-            preview.name,
+            pressable,
+            { class: "edge", onclick: choose && (() => choose({ edge: i })) },
+            h("span", null, link.verb),
+            link.state === "supported" ? h("span", { class: "sr" }, ", supported,") : HINTS[link.state] && [" ", h("small", null, HINTS[link.state])],
           ),
-        );
-    }
-    const node = h(
-      choose ? "button" : "div",
-      { class: "knot" + (step.asset ? " assessed" : ""), onclick: choose && (() => choose({ node: i })) },
-      h("i", { "aria-hidden": "true" }, String(i + 1)),
-      h("span", { class: "words" }, h("b", null, step.label), step.asset && h("span", { class: "sr" }, ", assessed deployment, "), step.detail && h("small", null, step.detail)),
+          proposals
+            .filter((m) => link.controls?.includes(m.id))
+            .map((m) => {
+              // A control can sit on several links. Name it once and mark the rest.
+              const [first, ...rest] = marks(m.id);
+              const next = marks(m.id).find((n) => n > i);
+              const callout = h(
+                "p",
+                { class: "callout" + (next ? "" : " end"), "data-control": m.id },
+                h("small", null, m.id + " · Proposed" + (placed ? (rest.length && i !== first ? " here too" : "") : ", place not recorded")),
+                i === first && m.name,
+              );
+              callout.style.setProperty("--room", (next || list.length + 1) - i);
+              return callout;
+            }),
+          i === drop &&
+            h(
+              "div",
+              { class: "ask" },
+              h("p", { class: "eyebrow" }, OPEN[link.state]),
+              h("p", { class: "strong" }, link.question || "The assessor states this outcome without tying it to evidence."),
+              note && h("p", { class: "muted" }, note),
+            ),
+        ),
+      h(
+        pressable,
+        { class: "knot" + (step.asset ? " assessed" : ""), onclick: choose && (() => choose({ node: i })) },
+        h("i", { "aria-hidden": "true" }, String(i + 1)),
+        h("span", { class: "words" }, h("b", null, step.label), step.asset && h("span", { class: "sr" }, ", assessed deployment, "), step.detail && h("small", null, step.detail)),
+      ),
     );
-    if (choose) pressed(node, pick?.node === i);
-    item.style.setProperty("--y", y(i) + "%");
-    item.append(node);
+    // Columns to the left of this step, and the width of the one its link crosses.
+    item.style.setProperty("--x", i + (drop > 0 && i >= drop ? FALL : 0));
+    item.style.setProperty("--p", i === drop ? 1 + FALL : 1);
     return item;
   });
-  const figure = h("ol", { class: "thread" }, items);
-  figure.style.setProperty("--n", list.length);
-  return figure;
-}
-// The drawing needs every label clear of the others. Try it with each control that could be
-// previewed, so that a preview never changes the layout. Otherwise keep the list.
-// Returns the first drawn shape with no collision, or nothing to keep the list.
-const SHAPES = ["wide", "wide tall"];
-function fits(drawing, list, previews) {
-  if (list.length > HEIGHTS.length || !drawing.clientWidth) return "";
-  const lines = (node) => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    return range.getBoundingClientRect();
-  };
-  const clear = (shape) => (preview) => {
-    const trial = thread(list, { preview });
-    trial.className += " " + shape;
-    drawing.replaceChildren(trial);
-    if (getComputedStyle(trial).display !== "grid") return false;
-    const edge = drawing.getBoundingClientRect();
-    const boxes = [...trial.querySelectorAll(".words > :not(.sr), .edge > :not(.sr), .callout")].map((node) => [node.parentNode, lines(node)]);
-    return boxes.every(
-      ([owner, a], i) =>
-        a.bottom <= edge.bottom + 1 && a.left >= edge.left - 12 && a.right <= edge.right + 12 &&
-        boxes.slice(i + 1).every(
-          ([other, b]) =>
-            other === owner || Math.min(a.right, b.right) - Math.max(a.left, b.left) < 2 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 2,
+  const ol = h("ol", { class: "thread" }, items);
+  ol.style.setProperty("--n", list.length);
+  ol.style.setProperty("--f", list.length + (drop > 0 ? FALL : 0));
+  ol.style.setProperty("--cols", list.map((_, i) => `minmax(0,${i === drop - 1 ? 1 + FALL : 1}fr)`).join(" "));
+  const node = h("div", { class: "drawing" }, ol, wires);
+  const edgeOf = (i) => items[i].querySelector(".edge");
+  let pick;
+
+  // Across needs a readable column for every step, room for the question, and no word cut short.
+  function arrange() {
+    const column = ol.clientWidth / (list.length + (drop > 0 ? FALL : 0));
+    ol.classList.toggle("across", column >= COLUMN && (drop < 0 || column * drop >= 250));
+    if (across() && [...ol.querySelectorAll(".words>:not(.sr),.edge,.ask>*")].some((n) => n.scrollWidth > n.clientWidth + 1)) ol.classList.remove("across");
+  }
+  const across = () => ol.classList.contains("across");
+
+  // `news` names what the reader just changed, so that only that part moves.
+  function wire(news) {
+    const box = node.getBoundingClientRect();
+    if (!box.width) return;
+    const level = across();
+    const circle = (i) => {
+      const at = items[i].querySelector(".knot i").getBoundingClientRect();
+      return { x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top, r: at.width / 2 };
+    };
+    wires.replaceChildren();
+    const shore = drop > 0 && Math.round(items[drop].querySelector(".ask").getBoundingClientRect().top - box.top) + 0.5;
+    if (shore) wires.append(line(`M0 ${shore}H${box.width}`, { class: "shore" }));
+    list.forEach(({ link }, i) => {
+      if (!link) return;
+      const [a, b] = [circle(i - 1), circle(i)];
+      const from = level ? [a.x + a.r + BREATH, a.y] : [a.x, a.y + a.r + BREATH];
+      const to = level ? [b.x - b.r - BREATH, b.y] : [b.x, b.y - b.r - BREATH];
+      // Level until the label below has ended, then down.
+      const lip = level && i === drop ? a.x - a.r + (b.x - a.x) / (1 + FALL) - 6 : from[0];
+      const reach = (level ? to[0] - lip : to[1] - from[1]) / 2;
+      const d =
+        Math.abs(level ? from[1] - to[1] : from[0] - to[0]) < 1
+          ? `M${from}L${to}`
+          : level
+            ? `M${from}H${lip}C${lip + reach * 1.1} ${from[1]} ${to[0] - reach * 1.1} ${to[1]} ${to}`
+            : `M${from}C${from[0]} ${from[1] + reach} ${to[0]} ${to[1] - reach} ${to}`;
+      const shaft = line(d);
+      wires.append(shaft);
+      const length = shaft.getTotalLength();
+      const on = edgeOf(i).getAttribute("aria-pressed") === "true" ? "wire on" : "wire";
+      if (link.state === "unknown") {
+        // Nothing is drawn where nothing is known. The mark sits in the gap.
+        const middle = shaft.getPointAtLength(length / 2);
+        shaft.remove();
+        wires.append(draw("text", { class: on, "data-link": i, x: middle.x, y: i === drop ? shore : middle.y }, "?"));
+        return;
+      }
+      if (link.state !== "supported") {
+        // Fit whole dashes, so that the line starts and ends on one.
+        const count = Math.max(2, Math.round((length + 5) / 12));
+        shaft.setAttribute("stroke-dasharray", (length + 5) / count - 5 + " 5");
+        shaft.setAttribute("stroke-linecap", "butt");
+      }
+      const head = line("M-6.5-6.5 0 0-6.5 6.5", { transform: `translate(${to}) rotate(${level ? 0 : 90})` });
+      const arrow = draw("g", { class: on, "data-link": i }, shaft, head);
+      wires.append(arrow);
+      if (choose) {
+        const hit = line(d, { class: "hit" });
+        hit.onclick = () => choose({ edge: i });
+        arrow.append(hit);
+      }
+      if (news === "pick" && on === "wire on") sweep(arrow, d);
+      const callout = items[i].querySelector(".callout.on");
+      if (callout) mark(shaft, callout, news === "control");
+    });
+
+    // The mark sits on the line itself, past the verb where there is room for both.
+    function mark(shaft, callout, fresh) {
+      const text = callout.getBoundingClientRect();
+      const verb = callout.parentNode.querySelector(".edge>span").getBoundingClientRect().right - box.left;
+      const length = shaft.getTotalLength();
+      const at = (n) => shaft.getPointAtLength(n);
+      let along = length / 2;
+      if (level) while (along < length - 30 && at(along).x < verb + 13) along += 2;
+      else while (along < length - 20 && at(along).y < text.top + text.height / 2 - box.top) along += 2;
+      const [here, there] = [at(along), at(along + 1)];
+      const turn = (Math.atan2(there.y - here.y, there.x - here.x) * 180) / Math.PI;
+      const tied = level && here.x >= verb + 12;
+      callout.classList.toggle("tied", tied);
+      callout.style.setProperty("--at", Math.round(here.x - at(0).x) + 18 + "px");
+      const cut = draw(
+        "g",
+        { class: "cut" },
+        tied && draw("path", { class: "lead", d: `M${here.x + 5.5} ${callout.getBoundingClientRect().top - box.top + 3}V${here.y - 15}` }),
+        draw(
+          "g",
+          // With no room beside the verb, a shorter blade passes under it.
+          { transform: `translate(${here.x} ${here.y}) rotate(${turn}) scale(${level ? (tied ? "1" : ".6") : "-1 1"})` },
+          draw("path", { class: "halo", d: "M-1.500-20H11.500L1.500 20H-11.500Z" }),
+          draw("path", { class: "blade", d: "M2.500-15.500H8L-2.500 15.500H-8Z" }),
         ),
-    );
+      );
+      wires.append(cut);
+      if (fresh && !reduced.matches) cut.animate({ opacity: [0, 1], translate: ["0 -10px", "0 0"] }, { duration: 160, easing: EASE });
+    }
+    // One pass from source to target. It shows which way the link runs, then stops.
+    function sweep(arrow, d) {
+      if (reduced.matches) return;
+      const veil = line(d, { class: "veil", pathLength: 1, "stroke-dasharray": "1 1" });
+      const mask = draw("mask", { id: "sweep", maskUnits: "userSpaceOnUse", x: -20, y: -20, width: box.width + 40, height: box.height + 40 }, veil);
+      const base = draw("g", { class: "wire" }, ...[...arrow.children].slice(0, 2).map((n) => n.cloneNode()));
+      arrow.before(base, mask);
+      arrow.setAttribute("mask", "url(#sweep)");
+      const done = () => (base.remove(), mask.remove(), arrow.removeAttribute("mask"));
+      veil.animate({ strokeDashoffset: [1, 0] }, { duration: 240, easing: "ease-out" }).onfinish = done;
+    }
+  }
+  let size = "";
+  let drawn = "";
+  const extent = () => ol.offsetWidth + " " + ol.offsetHeight;
+  function layout(news) {
+    if (!ol.clientWidth) return;
+    if (size !== (size = ol.clientWidth + "")) arrange();
+    // Down the page nothing is open until the reader opens it, so the whole path fits on a phone.
+    const live = choose && (across() || pick.opened) ? pick : {};
+    if (choose)
+      items.forEach((item, i) => {
+        pressed(item.querySelector(".knot"), live.node === i);
+        if (list[i].link) pressed(edgeOf(i), live.edge === i);
+      });
+    onlayout?.(across());
+    wire(news);
+    drawn = extent();
+  }
+  return {
+    node,
+    items,
+    show(next, control, news) {
+      pick = next;
+      for (const c of ol.querySelectorAll(".callout")) c.classList.toggle("on", c.dataset.control === control);
+      layout(news);
+    },
+    watch() {
+      watcher?.disconnect();
+      // A choice draws at once. Seeing the same size again must not cut its motion short.
+      watcher = new ResizeObserver(() => drawn !== extent() && layout());
+      watcher.observe(ol);
+      document.fonts.ready.then(() => {
+        size = "";
+        if (node.isConnected) layout();
+      });
+    },
   };
-  return SHAPES.find((shape) => [null, ...previews].every(clear(shape))) || "";
+}
+let watcher;
+// Change something above the control in use without moving it under the reader's finger.
+function still(node, change) {
+  const before = node.getBoundingClientRect().top;
+  change();
+  const moved = node.getBoundingClientRect().top - before;
+  if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: "instant" });
 }
 
 /* ---- Findings ---- */
@@ -351,7 +492,7 @@ function headline() {
           ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
           : lead.why);
   fill($("headline"), title(...lines), h("p", { class: "lede" }, ids(summary)), state.absent && h("p", { class: "note" }, "The finding in that link is not in this file." + (missing ? " A filter may have left it out." : "")));
-  $("plan-column").textContent = "In " + state.budget + "-unit plan";
+  $("plan-column").textContent = state.budget + "-unit plan";
 }
 function queueRow(r) {
   const top = r.paths[0];
@@ -406,9 +547,17 @@ function shown() {
     );
   });
 }
+// The embedded fonts settle just after the first paint, and every row on the page is then laid out
+// again. Show the first screens at once and add the rest when that is done.
+const FIRST = 40;
+let settled = false;
+let latest;
+document.fonts.ready.then(() => (settled = true));
 function refresh() {
-  const list = shown();
-  fill($("rows"), ...list.map(queueRow));
+  const list = (latest = shown());
+  const now = settled ? list.length : FIRST;
+  fill($("rows"), ...list.slice(0, now).map(queueRow));
+  if (list.length > now) document.fonts.ready.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
   $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
   $("filter-scope").textContent =
     list.length === rows.length
@@ -427,7 +576,6 @@ function reset() {
 
 /* ---- One finding ---- */
 
-let watcher;
 function buildFinding(r, path) {
   const lead = isLead(r, path);
   const list = steps(r, path);
@@ -439,76 +587,67 @@ function buildFinding(r, path) {
     const last = list.findLastIndex((s) => s.link?.state === "supported");
     state.picks.set(key, { edge: at > 0 ? at : last > 0 ? last : 1 });
   }
-  const drawing = h("div", { class: "drawing" });
-  const reading = h("div", { class: "reading", "aria-live": "polite" });
+  const ask = nextQuestion(r, path);
+  const asked = list.find((s) => s.link?.state in OPEN)?.link.question;
+  const reading = h("div", { class: "reading" });
   const caption = h("p", { class: "caption" });
+  const shown = h("li", { class: "proposed" }, "Proposed control");
   const proposals = h("div", { class: "proposals" });
-
-  const placed = (id) => controls.has(id) && { ...controls.get(id), placed: Boolean(path.chain) };
-  let shape = "";
-  let width = 0;
-  let spoken = null;
-  let marked;
-  function paint(first) {
-    const preview = placed(state.previews.get(r.id));
+  const chosen = () => {
     const pick = state.picks.get(key);
-    const figure = thread(list, {
-      pick,
-      preview,
-      choose(choice) {
-        state.picks.set(key, choice);
-        paint();
-        const at = choice.edge ?? choice.node;
-        drawing.querySelectorAll("li")[at].querySelector(choice.edge ? ".edge" : ".knot").focus();
-      },
-    });
-    figure.className += " " + shape;
-    // Motion belongs to one moment. Left in place, it would replay whenever the layout changes.
-    const moment = first ? "fresh" : marked !== preview?.id && "placed";
-    if (moment) {
-      figure.classList.add(moment);
-      setTimeout(() => figure.classList.remove(moment), 600);
-    }
-    marked = preview?.id;
-    fill(drawing, figure);
-    // It is a live region. Speak only when the selection changes, not on every preview.
-    if (spoken !== pick) fill(reading, read(r, path, list, pick));
-    spoken = pick;
-    const at = cutAt();
+    return figure.items[pick.edge ?? pick.node].querySelector(pick.edge ? ".edge" : ".knot");
+  };
+  const figure = thread(list, {
+    proposals: r.mitigations.map((id) => controls.get(id)),
+    placed: Boolean(path.chain),
+    note: ask?.text === asked && ask?.note,
+    choose(pick) {
+      const was = state.picks.get(key);
+      // Down the page a second press closes the evidence. Across, something is always shown.
+      const closing = was.opened && was.edge === pick.edge && was.node === pick.node;
+      state.picks.set(key, { ...pick, opened: !closing });
+      reading.classList.add("live");
+      still(chosen(), () => show("pick"));
+      chosen().focus({ preventScroll: true });
+      if (!reading.hidden) say(reading.querySelector(".said").textContent);
+    },
+    // Across, the evidence spans the page below the figure and a bright stretch of its rule marks
+    // what it describes. Down the page, it opens at the link itself.
+    onlayout(across) {
+      const at = chosen();
+      const home = across ? figure.node : at;
+      if (home.nextElementSibling !== reading) home.after(reading);
+      reading.hidden = !across && !state.picks.get(key).opened;
+      if (!across) return;
+      const pick = state.picks.get(key);
+      const left = figure.node.getBoundingClientRect().left;
+      const box = (i) => figure.items[i].querySelector(".knot i").getBoundingClientRect();
+      const [from, to] = pick.edge ? [box(pick.edge - 1).right + BREATH, box(pick.edge).left - BREATH] : [box(pick.node).left, box(pick.node).right];
+      reading.style.setProperty("--from", from - left + "px");
+      reading.style.setProperty("--span", to - from);
+    },
+  });
+  function show(news) {
+    fill(reading, read(r, path, list, state.picks.get(key), asked));
+    const id = state.previews.get(r.id);
+    shown.hidden = cutAt() < 1;
     caption.textContent =
       (path.chain ? "Steps declared by the assessor." : "Drawn from the fields every assessment has.") +
       " This is not a network map." +
-      (preview
-        ? at > 0
-          ? path.chain
-            ? ""
-            : " " + preview.id + " is listed against the whole finding, so its mark is not a location."
-          : " " + preview.id + " is listed against this finding, but not against a step on this path."
-        : "");
-    fill(proposals, propose(r, paint));
+      (!id || (path.chain && cutAt() > 0)
+        ? ""
+        : cutAt() > 0
+          ? " " + id + " is listed against the whole finding, so its mark is not a location."
+          : " " + id + " is listed against this finding, but not against a step on this path.");
+    fill(proposals, propose(r, show));
+    figure.show(state.picks.get(key), id, news);
   }
-  const measure = (first) => {
-    // A new width rebuilds the figure. Put focus back where the reader left it.
-    const had = document.activeElement;
-    const parts = () => [...drawing.querySelectorAll(".knot,.edge")];
-    const spot = parts().indexOf(had);
-    const id = proposals.contains(had) && had.id;
-    width = drawing.clientWidth;
-    shape = fits(drawing, list, r.mitigations.map(placed));
-    paint(first);
-    (spot >= 0 ? parts()[spot] : id && $(id))?.focus?.({ preventScroll: true });
-  };
-  paint(true);
-  // Runs before the first paint, then whenever the column changes width.
-  watcher?.disconnect();
-  watcher = new ResizeObserver(() => drawing.clientWidth !== width && measure(!width));
-  watcher.observe(drawing);
-  document.fonts.ready.then(() => width && drawing.isConnected && measure());
+  show();
+  figure.watch();
 
   const compare = versus(r);
   const ai = path.aivss;
   const next = rows[rows.indexOf(r) + 1];
-  const ask = nextQuestion(r, path);
   const chooser =
     r.paths.length > 1 &&
     h(
@@ -525,11 +664,11 @@ function buildFinding(r, path) {
         h("option", { value: p.id, selected: p === path }, p.id + (isLead(r, p) ? " (leading)" : "")),
       ),
     );
-  fill($("view-finding"), 
+  fill($("view-finding"),
     h(
       "p",
       { class: "crumbs" },
-      h("a", { href: "#findings", class: "back" }, arrow(true), "Findings"),
+      h("a", { href: "#findings", class: "back" }, arrow("back"), "Findings"),
       h("i", { "aria-hidden": "true" }),
       h("span", null, r.id + " / " + r.asset.domain),
       example && h("b", null, example),
@@ -549,37 +688,43 @@ function buildFinding(r, path) {
         h("span", null, r.priority.band),
         h("strong", null, fix1(r.priority.points)),
         h("small", null, "Local priority points"),
+        compare?.ahead && r === compare.upper && h("small", { class: "ahead" }, ids("Ahead of " + compare.lower.id + " on " + compare.ahead)),
       ),
     ),
     h(
-      "div",
-      { class: "split finding" },
+      "section",
+      { class: "major path" },
+      h("div", { class: "between" }, h("h2", null, "Exposure path"), chooser),
+      h("p", { class: "outcome" }, lead ? r.consequence : path.description),
       h(
-        "section",
-        { class: "major" },
-        h("div", { class: "between" }, h("h2", null, "Exposure path"), chooser),
-        h("p", { class: "outcome" }, lead ? r.consequence : path.description),
-        drawing,
-        h(
-          "ul",
-          { class: "legend" },
-          h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
-          list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
-          list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
-          h("li", { class: "assessed" }, "Assessed deployment"),
-          h("li", { class: "proposed" }, "Proposed control"),
-        ),
-        caption,
-        reading,
-        ask &&
+        "div",
+        { class: "legends" },
           h(
-            "div",
-            { class: "question" },
-            h("p", { class: "eyebrow" }, "Next question"),
-            h("p", { class: "strong" }, ask.text),
-            ask.note && h("p", { class: "muted" }, ask.note),
+            "ul",
+            { class: "legend" },
+            h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
+            list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
+            list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
+            h("li", { class: "assessed" }, "Assessed deployment"),
+            shown,
           ),
+          caption,
       ),
+      figure.node,
+      ask &&
+        ask.text !== asked &&
+        h(
+          "div",
+          { class: "question" },
+          h("p", { class: "eyebrow" }, "Next question"),
+          h("p", { class: "strong" }, ask.text),
+          ask.note && h("p", { class: "muted" }, ask.note),
+        ),
+    ),
+    h(
+      "div",
+      { class: "split" },
+      h("section", { class: "minor" }, proposals),
       h(
         "section",
         { class: "minor" },
@@ -604,13 +749,12 @@ function buildFinding(r, path) {
           h("p", { class: "aside" }, "A KEV listing sets P0 whatever the points." + (r.priority.points >= 90 ? " This finding also passes the 90-point line." : "")),
         calculation(r),
         compare && comparison(r, compare),
-        proposals,
       ),
-      evidence(r, path),
     ),
+    evidence(r, path),
     records(r, path),
     next &&
-      h("p", { class: "onward" }, h("span", null, "Next finding"), h("a", { href: href(next), class: "go" }, next.id + " " + next.title, arrow())),
+      h("p", { class: "onward" }, h("span", null, "Next finding"), go(next.id + " " + next.title, href(next))),
   );
 }
 // The same integer arithmetic as the engine.
@@ -627,23 +771,27 @@ function reason(r, path) {
     .map(full)
     .join(" ") || path.aivss.rationale;
 }
-// What one node or link rests on.
-function read(r, path, list, pick) {
+// What one node or link rests on. The claim, then where it comes from.
+function read(r, path, list, pick, asked) {
   if (pick.edge) {
     const from = list[pick.edge - 1];
     const step = list[pick.edge];
     const link = step.link;
     const basis = support(r, path, link.evidence);
     return [
-      h("p", { class: "eyebrow" }, STATES[link.state]),
       h(
-        "h3",
-        null,
-        link.state === "unknown"
-          ? ["Is there a link from ", from.label, " to ", step.label, "?"]
-          : [from.label, h("span", { class: "verb" }, " " + link.verb + " "), step.label + (["possible", "stated"].includes(link.state) ? "?" : ".")],
+        "div",
+        { class: "said" },
+        h("p", { class: "eyebrow" }, STATES[link.state] + " "),
+        h(
+          "h3",
+          null,
+          link.state === "unknown"
+            ? ["Is there a link from ", from.label, " to ", step.label, "? "]
+            : [from.label, h("span", { class: "verb" }, " " + link.verb + " "), step.label + (["possible", "stated"].includes(link.state) ? "? " : ". ")],
+        ),
+        h("p", null, basis.text),
       ),
-      h("p", null, basis.text),
       pairs(
         ["Field", basis.field],
         ["Source", basis.source],
@@ -658,23 +806,28 @@ function read(r, path, list, pick) {
               : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
         ],
         ["Deployment", link.state === "supported" && r.asset.runtime?.deployment_config],
-        ["Settle it", link.question],
+        ["Settle it", link.question !== asked && link.question],
       ),
     ];
   }
   const step = list[pick.node];
   const asset = step.asset && rows.map((x) => x.asset).find((a) => a.id === step.asset);
   return [
-    h("p", { class: "eyebrow" }, "Step " + (pick.node + 1) + " of " + list.length),
-    h("h3", null, step.label),
-    step.detail && h("p", null, step.detail),
+    h(
+      "div",
+      { class: "said" },
+      h("p", { class: "eyebrow" }, "Step " + (pick.node + 1) + " of " + list.length + " "),
+      h("h3", null, step.label + " "),
+      step.detail && h("p", null, step.detail),
+      !step.asset && h("p", { class: "muted" }, "Named by the assessor. It is not an assessed deployment in this file."),
+    ),
     step.asset
       ? pairs(
           ["Deployment", asset ? asset.name + ", version " + asset.version : step.asset],
           ["Owner", asset?.owner],
           ["Exposure", asset && label(asset.reach) + ", " + low(label(asset.access))],
         )
-      : h("p", { class: "muted" }, "Named by the assessor. It is not an assessed deployment in this file."),
+      : null,
   ].filter(Boolean);
 }
 function calculation(r) {
@@ -725,40 +878,68 @@ function comparison(r, { upper, lower, other, why, decisive }) {
     ),
   );
 }
-function propose(r, paint) {
+// Where a finding leaves the plan as the budget falls, or first joins it as the budget grows.
+function threshold(r) {
+  const inside = covers(state.budget, r);
+  const step = inside ? -1 : 1;
+  for (let b = state.budget + step; plans[b]; b += step) if (covers(b, r) !== inside) return b;
+  return null;
+}
+function propose(r, show) {
   const active = state.previews.get(r.id);
   const inPlan = planned(r);
+  const edge = threshold(r);
+  const covered = covers(state.budget, r);
+  const plan = "the " + state.budget + "-unit plan";
   const toggle = (id) => {
     const adding = state.previews.get(r.id) !== id;
     state.previews.set(r.id, adding ? id : null);
-    paint();
-    $("control-" + id)?.focus();
+    still($("control-" + id), () => show("control"));
+    $("control-" + id).focus({ preventScroll: true });
     say(
       adding
-        ? id + " previewed on the path. Evidence, scores and plan are unchanged."
-        : "Preview removed. This is the original assessment.",
+        ? id + " shown on the path. Evidence, scores and plan are unchanged."
+        : "Proposal hidden. This is the original assessment.",
     );
   };
   return [
-    h("p", { class: "eyebrow" }, r.mitigations.length > 1 ? "Proposed controls, alternatives" : "Proposed control"),
+    h("h2", null, r.mitigations.length > 1 ? "Proposed controls" : "Proposed control"),
+    h("p", { class: "muted" }, (r.mitigations.length > 1 ? "Alternatives. Each is" : "It is") + " listed as covering the whole finding, which holds only if its check passes. Nothing here has been applied."),
     ...[...inPlan, ...r.mitigations.filter((id) => !inPlan.includes(id))].map((id) => {
       const m = controls.get(id);
       const on = id === active;
-      const button = h("button", { id: "control-" + id, onclick: () => toggle(id) }, on ? "Remove preview" : "Preview on the path");
+      const button = h(
+        "button",
+        { id: "control-" + id, class: "pick", onclick: () => toggle(id) },
+        h("b", null, m.name),
+        h("span", { class: "mono" }, id + " · " + units(m.effort) + (inPlan.includes(id) ? " · in plan" : "")),
+        h("span", { class: "act" }, on ? "Hide" : "Show on path"),
+      );
+      pressed(button, on);
       return h(
         "div",
         { class: "control" + (on ? " on" : "") },
-        h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
-        h("p", null, m.action),
-        pairs(
-          ["Check", m.verify],
-          ["Plan", inPlan.includes(id) ? "In the " + state.budget + "-unit plan" : "Not in the " + state.budget + "-unit plan"],
-        ),
         button,
+        h(
+          "div",
+          { class: "detail" },
+          h("p", null, m.action),
+          pairs(
+            ["Owner", r.asset.owner],
+            ["Check", m.verify],
+            [
+              "Plan",
+              inPlan.includes(id)
+                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", this finding drops out.")
+                : covered
+                  ? "Not in " + plan + ", which uses " + listed(inPlan) + " here."
+                  : "Not in " + plan + "." + (edge === null ? " No budget in this file covers this finding." : " This finding first comes in at " + units(edge) + "."),
+            ],
+          ),
+        ),
       );
     }),
-    h("p", { class: "muted" }, "Listed as covering the whole finding. That holds only if the check passes. " + r.asset.owner + " owns the deployment."),
-    h("p", null, h("a", { class: "go", href: "#plan" }, "See the " + state.budget + "-unit plan", arrow())),
+    h("p", null, edge === null ? go("See " + plan, "#plan") : go("Compare " + state.budget + " and " + units(edge), "#plan/" + state.budget + "/" + edge)),
   ];
 }
 const differ = (notices) => new Set(notices.flatMap((n) => n.cvss.map((c) => c.score))).size > 1;
@@ -876,9 +1057,10 @@ function defaultOther() {
   for (let b = state.budget - 1; rows.length && b >= 0; b--) if (!covers(b, rows[0]) && covers(state.budget, rows[0])) return b;
   return Math.max(0, state.budget - 1);
 }
+const place = (b) => ((b + 0.5) / plans.length) * 100 + "%";
 function buildPlan() {
-  const slider = (name, key, text) => {
-    const output = h("output", null);
+  // Each slider shares the chart's scale, so its handle is the foot of the line that it moves.
+  const slider = (key, text) => {
     const input = h("input", { type: "range", min: 0, max: plans.length - 1, step: 1, id: key });
     input.value = state[key];
     input.oninput = () => {
@@ -886,96 +1068,94 @@ function buildPlan() {
       history.replaceState(null, "", "#plan/" + state.budget + "/" + state.other);
       showPlan();
     };
-    return h("div", { class: "dial " + key }, h("span", null, h("label", { for: key }, text), output), input, h("small", { id: key + "-total" }));
+    return h(
+      "div",
+      { class: "dial " + key },
+      h("div", { class: "key" }, h("label", { for: key }, text), h("output", { for: key }), h("small", { id: key + "-total" })),
+      h("div", { class: "run" }, input),
+    );
   };
-  fill($("view-plan"), 
+  const top = rows.slice(0, 12);
+  const longest = Math.max(0, ...top.map((r) => r.id.length));
+  const weave = h(
+    "div",
+    { class: "weave" + (longest > 6 ? " long" : "") },
+    h("div", { id: "weave", "aria-hidden": "true" }),
+    h("div", { class: "rules", "aria-hidden": "true" }, h("i", { class: "rule other" }), h("i", { class: "rule budget" })),
+    slider("budget", "Planned budget"),
+    slider("other", "Compared with"),
+  );
+  weave.style.setProperty("--id", Math.min(longest, 16) + 1 + "ch");
+  weave.style.setProperty("--last", plans.length);
+  fill($("view-plan"),
     h("h1", { tabindex: "-1" }, h("span", { id: "plan-title" }), h("span", { id: "plan-change" })),
     h(
-      "div",
-      { class: "split" },
-      h("section", { class: "major" }, h("h2", null, "Coverage by budget"), h("div", { id: "weave" })),
+      "section",
+      { class: "major coverage" },
+      h("h2", null, "Coverage by budget"),
+      h("p", { class: "muted" }, "A line marks each budget whose plan would cover the finding. A line can break, because a different budget can pick a different set of controls." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
+      weave,
       h(
-        "section",
-        { class: "minor" },
-        h("h2", null, "Compare two budgets"),
-        slider("Plan", "budget", "Planned budget"),
-        slider("Compare", "other", "Compared with"),
+        "ul",
+        { class: "sr", "aria-label": "Units of effort at which each finding would be covered" },
+        top.map((r) => h("li", null, r.id + " " + r.title + ": " + (listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to))) || "never"))),
+      ),
+      h(
+        "div",
+        { class: "terms" },
         h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses " + (rows.length === 1 ? "the one finding" : "all " + count(rows.length, "finding")) + " in this file."),
-        h("p", { class: "aside" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
+        h("p", { class: "muted" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
       ),
     ),
     h("div", { id: "changes" }),
-    h("div", { id: "work", "aria-live": "off" }),
+    h("div", { id: "work" }),
   );
   showPlan();
 }
+// The runs of budgets that would cover a finding.
+function spans(r) {
+  const list = [];
+  for (let b = 0; b < plans.length; b++) {
+    if (!covers(b, r)) continue;
+    const start = b;
+    while (b + 1 < plans.length && covers(b + 1, r)) b++;
+    list.push([start, b]);
+  }
+  return list;
+}
 function weave() {
-  const top = rows.slice(0, 12);
   const last = plans.length;
-  const place = (b) => ((b + 0.5) / last) * 100 + "%";
-  const longest = Math.max(0, ...top.map((r) => r.id.length));
-  const spans = (r) => {
-    const list = [];
-    for (let b = 0; b < last; b++) {
-      if (!covers(b, r)) continue;
-      const start = b;
-      while (b + 1 < last && covers(b + 1, r)) b++;
-      list.push([start, b]);
-    }
-    return list;
-  };
-  const lines = top.map((r) =>
-    h(
-      "div",
-      { class: "weft" + (covers(state.budget, r) !== covers(state.other, r) ? " changed" : "") },
-      h("span", { class: "key" }, h("span", { class: "mono" }, r.id), h("span", { class: "name" }, r.title)),
+  const { budget, other } = state;
+  const near = (n) => [budget, other].some((x) => x !== n && Math.abs(x - n) < 2);
+  const ticks = plans
+    .map((p) => p.budget)
+    .filter((n) => n === budget || n === other || (n % 5 === 0 && !near(n)))
+    .map((n) => {
+      const tick = h("span", { class: n === budget ? "budget" : n === other ? "other" : null }, String(n));
+      tick.style.left = place(n);
+      return tick;
+    });
+  for (const rule of document.querySelectorAll(".rule")) rule.style.left = place(rule.classList.contains("budget") ? budget : other);
+  return [
+    h("div", { class: "axis" }, h("span", { class: "key" }, "Units of effort"), h("span", { class: "run" }, ticks)),
+    ...rows.slice(0, 12).map((r) =>
       h(
-        "span",
-        { class: "run" },
-        draw(
-          "svg",
-          { viewBox: `0 0 ${last} 1`, preserveAspectRatio: "none" },
-          draw("path", { class: "rest", d: `M0 .5H${last}` }),
-          draw("path", { d: spans(r).map(([from, to]) => `M${from + 0.08} .5H${to + 0.92}`).join("") || "M0 0" }),
+        "div",
+        { class: "weft" + (covers(budget, r) !== covers(other, r) ? " changed" : "") },
+        h("span", { class: "key" }, h("span", { class: "mono" }, r.id), h("span", { class: "name" }, r.title)),
+        h(
+          "span",
+          { class: "run" },
+          draw(
+            "svg",
+            { viewBox: `0 0 ${last} 1`, preserveAspectRatio: "none" },
+            draw("path", { class: "rest", d: `M0 .5H${last}` }),
+            draw("path", { d: spans(r).map(([from, to]) => `M${from + 0.08} .5H${to + 0.92}`).join("") || "M0 0" }),
+          ),
         ),
       ),
     ),
-  );
-  const rule = (b, name) => {
-    const line = h("i", { class: "rule " + name });
-    line.style.left = place(b);
-    return line;
-  };
-  const figure = h(
-    "div",
-    { class: "weave" + (longest > 6 ? " long" : ""), "aria-hidden": "true" },
-    lines,
-    h("div", { class: "rules" }, rule(state.other, "other"), rule(state.budget, "budget")),
-    h(
-      "div",
-      { class: "axis" },
-      plans.filter((p) => p.budget % 5 === 0 || p.budget === state.budget || p.budget === state.other).map((p) => {
-        const tick = h("span", { class: p.budget === state.budget ? "budget" : p.budget === state.other ? "other" : null }, String(p.budget));
-        tick.style.left = place(p.budget);
-        return tick;
-      }),
-    ),
-  );
-  figure.style.setProperty("--id", Math.min(longest, 16) + 1 + "ch");
-  const near = (a, b) => a !== b && Math.abs(a - b) < 2;
-  for (const tick of figure.querySelectorAll(".axis span:not([class])"))
-    if (near(Number(tick.textContent), state.budget) || near(Number(tick.textContent), state.other)) tick.classList.add("tight");
-  return h(
-    "div",
-    null,
-    figure,
-    h(
-      "ul",
-      { class: "sr", "aria-label": "Units of effort at which each finding would be covered" },
-      top.map((r) => h("li", null, r.id + " " + r.title + ": " + (listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to))) || "never"))),
-    ),
-    h("p", { class: "caption" }, "Units of effort. A line marks each budget whose plan would cover the finding. A line can break because a different budget can pick a different set of controls." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
-  );
+  ];
 }
 // Why a finding falls outside a plan. Costs are facts. The choice follows the stated order.
 function whyOut(r, budget) {
@@ -992,9 +1172,9 @@ function showPlan() {
   const [mine, theirs] = [plans[a], plans[b]];
   for (const [key, value] of [["budget", a], ["other", b]]) {
     $(key).setAttribute("aria-valuetext", units(value));
-    $(key).parentNode.querySelector("output").textContent = units(value);
+    $(key).closest(".dial").querySelector("output").textContent = units(value);
     const plan = plans[value];
-    $(key + "-total").textContent = plan.spent + " used. Would cover " + count(plan.covered.length, "finding") + ", " + fix1(plan.points) + " points.";
+    $(key + "-total").textContent = "Would cover " + count(plan.covered.length, "finding") + ", " + fix1(plan.points) + " points" + (plan.spent < value ? ", using " + plan.spent : "") + ".";
   }
   const p0 = rows.filter((r) => r.priority.band === "P0");
   const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
@@ -1018,7 +1198,7 @@ function showPlan() {
       : changed.length
         ? "At " + at(b) + ", " + moves.join(" and ") + "."
         : "At " + at(b) + ", the same findings are covered."));
-  fill($("weave"), weave());
+  fill($("weave"), ...weave());
 
   const relevant = rows.filter((r) => covers(a, r) || covers(b, r) || r.priority.band === "P0");
   const others = rows.filter((r) => !relevant.includes(r));
@@ -1163,14 +1343,16 @@ function buildInbox() {
             h(
               "div",
               { class: "to" },
-              h("p", { class: "mono" }, r.cve),
+              h("p", { class: "eyebrow" }, "This assessment"),
               h("h3", null, h("a", { href: href(r) }, r.id + " " + r.title)),
+              h("p", { class: "mono" }, r.cve),
               h("p", null, r.asset.name + ", version " + r.asset.version + ". " + r.asset.owner + "."),
               h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (differ(r.advisories) ? " Ratings differ: " + listed(ratings) + ". Relay uses " + (ratings.length === 2 ? "neither." : "none of them.") : "")),
             ),
             h(
               "div",
               { class: "from" },
+              h("p", { class: "eyebrow" }, r.advisories.length > 1 ? "Publishers" : "Publisher"),
               r.advisories.slice(0, 25).map((a) => {
                 const rest = unassessed.get(identity(a)) || [];
                 return [claim(a), rest.length > 0 && h("p", { class: "aside" }, "It also names " + listed(rest.slice(0, 5)) + (rest.length > 5 ? " and " + (rest.length - 5) + " more" : "") + ". No assessed finding has " + (rest.length === 1 ? "that CVE" : "those CVEs") + ".")];
@@ -1244,6 +1426,8 @@ function buildExamples(at = 0) {
     detail,
     link: verb && { verb, state: "illustration" },
   }));
+  const figure = thread(list);
+  figure.watch();
   fill($("view-examples"), 
     h("h1", { tabindex: "-1" }, "Four example patterns."),
     h("p", { class: "lede" }, "These are illustrations. They use no data from this assessment and show no real connection."),
@@ -1261,7 +1445,7 @@ function buildExamples(at = 0) {
       { class: "major" },
       h("h2", null, title),
       h("p", null, text),
-      h("div", { class: "drawing" }, thread(list, {})),
+      figure.node,
       h("h3", null, "Checks to make"),
       h("ol", { class: "checks" }, parts.map(([name, , check]) => h("li", null, h("b", null, name), " " + check))),
       h("p", { class: "aside" }, takeaway),

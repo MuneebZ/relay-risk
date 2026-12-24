@@ -24,15 +24,22 @@ function fill(node, ...children) {
 function draw(tag, props, ...children) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
-  node.append(...children);
+  node.append(...children.filter(Boolean));
   return node;
 }
-const arrow = (back) =>
+// The same open head as the path figure. The shaft meets the tip and the caps are round.
+const arrow = (way) =>
   draw(
     "svg",
-    { class: "arrow", viewBox: "0 0 16 10", width: 16, height: 10, "aria-hidden": "true" },
-    draw("path", { d: back ? "M15 5H1.500M5.5 1l-4 4 4 4" : "M1 5h13.500M10.5 1l4 4-4 4" }),
+    { class: "arrow", viewBox: "0 0 24 24", width: 20, height: 20, "aria-hidden": "true" },
+    draw("path", { d: way === "back" ? "M21 12H3m7-7-7 7 7 7" : "M3 12h18m-7-7 7 7-7 7" }),
   );
+// The arrow stays with the last word when a link wraps.
+function go(text, to) {
+  const words = text.split(" ");
+  const last = h("span", null, words.pop(), arrow());
+  return h("a", { class: "go", href: to }, words.length > 0 && words.join(" ") + " ", last);
+}
 const pressed = (node, state) => node.setAttribute("aria-pressed", String(state));
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -166,9 +173,7 @@ function confirmExport({ rows, name, payload }) {
 // The public examples sit side by side. Say so when a reader moves between them.
 function companion(label) {
   const page = document.body.dataset.companion;
-  return /^[a-z]+\.html$/.test(page)
-    ? h("a", { class: "go", href: page + "#switched" }, label, arrow())
-    : null;
+  return /^[a-z]+\.html$/.test(page) ? go(label, page + "#switched") : null;
 }
 function announceSwitch(text) {
   if (location.hash !== "#switched" || !document.body.dataset.companion) return;

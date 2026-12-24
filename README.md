@@ -6,16 +6,16 @@ Relay ranks assessed vulnerabilities in AI agents, enterprise software and indus
 
 [**Try the example**](https://muneebz.github.io/relay-risk/) · [**Integrate Relay**](docs/integrate.md) · [Real KEV records](https://muneebz.github.io/relay-risk/inbox.html) · [Scoring](docs/methodology.md) · [Evaluation](docs/evaluation.md)
 
-[![A finding in Relay. Four numbered steps run from a closed job note to a possible delayed safety check, with a proposed control marked between the agent and the queued job.](docs/queue.png)](https://muneebz.github.io/relay-risk/#findings/R-01)
+[![A finding in Relay. Three numbered steps run level along a solid line, with a proposed control marked on the second link. A dashed line then drops below a rule to a fourth step, a possible delayed safety check, beside the question that would settle it.](docs/queue.png)](https://muneebz.github.io/relay-risk/#findings/R-01)
 
 ## Ninety seconds with the example
 
 A fictional cold store has nine findings and five units of maintenance effort. An internal dispatch agent can carry an old instruction into the next shift. A public supplier gateway can return another tenant's records. Which goes first?
 
 1. **Open R-01.** The agent ranks higher, at 112.1 points against 104.4. The gateway is easier to reach. The agent can affect safety, and that weighs more.
-2. **Follow the thread.** Solid links have evidence. The dashed one is a possible outcome with a question to settle. The orange mark shows where a proposed control would act. Remove it and nothing else moves.
+2. **Follow the path.** It runs level while the assessment supports it. At the last link it drops below a rule, where the page asks what would settle it. The orange bar shows where a proposed control would act. Hide it and the assessment stays the same.
 3. **Open Plan.** Five units would cover both urgent findings. At two, R-01 drops out. The page names the dropped work, its owner and the check it would need.
-4. **Open R-04.** Two ratings have no evidence, so Relay shows a range, uses the upper end and leaves a gap in the path.
+4. **Open R-04.** Two ratings have no evidence, so Relay shows a range, uses the upper end and leaves a gap where the last link would be.
 
 The cold store and its advisories are invented. The [KEV page](docs/inbox.html) holds 30 real entries from CISA's 23 December 2026 catalogue, captured the next day. The two are never joined, and neither page refreshes itself.
 
@@ -62,7 +62,7 @@ uv run python tools/build_demo.py && uv run python tools/build_inbox.py
 uv run --with playwright python tools/check_browser.py
 ```
 
-Edit the sources in `src/relay/ui`, never the built pages in `docs`. The browser check needs Chromium, from `uv run --with playwright playwright install chromium` or a path in `CHROME`. See the [file map](docs/tree.md), the [test audit](docs/validation.md), the [backlog](docs/backlog.md) and the [changelog](CHANGELOG.md).
+Edit the sources in `src/relay/ui`, never the built pages in `docs`. The browser check needs Chromium, from `uv run --with playwright playwright install chromium` or a path in `CHROME`. See the [design notes](DESIGN.md), the [file map](docs/tree.md), the [test audit](docs/validation.md), the [backlog](docs/backlog.md) and the [changelog](CHANGELOG.md).
 
 ## Licences and credits
 

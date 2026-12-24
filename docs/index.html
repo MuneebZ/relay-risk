@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eRsQFHJtVLJrMmgHK4cqBh3ILsPnYz/i2QwmbaT4udM='; style-src 'sha256-umY3YKKmU67XkjZy1R3rMLsl431gGtuiSDm5YfcWwvk='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xve2VvgL2LrNm3NdMj0eXtA9tK9/aiO6jq4It3pIUKI='; style-src 'sha256-ifBox+F+3cfRBF+ikWG72bHlywKQtJUpMVjgSXXiQuw='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="color-scheme" content="dark light">
 <title>Relay</title>
 <style>/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
@@ -61,6 +61,7 @@ svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .between:has(#path) {row-gap:12px}
 .between h2 {white-space:nowrap}
 #switched {margin:0 0 1.4rem}
+.lede+.note,#warnings .note {margin-top:1.1rem}
 .note {border-left:2px solid var(--edge);padding-left:.9rem;font-size:.95rem;max-width:75ch}
 .aside {border-top:1px solid var(--rule);padding:.8rem 0;margin:0;font-size:.95rem}
 p+.aside {margin-top:1.1rem}
@@ -72,16 +73,26 @@ code.block {margin-top:1.4rem;color:var(--ink);font-size:.86rem}
 /* Controls. Quiet until used. */
 button,select,input[type=search] {font:500 .94rem/1.2 var(--text);color:var(--ink);background:var(--paper);border:1px solid var(--edge);min-height:44px;transition:color .15s,border-color .15s}
 button {border-radius:3rem;padding:.5rem 1.1rem;cursor:pointer}
-select,input[type=search] {width:100%;border-width:0 0 1px;border-radius:0;padding:.4rem 0}
+select,input[type=search] {appearance:none;width:100%;border-width:0 0 1px;border-radius:0;padding:.4rem 0}
+/* Two short strokes make the chevron. An image would need a wider content policy. */
+select {--stroke:transparent 38%,currentColor 40% 60%,transparent 62%;padding-right:1.4rem;text-overflow:ellipsis;cursor:pointer;background:linear-gradient(45deg,var(--stroke)) calc(100% - 8px) 55%/6px 6px no-repeat,linear-gradient(-45deg,var(--stroke)) calc(100% - 3px) 55%/6px 6px no-repeat var(--paper)}
+select option {color:var(--ink);background:var(--paper)}
 input[type=search]::placeholder {color:var(--muted);opacity:1}
 button:hover:not(:disabled),select:hover {border-color:var(--orange);color:var(--orange)}
 button:disabled {color:var(--muted);border-color:var(--rule);cursor:default}
 button[aria-pressed=true] {border-color:var(--ink)}
 .quiet {display:inline-flex;align-items:center;gap:.6rem;font:400 .88rem/1.2 var(--mono)}
-.quiet svg,.go .arrow,.back .arrow {color:var(--orange)}
-.go {display:inline-flex;align-items:center;gap:.6rem;min-height:44px;font:400 .88rem/1.4 var(--mono);text-decoration:none;color:var(--orange)}
-.go:hover {color:var(--ink)}
-.go .arrow {flex:none}
+.arrow {flex:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:translate .16s cubic-bezier(.22,1,.36,1)}
+.quiet svg,.back .arrow {color:var(--orange)}
+.quiet svg,.back .arrow,.go .arrow {width:1.15rem;height:1.15rem}
+.go {display:inline-block;padding-block:.75rem;font:400 .88rem/1.45 var(--mono);text-decoration:none;color:var(--orange)}
+.go span {white-space:nowrap}
+.go .arrow {margin-left:.55rem;vertical-align:-.26em}
+a.go:hover {color:var(--ink)}
+@media(hover:hover) {
+  .go:hover .arrow {translate:3px}
+  .back:hover .arrow {translate:-3px}
+}
 
 .header {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-block:1.05rem;border-bottom:1px solid var(--rule)}
 .brand {display:flex;align-items:center;gap:.7rem;width:fit-content;font:640 1.6rem/1 var(--display);letter-spacing:-.045em;color:var(--ink);text-decoration:none}
@@ -94,7 +105,7 @@ button[aria-pressed=true] {border-color:var(--ink)}
 .footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 2rem;margin-top:5rem;padding-block:1.3rem 2rem;border-top:1px solid var(--rule);color:var(--muted);font:400 .82rem/1.6 var(--mono)}
 .footer a {display:inline-flex;align-items:center;min-height:32px;color:var(--muted)}
 .footer .links {display:flex;flex-wrap:wrap;gap:0 1.6rem}
-main {padding-top:2.4rem;min-height:70vh}
+main {padding-top:1.9rem;min-height:70vh}
 .crumbs {display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .85rem;margin:0 0 1.3rem;font-size:.84rem;color:var(--muted)}
 .crumbs b {font-weight:400;color:var(--ink);border:1px solid var(--edge);border-radius:2rem;padding:.05rem .7rem}
 .crumbs i {width:1.7rem;border-top:1px solid var(--edge)}
@@ -105,13 +116,8 @@ main {padding-top:2.4rem;min-height:70vh}
 .major,.minor,.twin>section,.filterbox {border-top:1px solid var(--rule);padding-top:1.7rem}
 .major {position:relative}
 .major::before {content:"";position:absolute;top:-2px;left:0;width:1.6rem;height:4px;background:var(--silver);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
-.split {display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);column-gap:4.5%;margin-top:2.6rem;align-items:start}
-.finding {grid-template:"path why" auto "sides why" 1fr/minmax(0,1.72fr) minmax(0,1fr)}
-.finding>.major {grid-area:path}
-.finding>.minor {grid-area:why}
-.sides {grid-area:sides;margin-top:2.6rem}
-.sides {border-top:1px solid var(--rule);padding-top:1.4rem}
-.sides h2 {font-size:1.25rem}
+.split {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:5.5%;margin-top:3rem;align-items:start}
+.sides {margin-top:3rem;border-top:1px solid var(--rule);padding-top:1.7rem}
 .sides .more {margin-top:1.2rem}
 .id {white-space:nowrap}
 .claims {margin-top:1rem;font-size:.95rem;table-layout:fixed}
@@ -162,7 +168,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .queue thead :nth-child(4) {width:4.6rem}
 .queue thead :nth-child(5) {width:7rem}
 .queue thead :nth-child(6) {width:6rem}
-.queue thead :nth-child(7) {width:6rem}
+.queue thead :nth-child(7) {width:6.4rem}
 .queue tbody tr {position:relative;border-top:1px solid var(--rule)}
 .queue tbody :is(td,th) {padding:.85rem 1.2rem .9rem 0}
 .queue th a {font:620 1.06rem/1.3 var(--display);letter-spacing:-.014em;text-decoration:none}
@@ -178,21 +184,29 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .queue .num,.queue thead :nth-child(n+4) {text-align:right;font-family:var(--mono);padding-right:1.2rem}
 .queue .num {font-size:.94rem;color:var(--muted);white-space:nowrap}
 .queue .points {color:var(--ink)}
-.queue .in,.queue thead :last-child {text-align:right;padding-right:0;font:.86rem var(--mono)}
+.queue .in,.queue thead :last-child {text-align:right;padding-right:0;font-family:var(--mono)}
+.queue .in {font-size:.86rem}
 .tags {color:var(--prose)}
 .none {color:var(--muted)}
 .empty {padding:3rem 0;border-top:1px solid var(--rule)}
 
 /* One finding */
 .decision {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem 3rem;align-items:end}
-.decision h1 {font-size:clamp(2.2rem,5.3vw,4.3rem);line-height:1.02;letter-spacing:-.052em;max-width:16ch;margin-left:-.03em}
+.decision h1 {font-size:clamp(2.2rem,4.9vw,3.9rem);line-height:1.02;letter-spacing:-.052em;max-width:16ch;margin-left:-.03em}
 .decision h1.long {font-size:clamp(1.9rem,3.9vw,3.1rem);max-width:24ch}
 .stop {color:var(--orange)}
 .facts {margin-top:1.1rem;font-size:1.08rem;word-spacing:.06em}
 .score {display:grid;justify-items:end;margin:0;font:400 1.02rem/1.4 var(--mono);color:var(--ink)}
+.score .ahead {max-width:20rem;color:var(--ink);text-align:right;text-wrap:balance}
 .score strong {font:640 clamp(2.4rem,4.7vw,4rem)/1 var(--display);letter-spacing:-.05em;margin:.15rem .05em .5rem 0}
 #path {margin-block:-10px;width:auto;max-width:14rem;border:0;color:var(--orange);font:400 .86rem var(--mono);text-align:right;cursor:pointer}
-.outcome {max-width:58ch}
+.path {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:5.5%;align-items:start;margin-top:2.1rem}
+.path>* {grid-column:1/-1}
+.path>.outcome {grid-column:1}
+.path>.legends {grid-column:2}
+.outcome {max-width:58ch;font-size:1.08rem}
+.legends .legend {margin-top:.8rem}
+.legends .caption {margin-top:.5rem}
 .values {margin:1.2rem 0 0}
 .values>div {display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--rule);padding:.65rem 0}
 .values dd {margin:0;font-family:var(--mono);white-space:nowrap}
@@ -211,70 +225,96 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .against thead a {display:inline-block;min-width:24px;padding:.2rem 0;color:inherit}
 .against .decisive :is(td,th) {color:var(--ink);font-weight:600}
 .against tbody tr:last-child :is(td,th) {color:var(--ink);border-top:1px solid var(--rule)}
-.proposals {border-top:1px solid var(--rule);padding-top:1.3rem}
-.control {padding:.2rem 0 1.3rem}
-.control+.control {border-top:1px solid var(--rule);padding-top:1.1rem}
-.control button {margin-top:.8rem}
-.control.on button {border-color:var(--ink)}
-.question {border-top:1px solid var(--rule);margin-top:1.6rem;padding-top:1.2rem}
+.control {border-top:1px solid var(--rule)}
+.control:first-of-type {margin-top:1.1rem}
+.control:last-of-type {border-bottom:1px solid var(--rule);margin-bottom:.7rem}
+.pick {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.1rem 1.2rem;width:100%;padding:.95rem 0 1rem;border:0;border-radius:0;background:none;text-align:left}
+.pick b {font:620 1.14rem/1.3 var(--display);letter-spacing:-.018em}
+.pick .mono {grid-area:2/1;line-height:1.5}
+.pick .act {grid-area:1/2/3/3;align-self:center;color:var(--orange);font:400 .88rem/1.4 var(--mono)}
+.pick:hover b {color:var(--orange)}
+.pick:hover .act {color:var(--ink)}
+/* The same blade that marks the line, so the choice and the mark read as one thing. */
+.control.on b::before {content:"";display:inline-block;width:.62em;height:1em;margin-right:.55em;vertical-align:-.12em;background:var(--orange);clip-path:polygon(62% 0,100% 0,38% 100%,0 100%)}
+.control .detail {display:none;padding-bottom:1.4rem}
+.control.on .detail {display:block}
+.detail>p {margin-top:0}
+.question {border-top:1px solid var(--rule);margin-top:1.8rem;padding-top:1.3rem}
 .question .strong {margin:0;font-size:1.08rem}
 .onward {display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 1.2rem;margin-top:2.5rem;color:var(--muted);font:400 .88rem var(--mono)}
 
-/* The thread. Narrow screens and paper get the list. Wide screens get the drawing. */
-.drawing {container-type:inline-size;margin-top:1.4rem}
-.thread {list-style:none;margin:0;padding:0}
-.step {--dot:1.9rem;position:relative;padding-left:3rem}
-.thread :is(.knot,.edge) {border:0;background:none;text-align:left;border-radius:0;min-height:0;padding:0;color:var(--ink);font:inherit}
-.knot {position:relative;display:block;width:100%;padding:.35rem 0 .8rem!important}
-.knot i {position:absolute;z-index:2;font-style:normal;top:.35rem;left:-3rem;width:var(--dot);height:var(--dot);display:grid;place-items:center;border:1.5px solid var(--thread);border-radius:50%;background:var(--paper);font:400 .84rem var(--mono)}
+/* The path. The list flows down the page by itself. Across, every step takes a column and shares its
+   rows with the rest: control, verb and circle, then the rule, then the same three again. */
+.drawing {position:relative;container-type:inline-size;margin-top:1.7rem}
+.thread {--d:2rem;--in:1.6rem;list-style:none;margin:0;padding:0}
+.step {position:relative;min-width:0;padding-left:calc(var(--d) + 1rem)}
+.step.open {padding-left:calc(var(--d) + var(--in) + 1rem)}
+.thread :is(.knot,.edge) {position:relative;border:0;background:none;text-align:left;border-radius:0;min-height:0;padding:0;color:var(--ink);font:inherit}
+.knot {display:block;width:100%}
+.knot i {position:absolute;top:-.18rem;left:calc(-1*var(--d) - 1rem);width:var(--d);height:var(--d);display:grid;place-items:center;border:1.5px solid var(--thread);border-radius:50%;background:var(--paper);font:400 .86rem var(--mono);font-style:normal}
 .knot.assessed i {background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.knot b {display:block;font:600 1.02rem/1.3 var(--display);letter-spacing:-.012em}
-.step[data-in=dashed] .knot i,.step[data-in=none] .knot i {border-style:dashed}
-.step[data-in=none] .knot i {border-color:var(--edge);color:var(--muted)}
-.into {position:relative;display:flow-root}
-.into::before,.knot::after {content:"";position:absolute;left:calc(var(--dot)/2 - 3rem - .75px);border-left:1.5px solid var(--thread)}
-.into::before {top:0;bottom:-.35rem}
-.knot::after {top:calc(.35rem + var(--dot));bottom:0}
-[data-in=dashed] .into::before,[data-out=dashed] .knot::after {border-left-style:dashed}
-[data-in=none] .into::before,[data-out=none] .knot::after {display:none}
-.edge {display:inline-flex;gap:.7rem;align-items:baseline;min-height:32px!important;margin:0 0 .3rem;color:var(--muted)!important;font:400 .84rem/1.4 var(--mono)!important}
-.edge small {display:inline;font-size:.78rem}
-.strand,.tip,.cut,.gap {display:none}
-.callout {position:relative;margin:-.1rem 0 .7rem;color:var(--orange);font:600 .98rem/1.35 var(--display)}
-.callout small {color:var(--orange);font:400 .8rem/1.5 var(--mono)}
-.callout::before {content:"";position:absolute;left:calc(var(--dot)/2 - 3rem - .72rem);top:.7rem;width:1.5rem;height:5px;background:var(--orange);transform:rotate(-24deg);box-shadow:0 0 0 3px var(--paper)}
-.thread button:hover b,.thread .edge:hover {color:var(--orange)!important}
-.thread [aria-pressed=true] b,.edge[aria-pressed=true]>span:first-child {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em;color:var(--ink)}
+.open .knot i {border-style:dashed}
+.knot b {display:block;font:600 1.08rem/1.35 var(--display);letter-spacing:-.014em}
+.knot small {font-size:.9rem;line-height:1.45}
+.into {padding:.95rem 0 1.15rem}
+.edge {display:inline-block;min-height:28px!important;color:var(--prose)!important;font:400 .86rem/1.4 var(--mono)!important}
+.edge small {display:inline-block;white-space:nowrap;font:inherit;color:var(--muted)}
+.callout {display:none;margin:.7rem 0 .2rem;color:var(--orange);font:600 1.02rem/1.3 var(--display);letter-spacing:-.012em;overflow-wrap:anywhere}
+.callout.on {display:block}
+.callout small {color:var(--orange);font:400 .8rem/1.5 var(--mono);letter-spacing:0}
+.ask {margin:.9rem 0 .3rem;padding-top:1.1rem}
+.ask .strong {margin:0;font-size:1.1rem;line-height:1.45;max-width:32rem;text-wrap:pretty}
+.ask .muted {margin-top:.35rem;max-width:34rem}
+.wires {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--thread)}
+.wires .on {color:var(--ink);stroke-width:2.4}
+.wires .shore {stroke:var(--edge);stroke-width:1}
+.wires text {font:640 1.9rem var(--display);text-anchor:middle;dominant-baseline:central;fill:var(--muted);stroke:var(--paper);stroke-width:14;paint-order:stroke}
+.wires text.on {fill:var(--ink);stroke-width:14}
+.wires .hit {stroke:transparent;stroke-width:26;pointer-events:stroke;cursor:pointer}
+.wires .veil {stroke:#fff;stroke-width:24;stroke-linecap:butt}
+.wires .halo {fill:var(--paper);stroke:none}
+.wires .blade {fill:var(--orange);stroke:none}
+.wires .lead {stroke:var(--orange);stroke-width:1.5}
+.thread button:hover b,.thread button.edge:hover {color:var(--orange)!important}
+.thread:not(.across) button.edge::after {content:"+";margin-left:.7em;color:var(--orange);font-size:1.05rem}
+.thread:not(.across) button.edge[aria-pressed=true]::after {content:"−"}
+.edge[aria-pressed=true]>span:first-child,.thread [aria-pressed=true] b {color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
+.reading {position:relative}
+.reading .verb {color:var(--muted)}
+.reading h3 {font-size:1.35rem;letter-spacing:-.026em}
+.step .reading {margin:.5rem 0 1rem;padding:.2rem 0 .4rem 1rem;border-left:2px solid var(--ink)}
+.step .reading .pairs {margin-top:.6rem}
+.step>.reading {margin-bottom:.2rem}
 
 /* Paper always gets the list. */
 @media screen {
-@container (min-width:40rem) {
-  .wide {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));height:18.6rem;margin-inline:-.6rem}
-  .wide.tall {height:21rem}
-  .wide .step {--dot:3.1rem;padding:0;position:relative}
-  .wide .into {display:contents}
-  .wide .into::before,.wide .knot::after {display:none}
-  .wide .strand {display:block;position:absolute;left:-50%;top:0;width:100%;height:100%;color:var(--thread);overflow:visible;pointer-events:none}
-  .strand path {vector-effect:non-scaling-stroke;stroke-width:1.6}
-  [data-in=dashed] .strand path {stroke-dasharray:6 6}
-  .wide .tip {display:block;position:absolute;top:calc(var(--y) - 4px);left:calc(50% - var(--dot)/2 - 9px);width:8px;height:8px;border:solid var(--thread);border-width:1.6px 1.6px 0 0;transform:rotate(45deg);background:none}
-  .wide .knot {position:absolute;top:calc(var(--y) - var(--dot)/2);left:0;padding:0 .5rem!important;text-align:center}
-  .wide .knot i {position:relative;top:0;left:0;margin:0 auto .55rem;font-size:.98rem}
-  .wide .knot small {max-width:9rem;margin-inline:auto;font-size:.82rem;line-height:1.4;text-wrap:balance}
-  .wide .edge {position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .7rem);margin:0;display:block;width:max-content;max-width:calc(50% - .2rem);min-height:24px!important;font-size:.8rem!important;line-height:1.3!important;text-wrap:balance;overflow-wrap:normal}
-  .wide .edge small {display:block;white-space:nowrap}
-  .wide.tall .knot small {max-width:none}
-  .wide [data-slope=down] .edge {left:.85rem}
-  .wide [data-slope=up] .edge {right:calc(100% + .85rem);text-align:right}
-  .wide .gap {display:block;position:absolute;left:0;top:calc(var(--mid) - .9rem);width:1.2rem;margin-left:-.6rem;text-align:center;color:var(--muted);font:640 1.4rem/1.8rem var(--display)}
-  .wide .cut {display:block;position:absolute;z-index:1;left:-3px;top:calc(var(--mid) - 1.05rem);width:6px;height:2.1rem;background:var(--orange);box-shadow:0 0 0 3px var(--paper);transform:rotate(28deg)}
-  .wide [data-slope=up] .cut {transform:rotate(-28deg)}
-  .wide .callout {pointer-events:none;position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .5rem);height:6.2rem;margin:0;padding:0 .8rem;width:max-content;max-width:17rem;line-height:1.25}
-  .wide [data-slope=down] .callout {left:-1px;border-left:2px solid var(--orange)}
-  .wide [data-slope=down] .last,.wide .step:nth-child(2) .callout {max-width:100%}
-  .wide [data-slope=up] .callout {right:calc(100% - 1px);border-right:2px solid var(--orange);text-align:right}
-  .wide .callout::before {display:none}
+  .across {--d:clamp(2rem,var(--c)*.14,2.4rem);--gap:1.4rem;--w:min(100cqw,var(--n)*26rem);--c:calc(var(--w)/var(--f));display:grid;grid-template:auto auto auto var(--shore,0) auto auto auto/var(--cols);max-width:var(--w)}
+  .across .step.step {display:grid;grid-row:1/-1;grid-template:subgrid/minmax(0,1fr);padding:0;max-width:calc(var(--c) - var(--gap))}
+  .across .into {display:contents}
+  .across :is(.edge,.callout,.ask,.knot) {grid-column:1}
+  .across .knot {grid-row:3;align-self:start}
+  .across .knot i {position:static;margin-bottom:.75rem}
+  .across :is(.edge,.callout) {position:relative;left:calc(var(--c)*-1*var(--p) + var(--d) + 8px)}
+  .across .edge {grid-row:2;align-self:end;justify-self:start;width:max-content;max-width:calc(var(--c) - var(--d) - 16px);min-height:24px!important;margin-bottom:calc(10px - var(--d)/2);z-index:1}
+  .across .open[data-link=unknown]:not(.crossing) .edge {margin-bottom:calc(20px - var(--d)/2)}
+  .across .callout {grid-row:1;align-self:start;width:max-content;max-width:calc(var(--c)*var(--room) - var(--d) - 1rem);margin:0 0 .95rem}
+  .across .callout.tied {padding-left:var(--at);max-width:calc(var(--c)*var(--room) - 1.2rem + var(--at))}
+  .across .callout.end.tied {max-width:calc(var(--c)*var(--room) - var(--d))}
+  .across:has(.open) {--shore:1.7rem}
+  .across .open .callout {grid-row:5;margin-top:1.1rem}
+  .across .open .edge {grid-row:6;margin-top:1.4rem}
+  .across .open .knot {grid-row:7}
+  .across .crossing:last-child .knot {margin-top:1.9rem}
+  .across .crossing .callout {grid-row:1;margin-top:0}
+  .across .crossing .edge {grid-row:2;margin-top:0}
+  .across .ask {grid-row:5/8;align-self:start;position:relative;left:calc(var(--c)*-1*var(--x));width:calc(var(--c)*var(--x) - 4rem);margin:0;padding-top:1.25rem}
+  .drawing+.reading {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:5.5%;margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--rule)}
+  .drawing+.reading::before {content:"";position:absolute;top:-2px;left:0;width:1px;height:3px;background:var(--ink);transform-origin:0;transform:translateX(var(--from)) scaleX(var(--span))}
+  .drawing+.reading .pairs {margin-top:0}
 }
+.drawing+.reading.live::before {transition:transform .2s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce) {
+  *,::before,::after {transition:none!important}
 }
 .legend {display:flex;flex-wrap:wrap;gap:.3rem 1.6rem;list-style:none;margin:1.1rem 0 0;padding:0;font:400 .8rem/1.5 var(--mono);color:var(--muted)}
 .legend li {display:flex;align-items:center;gap:.6rem}
@@ -282,56 +322,53 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .legend .possible::before {border-top-style:dashed}
 .legend .unknown::before {content:"?";width:auto;border:0}
 .legend .assessed::before {width:.8rem;height:.8rem;border:0;border-radius:50%;background:var(--ink)}
-.legend .proposed::before {margin-left:.25rem;width:4px;height:1rem;border:0;background:var(--orange);transform:rotate(28deg)}
+.legend .proposed::before {width:.6rem;height:1rem;border:0;background:var(--orange);clip-path:polygon(62% 0,100% 0,38% 100%,0 100%)}
 .caption {font-size:.8rem;line-height:1.6;color:var(--muted);margin-top:.8rem}
-.reading {border-top:1px solid var(--rule);margin-top:1.5rem;padding-top:1.3rem}
-.reading .verb {color:var(--muted)}
-.reading h3 {font-size:1.45rem;letter-spacing:-.028em}
-@media(prefers-reduced-motion:no-preference) {
-  .fresh .strand {animation:pull .4s cubic-bezier(.3,.7,.2,1) backwards}
-  .placed .cut {animation:cut .16s ease-out}
-  @keyframes pull {from {clip-path:inset(0 100% 0 0)}}
-  @keyframes cut {from {clip-path:inset(0 0 100% 0)}}
-}
-
 /* Plan */
-.dial {display:block;margin-top:1.2rem;font-size:.95rem;color:var(--prose)}
-.dial>span {display:flex;justify-content:space-between}
-.dial output {font-family:var(--mono);color:var(--ink)}
-.dial.budget output {color:var(--orange)}
-input[type=range] {appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(var(--edge),var(--edge)) center/100% 2px no-repeat;cursor:ew-resize}
-input[type=range]:focus-visible {outline-offset:-4px}
-input[type=range]::-webkit-slider-thumb {appearance:none;width:17px;height:24px;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
-input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radius:0;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
-.budget input::-webkit-slider-thumb {background:var(--orange)}
-.budget input::-moz-range-thumb {background:var(--orange)}
-.weave {position:relative;--key:18rem;margin-top:1.5rem;padding-bottom:1.8rem}
-.weft {display:flex;align-items:center;height:2.15rem}
-.key {flex:none;display:flex;gap:.9rem;width:var(--key);padding-right:1.2rem}
-.key .mono {flex:none;min-width:var(--id);white-space:nowrap}
-.key .name {min-width:0;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.long .key .mono {max-width:60%;overflow:hidden;text-overflow:ellipsis}
-.run {flex:1;min-width:0}
-.dial small {margin-top:-.3rem}
-@media(min-width:80rem) {.weave {--key:22rem}}
-@media(min-width:48rem) and (max-width:79.99rem) {
-  .weave:not(.long) .weft {height:2.75rem}
-  .weave:not(.long) .name {white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-}
+.coverage {margin-top:2.1rem}
+.coverage>.muted {max-width:75ch}
+.weave {position:relative;--key:18rem;margin-top:1.6rem}
+.weave .key {flex:none;width:var(--key);padding-right:1.6rem}
+.weave .run {position:relative;flex:1;min-width:0}
+.weft,.axis,.dial {display:flex;align-items:center}
+.weft {height:2.15rem}
+.weft .key {display:flex;gap:.9rem}
+.weft .mono {flex:none;min-width:var(--id);white-space:nowrap}
+.weft .name {min-width:0;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.long .weft .mono {max-width:60%;overflow:hidden;text-overflow:ellipsis}
 .weft.changed .name {color:var(--ink)}
 .run svg {display:block;width:100%;height:1.2rem;color:var(--thread)}
 .run path {vector-effect:non-scaling-stroke;stroke-width:2.6}
 .run .rest {stroke:var(--edge);stroke-width:1;stroke-dasharray:1 5}
 .changed .run svg {color:var(--ink)}
-.rules,.axis {position:absolute;left:var(--key);right:0}
-.rules {top:-.3rem;bottom:1.5rem;pointer-events:none}
-.rule {position:absolute;top:0;bottom:0;border-left:2px solid var(--orange)}
-.rule.other {border-left:2px dashed var(--ink)}
-.axis {bottom:0;height:1.4rem;font:.82rem var(--mono);color:var(--muted)}
-.axis span {position:absolute;transform:translateX(-50%)}
+.axis {height:1.8rem;font:.82rem var(--mono);color:var(--muted)}
+.axis .run span {position:absolute;transform:translate(-50%,-50%)}
 .axis .budget {color:var(--orange)}
 .axis .other {color:var(--ink)}
-.axis .tight {display:none}
+/* The dashed line runs on to the second slider. The planned one stops at the first. */
+.rules {position:absolute;left:var(--key);right:0;top:1.9rem;bottom:0;pointer-events:none}
+.rule {position:absolute;top:0;border-left:2px solid var(--orange);margin-left:-1px}
+.rule.budget {bottom:6.4rem}
+.rule.other {bottom:1.9rem;border-left:2px dashed var(--ink)}
+.dial {--thumb:17px;height:4.5rem}
+.dial .key {display:grid;grid-template-columns:1fr auto;gap:0 1rem;font-size:.98rem}
+.dial output {font-family:var(--mono)}
+.dial small {grid-column:1/-1}
+.dial.budget {margin-top:.5rem}
+.dial.budget output {color:var(--orange)}
+.dial .run input {margin-left:calc(50%/var(--last) - var(--thumb)/2);width:calc(100%*(var(--last) - 1)/var(--last) + var(--thumb))}
+input[type=range] {appearance:none;display:block;height:44px;margin:0;background:linear-gradient(var(--edge),var(--edge)) center/100% 1px no-repeat;cursor:ew-resize}
+input[type=range]:focus-visible {outline-offset:-4px}
+input[type=range]::-webkit-slider-thumb {appearance:none;width:17px;height:24px;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radius:0;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.budget input::-webkit-slider-thumb {background:var(--orange)}
+.budget input::-moz-range-thumb {background:var(--orange)}
+.terms {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:.2rem 5.5%;margin-top:1rem}
+@media(min-width:80rem) {.weave {--key:24rem}}
+@media(min-width:48rem) and (max-width:61.99rem) {
+  .weave:not(.long) .weft {height:2.75rem}
+  .weave:not(.long) .name {white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
 #changes {margin-top:3rem}
 .changes {margin-top:1rem}
 .changes tbody tr {border-top:1px solid var(--rule)}
@@ -358,7 +395,8 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 /* Records */
 #view-inbox .major {margin-top:2.4rem}
 .group {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.72fr);column-gap:4.5%;border-top:1px solid var(--rule);padding:1.3rem 0;margin-top:1.2rem}
-.group .claim:first-child {border:0;padding-top:0}
+.group .eyebrow+.claim {border:0;padding-top:.2rem}
+.group .to .mono {margin-top:.3rem}
 .entry {border-top:1px solid var(--rule)}
 .entry:last-of-type {border-bottom:1px solid var(--rule)}
 .entry>summary::after {justify-self:end}
@@ -384,9 +422,12 @@ dialog h3 {margin-top:1.3rem}
   .queue .cvss,.queue .ai,.queue thead :nth-child(4),.queue thead :nth-child(5) {display:none}
 }
 @media(max-width:61.99rem) {
-  .split,.twin,.group {grid-template:none;grid-template-columns:minmax(0,1fr)}
-  .split.finding>* {grid-area:auto}
+  .split,.twin,.group,.path,.drawing+.reading {grid-template-columns:minmax(0,1fr)}
   .split>*+*,.twin>*+*,.group>*+* {margin-top:2.2rem}
+  .drawing+.reading .pairs {margin-top:.9rem}
+  .path>* {grid-column:1!important}
+  .path>.legends {order:1;margin-top:1.6rem}
+  .path>.question {order:2}
 }
 @media(max-width:47.99rem) {
   .shell {width:calc(100% - 2.5rem)}
@@ -406,12 +447,19 @@ dialog h3 {margin-top:1.3rem}
   .queue .in {grid-area:3/2/4/4;text-align:left;margin-top:.35rem;color:var(--muted)}
   .queue .label {position:static;clip-path:none}
   .weave {--key:3.1rem}
-  .key {padding:0}
-  .key .name {display:none}
+  .weave .key {padding:0}
+  .weft .name,.axis .key {visibility:hidden;width:0}
+  .axis .key {width:var(--key)}
   .weave.long {--key:0rem}
   .long .weft {display:block;height:3rem}
-  .long .key {position:relative;z-index:1;width:fit-content;max-width:100%;background:var(--paper);padding-right:.6rem}
-  .long .key .mono {max-width:100%}
+  .long .weft .key {position:relative;z-index:1;width:fit-content;max-width:100%;background:var(--paper);padding-right:.6rem}
+  .long .weft .mono {max-width:100%}
+  /* The label takes its own line, and the handle stays under the chart. */
+  .dial {display:block;height:6.6rem;padding-top:.7rem}
+  .dial .key {position:relative;z-index:1;width:auto;background:var(--paper)}
+  .dial .run {margin-left:var(--key)}
+  .rule.budget {bottom:8.4rem}
+  .rule.other {bottom:1.6rem}
   .changes thead {position:absolute;clip-path:inset(50%)}
   .changes,.changes tbody {display:block}
   .changes tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1rem;padding:.8rem 0}
@@ -422,7 +470,6 @@ dialog h3 {margin-top:1.3rem}
   .entry .unknown {grid-area:3/1}
   .pairs>div {grid-template-columns:6.4rem minmax(0,1fr);gap:.1rem .8rem}
   .onward {justify-content:flex-start}
-  .knot {padding-bottom:.5rem!important}
   .changes [data-at]::before {content:attr(data-at);display:block;color:var(--muted);font-size:.8rem}
   .claims tbody tr {display:grid;grid-template-columns:1fr 1fr;padding:.6rem 0}
   .claims tbody th {grid-column:1/3}
@@ -443,20 +490,27 @@ dialog h3 {margin-top:1.3rem}
   .pairs dd {font-size:.92rem}
 }
 @media(forced-colors:active) {
-  .cut,.callout::before,.legend .proposed::before,input[type=range] {forced-color-adjust:none}
+  .wires,.legend .proposed::before,.control.on b::before,input[type=range] {forced-color-adjust:none}
+  .wires {--paper:Canvas;--ink:CanvasText;--muted:CanvasText;--edge:CanvasText;--orange:Highlight}
   .knot.assessed i,.legend .assessed::before {forced-color-adjust:none;background:CanvasText;color:Canvas;border-color:CanvasText}
   input[type=range] {--ink:CanvasText;--edge:CanvasText;--orange:Highlight}
-  .strand,.run svg,.changed .run svg {color:CanvasText}
+  .wires,.run svg,.changed .run svg {color:CanvasText}
   .urgent .band span {border-color:CanvasText}
   .score strong {line-height:1.2}
 }
 @media print {
   :root {color-scheme:light;--paper:#fff;--ink:#111;--prose:#222;--muted:#444;--thread:#333;--rule:#bbb;--edge:#777;--orange:#a83a00;--silver:#111}
-  .header nav,.header>.quiet,.skip,.filterbox,.control button,.go,.onward,#path,.try,.pages,.footer .links {display:none!important}
+  .header nav,.header>.quiet,.skip,.filterbox,.pick .act,.go,.onward,#path,.try,.pages,.footer .links,.wires {display:none!important}
   .split,.twin {display:block}
+  .control .detail {display:block}
+  .into {position:relative}
+  .into::before {content:"";position:absolute;top:.2rem;bottom:.45rem;left:calc(var(--d)/-2 - 1rem);border-left:1.5px dashed var(--thread)}
+  [data-link=supported] .into::before {border-left-style:solid}
+  [data-link=unknown] .into::before {content:"?";border:0;margin-left:-.35rem;font:640 1.4rem/1 var(--display)}
+  .drawing+.reading {margin-top:1.8rem;border-top:1px solid var(--rule);padding-top:1rem}
   details::details-content {content-visibility:visible;block-size:auto}
   .step,.control,tr {break-inside:avoid}
-  .knot.assessed i,.callout::before,.legend li::before,.major::before,.urgent .band span {print-color-adjust:exact}
+  .knot.assessed i,.legend li::before,.control.on b::before,.major::before,.urgent .band span {print-color-adjust:exact}
 }
 </style>
 </head>
@@ -465,7 +519,7 @@ dialog h3 {margin-top:1.3rem}
 <header class="shell header">
   <a class="brand" href="#findings"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><mask id="wind"><path d="M31 3.500A21 21 0 0 0 10 38.500ZM36 7.500A21 21 0 0 1 16 43Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M2 30Q9 14 30 11M4 37Q11 22 24 19M46 18Q39 34 19 36M45 11Q37 26 24 29" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/></mask><path d="M0 0h48v48H0Z" fill="#ff681e" mask="url(#wind)"/></svg>Relay</a>
   <nav aria-label="Views"><a href="#inbox">Inbox</a><a href="#findings">Findings</a><a href="#plan">Plan</a></nav>
-  <button id="export" class="quiet">Export JSON <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg></button>
+  <button id="export" class="quiet">Export JSON <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7-7 7 7 7-7"/></svg></button>
 </header>
 <main id="main" class="shell" tabindex="-1">
   <noscript><p class="note">This report needs JavaScript. Ask for the text or JSON output for a version without scripts.</p></noscript>
@@ -508,15 +562,22 @@ function fill(node, ...children) {
 function draw(tag, props, ...children) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
-  node.append(...children);
+  node.append(...children.filter(Boolean));
   return node;
 }
-const arrow = (back) =>
+// The same open head as the path figure. The shaft meets the tip and the caps are round.
+const arrow = (way) =>
   draw(
     "svg",
-    { class: "arrow", viewBox: "0 0 16 10", width: 16, height: 10, "aria-hidden": "true" },
-    draw("path", { d: back ? "M15 5H1.500M5.5 1l-4 4 4 4" : "M1 5h13.500M10.5 1l4 4-4 4" }),
+    { class: "arrow", viewBox: "0 0 24 24", width: 20, height: 20, "aria-hidden": "true" },
+    draw("path", { d: way === "back" ? "M21 12H3m7-7-7 7 7 7" : "M3 12h18m-7-7 7 7-7 7" }),
   );
+// The arrow stays with the last word when a link wraps.
+function go(text, to) {
+  const words = text.split(" ");
+  const last = h("span", null, words.pop(), arrow());
+  return h("a", { class: "go", href: to }, words.length > 0 && words.join(" ") + " ", last);
+}
 const pressed = (node, state) => node.setAttribute("aria-pressed", String(state));
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -650,9 +711,7 @@ function confirmExport({ rows, name, payload }) {
 // The public examples sit side by side. Say so when a reader moves between them.
 function companion(label) {
   const page = document.body.dataset.companion;
-  return /^[a-z]+\.html$/.test(page)
-    ? h("a", { class: "go", href: page + "#switched" }, label, arrow())
-    : null;
+  return /^[a-z]+\.html$/.test(page) ? go(label, page + "#switched") : null;
 }
 function announceSwitch(text) {
   if (location.hash !== "#switched" || !document.body.dataset.companion) return;
@@ -846,97 +905,238 @@ const STATES = {
   unknown: "Not known",
   illustration: "Illustration",
 };
-const HEIGHTS = [50, 24, 58, 32, 52];
-function thread(list, { pick, choose, preview }) {
-  // Longer paths are never drawn, so their height only has to be a number.
-  const y = (i) => (HEIGHTS[i] ?? 50) + (list.length === 2 && i ? 18 : 0);
+const OPEN = {
+  possible: "Marked possible, not shown",
+  stated: "Stated, not shown",
+  unknown: "Not known",
+};
+const HINTS = { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" };
+
+/* The list lays itself out, down the page or across it. The wires are then drawn from the measured
+   positions of its circles, so every line, arrowhead and control mark shares one set of pixels.
+   Height means one thing. The path runs level while the assessment supports it, and drops below the
+   rule at the first link that it does not. */
+const COLUMN = 138; // The narrowest column that keeps a label readable.
+const BREATH = 7; // Clear space between a circle and either end of a line.
+const FALL = 0.5; // Extra width, in columns, where the path drops. Labels never use it.
+const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+const EASE = "cubic-bezier(.22,1,.36,1)";
+const line = (d, more) => draw("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round", ...more });
+
+function thread(list, { choose, proposals = [], placed = true, note, onlayout } = {}) {
+  // Evidence can resume later on a path, but the path as a whole still rests on this link.
+  const drop = list.findIndex((s) => s.link?.state in OPEN);
+  const wires = draw("svg", { class: "wires", "aria-hidden": "true" });
+  const pressable = choose ? "button" : "div";
+  const marks = (id) => list.flatMap((s, i) => (s.link?.controls?.includes(id) ? [i] : []));
   const items = list.map((step, i) => {
     const link = step.link;
-    // Only a supported link is solid. Only an unknown one leaves a gap.
-    const line = (l) => l && ({ supported: "solid", unknown: "none" }[l.state] || "dashed");
-    const item = h("li", { class: "step", "data-in": line(link), "data-out": line(list[i + 1]?.link) || "none" });
-    const into = h("div", { class: "into" });
-    if (link) {
-      const mid = (y(i - 1) + y(i)) / 2;
-      item.style.setProperty("--mid", mid + "%");
-      item.dataset.slope = y(i) > y(i - 1) ? "down" : "up";
-      if (link.state !== "unknown")
-        item.append(
-          draw(
-            "svg",
-            { class: "strand", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" },
-            draw("path", { d: `M0 ${y(i - 1)}C58 ${y(i - 1)} 42 ${y(i)} 100 ${y(i)}` }),
-          ),
-          h("i", { class: "tip", "aria-hidden": "true" }),
-        );
-      else item.append(h("i", { class: "gap", "aria-hidden": "true" }, "?"));
-      item.append(into);
-      const edge = h(
-        choose ? "button" : "span",
-        { class: "edge", onclick: choose && (() => choose({ edge: i })) },
-        h("span", null, link.verb),
-        link.state === "supported"
-          ? h("span", { class: "sr" }, ", supported,")
-          : link.state === "illustration"
-            ? null
-            : h("small", null, { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" }[link.state]),
-      );
-      if (choose) pressed(edge, pick?.edge === i);
-      into.append(edge);
-      if (preview && link.controls?.includes(preview.id))
-        into.append(
-          h("i", { class: "cut", "aria-hidden": "true" }),
+    const item = h(
+      "li",
+      { class: "step" + (drop > 0 && i >= drop ? " open" : "") + (i === drop ? " crossing" : ""), "data-link": link?.state },
+      link &&
+        h(
+          "div",
+          { class: "into" },
           h(
-            "p",
-            { class: "callout" + (i === list.length - 1 ? " last" : "") },
-            h("small", null, preview.id + " · Proposed" + (preview.placed ? "" : ", place not recorded")),
-            preview.name,
+            pressable,
+            { class: "edge", onclick: choose && (() => choose({ edge: i })) },
+            h("span", null, link.verb),
+            link.state === "supported" ? h("span", { class: "sr" }, ", supported,") : HINTS[link.state] && [" ", h("small", null, HINTS[link.state])],
           ),
-        );
-    }
-    const node = h(
-      choose ? "button" : "div",
-      { class: "knot" + (step.asset ? " assessed" : ""), onclick: choose && (() => choose({ node: i })) },
-      h("i", { "aria-hidden": "true" }, String(i + 1)),
-      h("span", { class: "words" }, h("b", null, step.label), step.asset && h("span", { class: "sr" }, ", assessed deployment, "), step.detail && h("small", null, step.detail)),
+          proposals
+            .filter((m) => link.controls?.includes(m.id))
+            .map((m) => {
+              // A control can sit on several links. Name it once and mark the rest.
+              const [first, ...rest] = marks(m.id);
+              const next = marks(m.id).find((n) => n > i);
+              const callout = h(
+                "p",
+                { class: "callout" + (next ? "" : " end"), "data-control": m.id },
+                h("small", null, m.id + " · Proposed" + (placed ? (rest.length && i !== first ? " here too" : "") : ", place not recorded")),
+                i === first && m.name,
+              );
+              callout.style.setProperty("--room", (next || list.length + 1) - i);
+              return callout;
+            }),
+          i === drop &&
+            h(
+              "div",
+              { class: "ask" },
+              h("p", { class: "eyebrow" }, OPEN[link.state]),
+              h("p", { class: "strong" }, link.question || "The assessor states this outcome without tying it to evidence."),
+              note && h("p", { class: "muted" }, note),
+            ),
+        ),
+      h(
+        pressable,
+        { class: "knot" + (step.asset ? " assessed" : ""), onclick: choose && (() => choose({ node: i })) },
+        h("i", { "aria-hidden": "true" }, String(i + 1)),
+        h("span", { class: "words" }, h("b", null, step.label), step.asset && h("span", { class: "sr" }, ", assessed deployment, "), step.detail && h("small", null, step.detail)),
+      ),
     );
-    if (choose) pressed(node, pick?.node === i);
-    item.style.setProperty("--y", y(i) + "%");
-    item.append(node);
+    // Columns to the left of this step, and the width of the one its link crosses.
+    item.style.setProperty("--x", i + (drop > 0 && i >= drop ? FALL : 0));
+    item.style.setProperty("--p", i === drop ? 1 + FALL : 1);
     return item;
   });
-  const figure = h("ol", { class: "thread" }, items);
-  figure.style.setProperty("--n", list.length);
-  return figure;
-}
-// The drawing needs every label clear of the others. Try it with each control that could be
-// previewed, so that a preview never changes the layout. Otherwise keep the list.
-// Returns the first drawn shape with no collision, or nothing to keep the list.
-const SHAPES = ["wide", "wide tall"];
-function fits(drawing, list, previews) {
-  if (list.length > HEIGHTS.length || !drawing.clientWidth) return "";
-  const lines = (node) => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    return range.getBoundingClientRect();
-  };
-  const clear = (shape) => (preview) => {
-    const trial = thread(list, { preview });
-    trial.className += " " + shape;
-    drawing.replaceChildren(trial);
-    if (getComputedStyle(trial).display !== "grid") return false;
-    const edge = drawing.getBoundingClientRect();
-    const boxes = [...trial.querySelectorAll(".words > :not(.sr), .edge > :not(.sr), .callout")].map((node) => [node.parentNode, lines(node)]);
-    return boxes.every(
-      ([owner, a], i) =>
-        a.bottom <= edge.bottom + 1 && a.left >= edge.left - 12 && a.right <= edge.right + 12 &&
-        boxes.slice(i + 1).every(
-          ([other, b]) =>
-            other === owner || Math.min(a.right, b.right) - Math.max(a.left, b.left) < 2 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 2,
+  const ol = h("ol", { class: "thread" }, items);
+  ol.style.setProperty("--n", list.length);
+  ol.style.setProperty("--f", list.length + (drop > 0 ? FALL : 0));
+  ol.style.setProperty("--cols", list.map((_, i) => `minmax(0,${i === drop - 1 ? 1 + FALL : 1}fr)`).join(" "));
+  const node = h("div", { class: "drawing" }, ol, wires);
+  const edgeOf = (i) => items[i].querySelector(".edge");
+  let pick;
+
+  // Across needs a readable column for every step, room for the question, and no word cut short.
+  function arrange() {
+    const column = ol.clientWidth / (list.length + (drop > 0 ? FALL : 0));
+    ol.classList.toggle("across", column >= COLUMN && (drop < 0 || column * drop >= 250));
+    if (across() && [...ol.querySelectorAll(".words>:not(.sr),.edge,.ask>*")].some((n) => n.scrollWidth > n.clientWidth + 1)) ol.classList.remove("across");
+  }
+  const across = () => ol.classList.contains("across");
+
+  // `news` names what the reader just changed, so that only that part moves.
+  function wire(news) {
+    const box = node.getBoundingClientRect();
+    if (!box.width) return;
+    const level = across();
+    const circle = (i) => {
+      const at = items[i].querySelector(".knot i").getBoundingClientRect();
+      return { x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top, r: at.width / 2 };
+    };
+    wires.replaceChildren();
+    const shore = drop > 0 && Math.round(items[drop].querySelector(".ask").getBoundingClientRect().top - box.top) + 0.5;
+    if (shore) wires.append(line(`M0 ${shore}H${box.width}`, { class: "shore" }));
+    list.forEach(({ link }, i) => {
+      if (!link) return;
+      const [a, b] = [circle(i - 1), circle(i)];
+      const from = level ? [a.x + a.r + BREATH, a.y] : [a.x, a.y + a.r + BREATH];
+      const to = level ? [b.x - b.r - BREATH, b.y] : [b.x, b.y - b.r - BREATH];
+      // Level until the label below has ended, then down.
+      const lip = level && i === drop ? a.x - a.r + (b.x - a.x) / (1 + FALL) - 6 : from[0];
+      const reach = (level ? to[0] - lip : to[1] - from[1]) / 2;
+      const d =
+        Math.abs(level ? from[1] - to[1] : from[0] - to[0]) < 1
+          ? `M${from}L${to}`
+          : level
+            ? `M${from}H${lip}C${lip + reach * 1.1} ${from[1]} ${to[0] - reach * 1.1} ${to[1]} ${to}`
+            : `M${from}C${from[0]} ${from[1] + reach} ${to[0]} ${to[1] - reach} ${to}`;
+      const shaft = line(d);
+      wires.append(shaft);
+      const length = shaft.getTotalLength();
+      const on = edgeOf(i).getAttribute("aria-pressed") === "true" ? "wire on" : "wire";
+      if (link.state === "unknown") {
+        // Nothing is drawn where nothing is known. The mark sits in the gap.
+        const middle = shaft.getPointAtLength(length / 2);
+        shaft.remove();
+        wires.append(draw("text", { class: on, "data-link": i, x: middle.x, y: i === drop ? shore : middle.y }, "?"));
+        return;
+      }
+      if (link.state !== "supported") {
+        // Fit whole dashes, so that the line starts and ends on one.
+        const count = Math.max(2, Math.round((length + 5) / 12));
+        shaft.setAttribute("stroke-dasharray", (length + 5) / count - 5 + " 5");
+        shaft.setAttribute("stroke-linecap", "butt");
+      }
+      const head = line("M-6.5-6.5 0 0-6.5 6.5", { transform: `translate(${to}) rotate(${level ? 0 : 90})` });
+      const arrow = draw("g", { class: on, "data-link": i }, shaft, head);
+      wires.append(arrow);
+      if (choose) {
+        const hit = line(d, { class: "hit" });
+        hit.onclick = () => choose({ edge: i });
+        arrow.append(hit);
+      }
+      if (news === "pick" && on === "wire on") sweep(arrow, d);
+      const callout = items[i].querySelector(".callout.on");
+      if (callout) mark(shaft, callout, news === "control");
+    });
+
+    // The mark sits on the line itself, past the verb where there is room for both.
+    function mark(shaft, callout, fresh) {
+      const text = callout.getBoundingClientRect();
+      const verb = callout.parentNode.querySelector(".edge>span").getBoundingClientRect().right - box.left;
+      const length = shaft.getTotalLength();
+      const at = (n) => shaft.getPointAtLength(n);
+      let along = length / 2;
+      if (level) while (along < length - 30 && at(along).x < verb + 13) along += 2;
+      else while (along < length - 20 && at(along).y < text.top + text.height / 2 - box.top) along += 2;
+      const [here, there] = [at(along), at(along + 1)];
+      const turn = (Math.atan2(there.y - here.y, there.x - here.x) * 180) / Math.PI;
+      const tied = level && here.x >= verb + 12;
+      callout.classList.toggle("tied", tied);
+      callout.style.setProperty("--at", Math.round(here.x - at(0).x) + 18 + "px");
+      const cut = draw(
+        "g",
+        { class: "cut" },
+        tied && draw("path", { class: "lead", d: `M${here.x + 5.5} ${callout.getBoundingClientRect().top - box.top + 3}V${here.y - 15}` }),
+        draw(
+          "g",
+          // With no room beside the verb, a shorter blade passes under it.
+          { transform: `translate(${here.x} ${here.y}) rotate(${turn}) scale(${level ? (tied ? "1" : ".6") : "-1 1"})` },
+          draw("path", { class: "halo", d: "M-1.500-20H11.500L1.500 20H-11.500Z" }),
+          draw("path", { class: "blade", d: "M2.500-15.500H8L-2.500 15.500H-8Z" }),
         ),
-    );
+      );
+      wires.append(cut);
+      if (fresh && !reduced.matches) cut.animate({ opacity: [0, 1], translate: ["0 -10px", "0 0"] }, { duration: 160, easing: EASE });
+    }
+    // One pass from source to target. It shows which way the link runs, then stops.
+    function sweep(arrow, d) {
+      if (reduced.matches) return;
+      const veil = line(d, { class: "veil", pathLength: 1, "stroke-dasharray": "1 1" });
+      const mask = draw("mask", { id: "sweep", maskUnits: "userSpaceOnUse", x: -20, y: -20, width: box.width + 40, height: box.height + 40 }, veil);
+      const base = draw("g", { class: "wire" }, ...[...arrow.children].slice(0, 2).map((n) => n.cloneNode()));
+      arrow.before(base, mask);
+      arrow.setAttribute("mask", "url(#sweep)");
+      const done = () => (base.remove(), mask.remove(), arrow.removeAttribute("mask"));
+      veil.animate({ strokeDashoffset: [1, 0] }, { duration: 240, easing: "ease-out" }).onfinish = done;
+    }
+  }
+  let size = "";
+  let drawn = "";
+  const extent = () => ol.offsetWidth + " " + ol.offsetHeight;
+  function layout(news) {
+    if (!ol.clientWidth) return;
+    if (size !== (size = ol.clientWidth + "")) arrange();
+    // Down the page nothing is open until the reader opens it, so the whole path fits on a phone.
+    const live = choose && (across() || pick.opened) ? pick : {};
+    if (choose)
+      items.forEach((item, i) => {
+        pressed(item.querySelector(".knot"), live.node === i);
+        if (list[i].link) pressed(edgeOf(i), live.edge === i);
+      });
+    onlayout?.(across());
+    wire(news);
+    drawn = extent();
+  }
+  return {
+    node,
+    items,
+    show(next, control, news) {
+      pick = next;
+      for (const c of ol.querySelectorAll(".callout")) c.classList.toggle("on", c.dataset.control === control);
+      layout(news);
+    },
+    watch() {
+      watcher?.disconnect();
+      // A choice draws at once. Seeing the same size again must not cut its motion short.
+      watcher = new ResizeObserver(() => drawn !== extent() && layout());
+      watcher.observe(ol);
+      document.fonts.ready.then(() => {
+        size = "";
+        if (node.isConnected) layout();
+      });
+    },
   };
-  return SHAPES.find((shape) => [null, ...previews].every(clear(shape))) || "";
+}
+let watcher;
+// Change something above the control in use without moving it under the reader's finger.
+function still(node, change) {
+  const before = node.getBoundingClientRect().top;
+  change();
+  const moved = node.getBoundingClientRect().top - before;
+  if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: "instant" });
 }
 
 /* ---- Findings ---- */
@@ -1017,7 +1217,7 @@ function headline() {
           ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
           : lead.why);
   fill($("headline"), title(...lines), h("p", { class: "lede" }, ids(summary)), state.absent && h("p", { class: "note" }, "The finding in that link is not in this file." + (missing ? " A filter may have left it out." : "")));
-  $("plan-column").textContent = "In " + state.budget + "-unit plan";
+  $("plan-column").textContent = state.budget + "-unit plan";
 }
 function queueRow(r) {
   const top = r.paths[0];
@@ -1072,9 +1272,17 @@ function shown() {
     );
   });
 }
+// The embedded fonts settle just after the first paint, and every row on the page is then laid out
+// again. Show the first screens at once and add the rest when that is done.
+const FIRST = 40;
+let settled = false;
+let latest;
+document.fonts.ready.then(() => (settled = true));
 function refresh() {
-  const list = shown();
-  fill($("rows"), ...list.map(queueRow));
+  const list = (latest = shown());
+  const now = settled ? list.length : FIRST;
+  fill($("rows"), ...list.slice(0, now).map(queueRow));
+  if (list.length > now) document.fonts.ready.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
   $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
   $("filter-scope").textContent =
     list.length === rows.length
@@ -1093,7 +1301,6 @@ function reset() {
 
 /* ---- One finding ---- */
 
-let watcher;
 function buildFinding(r, path) {
   const lead = isLead(r, path);
   const list = steps(r, path);
@@ -1105,76 +1312,67 @@ function buildFinding(r, path) {
     const last = list.findLastIndex((s) => s.link?.state === "supported");
     state.picks.set(key, { edge: at > 0 ? at : last > 0 ? last : 1 });
   }
-  const drawing = h("div", { class: "drawing" });
-  const reading = h("div", { class: "reading", "aria-live": "polite" });
+  const ask = nextQuestion(r, path);
+  const asked = list.find((s) => s.link?.state in OPEN)?.link.question;
+  const reading = h("div", { class: "reading" });
   const caption = h("p", { class: "caption" });
+  const shown = h("li", { class: "proposed" }, "Proposed control");
   const proposals = h("div", { class: "proposals" });
-
-  const placed = (id) => controls.has(id) && { ...controls.get(id), placed: Boolean(path.chain) };
-  let shape = "";
-  let width = 0;
-  let spoken = null;
-  let marked;
-  function paint(first) {
-    const preview = placed(state.previews.get(r.id));
+  const chosen = () => {
     const pick = state.picks.get(key);
-    const figure = thread(list, {
-      pick,
-      preview,
-      choose(choice) {
-        state.picks.set(key, choice);
-        paint();
-        const at = choice.edge ?? choice.node;
-        drawing.querySelectorAll("li")[at].querySelector(choice.edge ? ".edge" : ".knot").focus();
-      },
-    });
-    figure.className += " " + shape;
-    // Motion belongs to one moment. Left in place, it would replay whenever the layout changes.
-    const moment = first ? "fresh" : marked !== preview?.id && "placed";
-    if (moment) {
-      figure.classList.add(moment);
-      setTimeout(() => figure.classList.remove(moment), 600);
-    }
-    marked = preview?.id;
-    fill(drawing, figure);
-    // It is a live region. Speak only when the selection changes, not on every preview.
-    if (spoken !== pick) fill(reading, read(r, path, list, pick));
-    spoken = pick;
-    const at = cutAt();
+    return figure.items[pick.edge ?? pick.node].querySelector(pick.edge ? ".edge" : ".knot");
+  };
+  const figure = thread(list, {
+    proposals: r.mitigations.map((id) => controls.get(id)),
+    placed: Boolean(path.chain),
+    note: ask?.text === asked && ask?.note,
+    choose(pick) {
+      const was = state.picks.get(key);
+      // Down the page a second press closes the evidence. Across, something is always shown.
+      const closing = was.opened && was.edge === pick.edge && was.node === pick.node;
+      state.picks.set(key, { ...pick, opened: !closing });
+      reading.classList.add("live");
+      still(chosen(), () => show("pick"));
+      chosen().focus({ preventScroll: true });
+      if (!reading.hidden) say(reading.querySelector(".said").textContent);
+    },
+    // Across, the evidence spans the page below the figure and a bright stretch of its rule marks
+    // what it describes. Down the page, it opens at the link itself.
+    onlayout(across) {
+      const at = chosen();
+      const home = across ? figure.node : at;
+      if (home.nextElementSibling !== reading) home.after(reading);
+      reading.hidden = !across && !state.picks.get(key).opened;
+      if (!across) return;
+      const pick = state.picks.get(key);
+      const left = figure.node.getBoundingClientRect().left;
+      const box = (i) => figure.items[i].querySelector(".knot i").getBoundingClientRect();
+      const [from, to] = pick.edge ? [box(pick.edge - 1).right + BREATH, box(pick.edge).left - BREATH] : [box(pick.node).left, box(pick.node).right];
+      reading.style.setProperty("--from", from - left + "px");
+      reading.style.setProperty("--span", to - from);
+    },
+  });
+  function show(news) {
+    fill(reading, read(r, path, list, state.picks.get(key), asked));
+    const id = state.previews.get(r.id);
+    shown.hidden = cutAt() < 1;
     caption.textContent =
       (path.chain ? "Steps declared by the assessor." : "Drawn from the fields every assessment has.") +
       " This is not a network map." +
-      (preview
-        ? at > 0
-          ? path.chain
-            ? ""
-            : " " + preview.id + " is listed against the whole finding, so its mark is not a location."
-          : " " + preview.id + " is listed against this finding, but not against a step on this path."
-        : "");
-    fill(proposals, propose(r, paint));
+      (!id || (path.chain && cutAt() > 0)
+        ? ""
+        : cutAt() > 0
+          ? " " + id + " is listed against the whole finding, so its mark is not a location."
+          : " " + id + " is listed against this finding, but not against a step on this path.");
+    fill(proposals, propose(r, show));
+    figure.show(state.picks.get(key), id, news);
   }
-  const measure = (first) => {
-    // A new width rebuilds the figure. Put focus back where the reader left it.
-    const had = document.activeElement;
-    const parts = () => [...drawing.querySelectorAll(".knot,.edge")];
-    const spot = parts().indexOf(had);
-    const id = proposals.contains(had) && had.id;
-    width = drawing.clientWidth;
-    shape = fits(drawing, list, r.mitigations.map(placed));
-    paint(first);
-    (spot >= 0 ? parts()[spot] : id && $(id))?.focus?.({ preventScroll: true });
-  };
-  paint(true);
-  // Runs before the first paint, then whenever the column changes width.
-  watcher?.disconnect();
-  watcher = new ResizeObserver(() => drawing.clientWidth !== width && measure(!width));
-  watcher.observe(drawing);
-  document.fonts.ready.then(() => width && drawing.isConnected && measure());
+  show();
+  figure.watch();
 
   const compare = versus(r);
   const ai = path.aivss;
   const next = rows[rows.indexOf(r) + 1];
-  const ask = nextQuestion(r, path);
   const chooser =
     r.paths.length > 1 &&
     h(
@@ -1191,11 +1389,11 @@ function buildFinding(r, path) {
         h("option", { value: p.id, selected: p === path }, p.id + (isLead(r, p) ? " (leading)" : "")),
       ),
     );
-  fill($("view-finding"), 
+  fill($("view-finding"),
     h(
       "p",
       { class: "crumbs" },
-      h("a", { href: "#findings", class: "back" }, arrow(true), "Findings"),
+      h("a", { href: "#findings", class: "back" }, arrow("back"), "Findings"),
       h("i", { "aria-hidden": "true" }),
       h("span", null, r.id + " / " + r.asset.domain),
       example && h("b", null, example),
@@ -1215,37 +1413,43 @@ function buildFinding(r, path) {
         h("span", null, r.priority.band),
         h("strong", null, fix1(r.priority.points)),
         h("small", null, "Local priority points"),
+        compare?.ahead && r === compare.upper && h("small", { class: "ahead" }, ids("Ahead of " + compare.lower.id + " on " + compare.ahead)),
       ),
     ),
     h(
-      "div",
-      { class: "split finding" },
+      "section",
+      { class: "major path" },
+      h("div", { class: "between" }, h("h2", null, "Exposure path"), chooser),
+      h("p", { class: "outcome" }, lead ? r.consequence : path.description),
       h(
-        "section",
-        { class: "major" },
-        h("div", { class: "between" }, h("h2", null, "Exposure path"), chooser),
-        h("p", { class: "outcome" }, lead ? r.consequence : path.description),
-        drawing,
-        h(
-          "ul",
-          { class: "legend" },
-          h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
-          list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
-          list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
-          h("li", { class: "assessed" }, "Assessed deployment"),
-          h("li", { class: "proposed" }, "Proposed control"),
-        ),
-        caption,
-        reading,
-        ask &&
+        "div",
+        { class: "legends" },
           h(
-            "div",
-            { class: "question" },
-            h("p", { class: "eyebrow" }, "Next question"),
-            h("p", { class: "strong" }, ask.text),
-            ask.note && h("p", { class: "muted" }, ask.note),
+            "ul",
+            { class: "legend" },
+            h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
+            list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
+            list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
+            h("li", { class: "assessed" }, "Assessed deployment"),
+            shown,
           ),
+          caption,
       ),
+      figure.node,
+      ask &&
+        ask.text !== asked &&
+        h(
+          "div",
+          { class: "question" },
+          h("p", { class: "eyebrow" }, "Next question"),
+          h("p", { class: "strong" }, ask.text),
+          ask.note && h("p", { class: "muted" }, ask.note),
+        ),
+    ),
+    h(
+      "div",
+      { class: "split" },
+      h("section", { class: "minor" }, proposals),
       h(
         "section",
         { class: "minor" },
@@ -1270,13 +1474,12 @@ function buildFinding(r, path) {
           h("p", { class: "aside" }, "A KEV listing sets P0 whatever the points." + (r.priority.points >= 90 ? " This finding also passes the 90-point line." : "")),
         calculation(r),
         compare && comparison(r, compare),
-        proposals,
       ),
-      evidence(r, path),
     ),
+    evidence(r, path),
     records(r, path),
     next &&
-      h("p", { class: "onward" }, h("span", null, "Next finding"), h("a", { href: href(next), class: "go" }, next.id + " " + next.title, arrow())),
+      h("p", { class: "onward" }, h("span", null, "Next finding"), go(next.id + " " + next.title, href(next))),
   );
 }
 // The same integer arithmetic as the engine.
@@ -1293,23 +1496,27 @@ function reason(r, path) {
     .map(full)
     .join(" ") || path.aivss.rationale;
 }
-// What one node or link rests on.
-function read(r, path, list, pick) {
+// What one node or link rests on. The claim, then where it comes from.
+function read(r, path, list, pick, asked) {
   if (pick.edge) {
     const from = list[pick.edge - 1];
     const step = list[pick.edge];
     const link = step.link;
     const basis = support(r, path, link.evidence);
     return [
-      h("p", { class: "eyebrow" }, STATES[link.state]),
       h(
-        "h3",
-        null,
-        link.state === "unknown"
-          ? ["Is there a link from ", from.label, " to ", step.label, "?"]
-          : [from.label, h("span", { class: "verb" }, " " + link.verb + " "), step.label + (["possible", "stated"].includes(link.state) ? "?" : ".")],
+        "div",
+        { class: "said" },
+        h("p", { class: "eyebrow" }, STATES[link.state] + " "),
+        h(
+          "h3",
+          null,
+          link.state === "unknown"
+            ? ["Is there a link from ", from.label, " to ", step.label, "? "]
+            : [from.label, h("span", { class: "verb" }, " " + link.verb + " "), step.label + (["possible", "stated"].includes(link.state) ? "? " : ". ")],
+        ),
+        h("p", null, basis.text),
       ),
-      h("p", null, basis.text),
       pairs(
         ["Field", basis.field],
         ["Source", basis.source],
@@ -1324,23 +1531,28 @@ function read(r, path, list, pick) {
               : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
         ],
         ["Deployment", link.state === "supported" && r.asset.runtime?.deployment_config],
-        ["Settle it", link.question],
+        ["Settle it", link.question !== asked && link.question],
       ),
     ];
   }
   const step = list[pick.node];
   const asset = step.asset && rows.map((x) => x.asset).find((a) => a.id === step.asset);
   return [
-    h("p", { class: "eyebrow" }, "Step " + (pick.node + 1) + " of " + list.length),
-    h("h3", null, step.label),
-    step.detail && h("p", null, step.detail),
+    h(
+      "div",
+      { class: "said" },
+      h("p", { class: "eyebrow" }, "Step " + (pick.node + 1) + " of " + list.length + " "),
+      h("h3", null, step.label + " "),
+      step.detail && h("p", null, step.detail),
+      !step.asset && h("p", { class: "muted" }, "Named by the assessor. It is not an assessed deployment in this file."),
+    ),
     step.asset
       ? pairs(
           ["Deployment", asset ? asset.name + ", version " + asset.version : step.asset],
           ["Owner", asset?.owner],
           ["Exposure", asset && label(asset.reach) + ", " + low(label(asset.access))],
         )
-      : h("p", { class: "muted" }, "Named by the assessor. It is not an assessed deployment in this file."),
+      : null,
   ].filter(Boolean);
 }
 function calculation(r) {
@@ -1391,40 +1603,68 @@ function comparison(r, { upper, lower, other, why, decisive }) {
     ),
   );
 }
-function propose(r, paint) {
+// Where a finding leaves the plan as the budget falls, or first joins it as the budget grows.
+function threshold(r) {
+  const inside = covers(state.budget, r);
+  const step = inside ? -1 : 1;
+  for (let b = state.budget + step; plans[b]; b += step) if (covers(b, r) !== inside) return b;
+  return null;
+}
+function propose(r, show) {
   const active = state.previews.get(r.id);
   const inPlan = planned(r);
+  const edge = threshold(r);
+  const covered = covers(state.budget, r);
+  const plan = "the " + state.budget + "-unit plan";
   const toggle = (id) => {
     const adding = state.previews.get(r.id) !== id;
     state.previews.set(r.id, adding ? id : null);
-    paint();
-    $("control-" + id)?.focus();
+    still($("control-" + id), () => show("control"));
+    $("control-" + id).focus({ preventScroll: true });
     say(
       adding
-        ? id + " previewed on the path. Evidence, scores and plan are unchanged."
-        : "Preview removed. This is the original assessment.",
+        ? id + " shown on the path. Evidence, scores and plan are unchanged."
+        : "Proposal hidden. This is the original assessment.",
     );
   };
   return [
-    h("p", { class: "eyebrow" }, r.mitigations.length > 1 ? "Proposed controls, alternatives" : "Proposed control"),
+    h("h2", null, r.mitigations.length > 1 ? "Proposed controls" : "Proposed control"),
+    h("p", { class: "muted" }, (r.mitigations.length > 1 ? "Alternatives. Each is" : "It is") + " listed as covering the whole finding, which holds only if its check passes. Nothing here has been applied."),
     ...[...inPlan, ...r.mitigations.filter((id) => !inPlan.includes(id))].map((id) => {
       const m = controls.get(id);
       const on = id === active;
-      const button = h("button", { id: "control-" + id, onclick: () => toggle(id) }, on ? "Remove preview" : "Preview on the path");
+      const button = h(
+        "button",
+        { id: "control-" + id, class: "pick", onclick: () => toggle(id) },
+        h("b", null, m.name),
+        h("span", { class: "mono" }, id + " · " + units(m.effort) + (inPlan.includes(id) ? " · in plan" : "")),
+        h("span", { class: "act" }, on ? "Hide" : "Show on path"),
+      );
+      pressed(button, on);
       return h(
         "div",
         { class: "control" + (on ? " on" : "") },
-        h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
-        h("p", null, m.action),
-        pairs(
-          ["Check", m.verify],
-          ["Plan", inPlan.includes(id) ? "In the " + state.budget + "-unit plan" : "Not in the " + state.budget + "-unit plan"],
-        ),
         button,
+        h(
+          "div",
+          { class: "detail" },
+          h("p", null, m.action),
+          pairs(
+            ["Owner", r.asset.owner],
+            ["Check", m.verify],
+            [
+              "Plan",
+              inPlan.includes(id)
+                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", this finding drops out.")
+                : covered
+                  ? "Not in " + plan + ", which uses " + listed(inPlan) + " here."
+                  : "Not in " + plan + "." + (edge === null ? " No budget in this file covers this finding." : " This finding first comes in at " + units(edge) + "."),
+            ],
+          ),
+        ),
       );
     }),
-    h("p", { class: "muted" }, "Listed as covering the whole finding. That holds only if the check passes. " + r.asset.owner + " owns the deployment."),
-    h("p", null, h("a", { class: "go", href: "#plan" }, "See the " + state.budget + "-unit plan", arrow())),
+    h("p", null, edge === null ? go("See " + plan, "#plan") : go("Compare " + state.budget + " and " + units(edge), "#plan/" + state.budget + "/" + edge)),
   ];
 }
 const differ = (notices) => new Set(notices.flatMap((n) => n.cvss.map((c) => c.score))).size > 1;
@@ -1542,9 +1782,10 @@ function defaultOther() {
   for (let b = state.budget - 1; rows.length && b >= 0; b--) if (!covers(b, rows[0]) && covers(state.budget, rows[0])) return b;
   return Math.max(0, state.budget - 1);
 }
+const place = (b) => ((b + 0.5) / plans.length) * 100 + "%";
 function buildPlan() {
-  const slider = (name, key, text) => {
-    const output = h("output", null);
+  // Each slider shares the chart's scale, so its handle is the foot of the line that it moves.
+  const slider = (key, text) => {
     const input = h("input", { type: "range", min: 0, max: plans.length - 1, step: 1, id: key });
     input.value = state[key];
     input.oninput = () => {
@@ -1552,96 +1793,94 @@ function buildPlan() {
       history.replaceState(null, "", "#plan/" + state.budget + "/" + state.other);
       showPlan();
     };
-    return h("div", { class: "dial " + key }, h("span", null, h("label", { for: key }, text), output), input, h("small", { id: key + "-total" }));
+    return h(
+      "div",
+      { class: "dial " + key },
+      h("div", { class: "key" }, h("label", { for: key }, text), h("output", { for: key }), h("small", { id: key + "-total" })),
+      h("div", { class: "run" }, input),
+    );
   };
-  fill($("view-plan"), 
+  const top = rows.slice(0, 12);
+  const longest = Math.max(0, ...top.map((r) => r.id.length));
+  const weave = h(
+    "div",
+    { class: "weave" + (longest > 6 ? " long" : "") },
+    h("div", { id: "weave", "aria-hidden": "true" }),
+    h("div", { class: "rules", "aria-hidden": "true" }, h("i", { class: "rule other" }), h("i", { class: "rule budget" })),
+    slider("budget", "Planned budget"),
+    slider("other", "Compared with"),
+  );
+  weave.style.setProperty("--id", Math.min(longest, 16) + 1 + "ch");
+  weave.style.setProperty("--last", plans.length);
+  fill($("view-plan"),
     h("h1", { tabindex: "-1" }, h("span", { id: "plan-title" }), h("span", { id: "plan-change" })),
     h(
-      "div",
-      { class: "split" },
-      h("section", { class: "major" }, h("h2", null, "Coverage by budget"), h("div", { id: "weave" })),
+      "section",
+      { class: "major coverage" },
+      h("h2", null, "Coverage by budget"),
+      h("p", { class: "muted" }, "A line marks each budget whose plan would cover the finding. A line can break, because a different budget can pick a different set of controls." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
+      weave,
       h(
-        "section",
-        { class: "minor" },
-        h("h2", null, "Compare two budgets"),
-        slider("Plan", "budget", "Planned budget"),
-        slider("Compare", "other", "Compared with"),
+        "ul",
+        { class: "sr", "aria-label": "Units of effort at which each finding would be covered" },
+        top.map((r) => h("li", null, r.id + " " + r.title + ": " + (listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to))) || "never"))),
+      ),
+      h(
+        "div",
+        { class: "terms" },
         h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses " + (rows.length === 1 ? "the one finding" : "all " + count(rows.length, "finding")) + " in this file."),
-        h("p", { class: "aside" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
+        h("p", { class: "muted" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
       ),
     ),
     h("div", { id: "changes" }),
-    h("div", { id: "work", "aria-live": "off" }),
+    h("div", { id: "work" }),
   );
   showPlan();
 }
+// The runs of budgets that would cover a finding.
+function spans(r) {
+  const list = [];
+  for (let b = 0; b < plans.length; b++) {
+    if (!covers(b, r)) continue;
+    const start = b;
+    while (b + 1 < plans.length && covers(b + 1, r)) b++;
+    list.push([start, b]);
+  }
+  return list;
+}
 function weave() {
-  const top = rows.slice(0, 12);
   const last = plans.length;
-  const place = (b) => ((b + 0.5) / last) * 100 + "%";
-  const longest = Math.max(0, ...top.map((r) => r.id.length));
-  const spans = (r) => {
-    const list = [];
-    for (let b = 0; b < last; b++) {
-      if (!covers(b, r)) continue;
-      const start = b;
-      while (b + 1 < last && covers(b + 1, r)) b++;
-      list.push([start, b]);
-    }
-    return list;
-  };
-  const lines = top.map((r) =>
-    h(
-      "div",
-      { class: "weft" + (covers(state.budget, r) !== covers(state.other, r) ? " changed" : "") },
-      h("span", { class: "key" }, h("span", { class: "mono" }, r.id), h("span", { class: "name" }, r.title)),
+  const { budget, other } = state;
+  const near = (n) => [budget, other].some((x) => x !== n && Math.abs(x - n) < 2);
+  const ticks = plans
+    .map((p) => p.budget)
+    .filter((n) => n === budget || n === other || (n % 5 === 0 && !near(n)))
+    .map((n) => {
+      const tick = h("span", { class: n === budget ? "budget" : n === other ? "other" : null }, String(n));
+      tick.style.left = place(n);
+      return tick;
+    });
+  for (const rule of document.querySelectorAll(".rule")) rule.style.left = place(rule.classList.contains("budget") ? budget : other);
+  return [
+    h("div", { class: "axis" }, h("span", { class: "key" }, "Units of effort"), h("span", { class: "run" }, ticks)),
+    ...rows.slice(0, 12).map((r) =>
       h(
-        "span",
-        { class: "run" },
-        draw(
-          "svg",
-          { viewBox: `0 0 ${last} 1`, preserveAspectRatio: "none" },
-          draw("path", { class: "rest", d: `M0 .5H${last}` }),
-          draw("path", { d: spans(r).map(([from, to]) => `M${from + 0.08} .5H${to + 0.92}`).join("") || "M0 0" }),
+        "div",
+        { class: "weft" + (covers(budget, r) !== covers(other, r) ? " changed" : "") },
+        h("span", { class: "key" }, h("span", { class: "mono" }, r.id), h("span", { class: "name" }, r.title)),
+        h(
+          "span",
+          { class: "run" },
+          draw(
+            "svg",
+            { viewBox: `0 0 ${last} 1`, preserveAspectRatio: "none" },
+            draw("path", { class: "rest", d: `M0 .5H${last}` }),
+            draw("path", { d: spans(r).map(([from, to]) => `M${from + 0.08} .5H${to + 0.92}`).join("") || "M0 0" }),
+          ),
         ),
       ),
     ),
-  );
-  const rule = (b, name) => {
-    const line = h("i", { class: "rule " + name });
-    line.style.left = place(b);
-    return line;
-  };
-  const figure = h(
-    "div",
-    { class: "weave" + (longest > 6 ? " long" : ""), "aria-hidden": "true" },
-    lines,
-    h("div", { class: "rules" }, rule(state.other, "other"), rule(state.budget, "budget")),
-    h(
-      "div",
-      { class: "axis" },
-      plans.filter((p) => p.budget % 5 === 0 || p.budget === state.budget || p.budget === state.other).map((p) => {
-        const tick = h("span", { class: p.budget === state.budget ? "budget" : p.budget === state.other ? "other" : null }, String(p.budget));
-        tick.style.left = place(p.budget);
-        return tick;
-      }),
-    ),
-  );
-  figure.style.setProperty("--id", Math.min(longest, 16) + 1 + "ch");
-  const near = (a, b) => a !== b && Math.abs(a - b) < 2;
-  for (const tick of figure.querySelectorAll(".axis span:not([class])"))
-    if (near(Number(tick.textContent), state.budget) || near(Number(tick.textContent), state.other)) tick.classList.add("tight");
-  return h(
-    "div",
-    null,
-    figure,
-    h(
-      "ul",
-      { class: "sr", "aria-label": "Units of effort at which each finding would be covered" },
-      top.map((r) => h("li", null, r.id + " " + r.title + ": " + (listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to))) || "never"))),
-    ),
-    h("p", { class: "caption" }, "Units of effort. A line marks each budget whose plan would cover the finding. A line can break because a different budget can pick a different set of controls." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
-  );
+  ];
 }
 // Why a finding falls outside a plan. Costs are facts. The choice follows the stated order.
 function whyOut(r, budget) {
@@ -1658,9 +1897,9 @@ function showPlan() {
   const [mine, theirs] = [plans[a], plans[b]];
   for (const [key, value] of [["budget", a], ["other", b]]) {
     $(key).setAttribute("aria-valuetext", units(value));
-    $(key).parentNode.querySelector("output").textContent = units(value);
+    $(key).closest(".dial").querySelector("output").textContent = units(value);
     const plan = plans[value];
-    $(key + "-total").textContent = plan.spent + " used. Would cover " + count(plan.covered.length, "finding") + ", " + fix1(plan.points) + " points.";
+    $(key + "-total").textContent = "Would cover " + count(plan.covered.length, "finding") + ", " + fix1(plan.points) + " points" + (plan.spent < value ? ", using " + plan.spent : "") + ".";
   }
   const p0 = rows.filter((r) => r.priority.band === "P0");
   const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
@@ -1684,7 +1923,7 @@ function showPlan() {
       : changed.length
         ? "At " + at(b) + ", " + moves.join(" and ") + "."
         : "At " + at(b) + ", the same findings are covered."));
-  fill($("weave"), weave());
+  fill($("weave"), ...weave());
 
   const relevant = rows.filter((r) => covers(a, r) || covers(b, r) || r.priority.band === "P0");
   const others = rows.filter((r) => !relevant.includes(r));
@@ -1829,14 +2068,16 @@ function buildInbox() {
             h(
               "div",
               { class: "to" },
-              h("p", { class: "mono" }, r.cve),
+              h("p", { class: "eyebrow" }, "This assessment"),
               h("h3", null, h("a", { href: href(r) }, r.id + " " + r.title)),
+              h("p", { class: "mono" }, r.cve),
               h("p", null, r.asset.name + ", version " + r.asset.version + ". " + r.asset.owner + "."),
               h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (differ(r.advisories) ? " Ratings differ: " + listed(ratings) + ". Relay uses " + (ratings.length === 2 ? "neither." : "none of them.") : "")),
             ),
             h(
               "div",
               { class: "from" },
+              h("p", { class: "eyebrow" }, r.advisories.length > 1 ? "Publishers" : "Publisher"),
               r.advisories.slice(0, 25).map((a) => {
                 const rest = unassessed.get(identity(a)) || [];
                 return [claim(a), rest.length > 0 && h("p", { class: "aside" }, "It also names " + listed(rest.slice(0, 5)) + (rest.length > 5 ? " and " + (rest.length - 5) + " more" : "") + ". No assessed finding has " + (rest.length === 1 ? "that CVE" : "those CVEs") + ".")];
@@ -1910,6 +2151,8 @@ function buildExamples(at = 0) {
     detail,
     link: verb && { verb, state: "illustration" },
   }));
+  const figure = thread(list);
+  figure.watch();
   fill($("view-examples"), 
     h("h1", { tabindex: "-1" }, "Four example patterns."),
     h("p", { class: "lede" }, "These are illustrations. They use no data from this assessment and show no real connection."),
@@ -1927,7 +2170,7 @@ function buildExamples(at = 0) {
       { class: "major" },
       h("h2", null, title),
       h("p", null, text),
-      h("div", { class: "drawing" }, thread(list, {})),
+      figure.node,
       h("h3", null, "Checks to make"),
       h("ol", { class: "checks" }, parts.map(([name, , check]) => h("li", null, h("b", null, name), " " + check))),
       h("p", { class: "aside" }, takeaway),

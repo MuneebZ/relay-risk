@@ -8,6 +8,7 @@ browser. Set SHOTS to a directory to keep the screenshots.
 import json
 import os
 from copy import deepcopy
+from math import dist, hypot
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -42,6 +43,100 @@ def focused(page):
 def arrive(page, view, contains=""):
     """Wait for the router. It reveals a view, then sets focus and scroll in one task."""
     page.locator(f"#view-{view} h1", has_text=contains).wait_for()
+
+
+# Reads the drawn figure back in pixels, relative to its own box.
+MEASURE = """() => {
+  const box = document.querySelector("main section:not([hidden]) .drawing").getBoundingClientRect();
+  const drawing = document.querySelector("main section:not([hidden]) .drawing");
+  const seen = (n) => getComputedStyle(n).visibility !== "hidden" && n.getClientRects().length > 0;
+  const lines = (n) => {
+    const words = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    const all = [];
+    while (words.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(words.currentNode);
+      all.push(...range.getClientRects());
+    }
+    return all.filter((r) => r.width > 1).map((r) =>
+      [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]);
+  };
+  const circles = [...drawing.querySelectorAll(".knot i")].map((n) => {
+    const r = n.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, r: r.width / 2 };
+  });
+  const wires = [...drawing.querySelectorAll("g[data-link]")].map((g) => {
+    const [shaft, head] = g.children;
+    const length = shaft.getTotalLength();
+    const at = (n) => { const p = shaft.getPointAtLength(n); return [p.x, p.y]; };
+    const m = head.transform.baseVal.consolidate().matrix;
+    const [p, q] = [at(length - 0.5), at(length)];
+    return {
+      link: Number(g.dataset.link), length, from: at(0), to: q, tip: [m.e, m.f],
+      turn: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+      ends: (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI,
+      dash: (shaft.getAttribute("stroke-dasharray") || "").split(" ").map(Number),
+      points: Array.from({ length: 80 }, (_, i) => at((length * i) / 79)),
+    };
+  });
+  const texts = [...drawing.querySelectorAll(".words>:not(.sr),.edge>:not(.sr),.callout,.ask>*")]
+    .filter(seen).map((n) => ({ text: n.textContent, lines: lines(n) }));
+  const cuts = [...drawing.querySelectorAll(".cut g")].map((g) => {
+    const m = g.transform.baseVal.getItem(0).matrix;
+    return [m.e, m.f];
+  });
+  const shore = drawing.querySelector(".shore");
+  return {
+    across: drawing.querySelector(".thread").classList.contains("across"), width: box.width, circles, wires, texts, cuts,
+    states: [...drawing.querySelectorAll(".step")].map((n) => n.dataset.link || null),
+    open: [...drawing.querySelectorAll(".step")].map((n) => n.classList.contains("open")),
+    gaps: [...drawing.querySelectorAll("text[data-link]")].map((n) => Number(n.dataset.link)),
+    shore: shore && Number(shore.getAttribute("d").match(/M0 ([0-9.]+)/)[1]),
+  };
+}"""
+
+
+def drawn(page, where):
+    """Check the figure against its own claims. Every mark belongs to a line, and no line lies."""
+    page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    figure = page.evaluate(MEASURE)
+    circles, states = figure["circles"], figure["states"]
+    away = lambda p, c: hypot(p[0] - c["x"], p[1] - c["y"]) - c["r"]  # noqa: E731
+    lines = {w["link"]: w for w in figure["wires"]}
+    # One line for each link that is not unknown, and nothing at all through a gap.
+    known = [i for i, state in enumerate(states) if state and state != "unknown"]
+    assert sorted(lines) == known, (where, "drawn links")
+    assert figure["gaps"] == [i for i, s in enumerate(states) if s == "unknown"], where
+    for i, wire in lines.items():
+        assert dist(wire["tip"], wire["to"]) < 0.2, (where, i, "the head leaves its line")
+        assert abs(wire["turn"] - wire["ends"]) < 2, (where, i, "the head points away")
+        for point, circle in ((wire["from"], circles[i - 1]), (wire["to"], circles[i])):
+            assert abs(away(point, circle) - 7) < 0.7, (where, i, "uneven clearance")
+        if states[i] == "supported":
+            assert wire["dash"] == [0], (where, i, "a supported link is solid")
+        else:
+            dash, space = wire["dash"]
+            count = (wire["length"] + space) / (dash + space)
+            assert abs(count - round(count)) < 0.01, (where, i, "a dash is cut short")
+        for block in figure["texts"]:
+            for left, top, right, bottom in block["lines"]:
+                for x, y in wire["points"]:
+                    inside = left - 1 < x < right + 1 and top + 2 < y < bottom - 2
+                    assert not inside, (where, i, "crosses", block["text"])
+    for cut in figure["cuts"]:
+        near = min(dist(cut, p) for w in lines.values() for p in w["points"])
+        assert near < 6, (where, "the control mark is off its line")
+    # Labels never overlap one another.
+    blocks = [(b["text"], line) for b in figure["texts"] for line in b["lines"]]
+    for n, (one, a) in enumerate(blocks):
+        for two, b in blocks[n + 1 :]:
+            wide, tall = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+            assert one == two or wide < 2 or tall < 4, (where, one, "overlaps", two)
+    # Height carries the evidence. Everything after the first unsupported link is below the rule.
+    if any(figure["open"]):
+        for circle, is_open in zip(circles, figure["open"], strict=True):
+            assert (circle["y"] > figure["shore"]) == is_open, (where, "wrong side of the rule")
+    return figure
 
 
 def findings(page):
@@ -103,31 +198,52 @@ def path(page):
     assert [text(s.locator("b")) for s in steps.all()] == [
         "Closed job note", "Dispatch agent", "Queued job", "Safety check",
     ]  # fmt: skip
-    assert [s.get_attribute("data-in") for s in steps.all()] == [
-        None, "solid", "solid", "dashed",
+    assert [s.get_attribute("data-link") for s in steps.all()] == [
+        None, "supported", "supported", "possible",
     ]  # fmt: skip
+    # Impact leads the reason, and the open question sits under the rule that ends the evidence.
+    assert "Ahead of R-02 on impact and severity" in text(view.locator(".score"))
+    assert text(view.locator(".ask")).endswith("any check in the independent safety register?")
+    assert drawn(page, "R-01")["across"]
     assert "C06 · Proposed" in text(steps.nth(2)) and view.locator(".cut").count() == 1
     reading = view.locator(".reading")
     assert "No direct equipment write" in text(reading) and "Twin trace 17" in text(reading)
     assert "impact and severity" in text(view.locator(".against"))
     assert "canary write stays blocked" in text(view.locator(".proposals"))
 
-    # Removing the preview changes the mark and nothing else.
-    strands = view.locator(".strand path")
-    lines = [s.get_attribute("d") for s in strands.all()]
-    page.get_by_role("button", name="Remove preview").click()
+    proposals = text(view.locator(".proposals"))
+    assert "Owner Plant engineering" in proposals and "Nothing here has been applied" in proposals
+    assert "In the 5-unit plan. At 2 units, this finding drops out." in proposals
+
+    # Hiding the proposal removes its mark and leaves the original assessment.
+    shafts = view.locator(".wire > :first-child")
+    before = [s.evaluate("(n) => Math.round(n.getTotalLength())") for s in shafts.all()]
+    page.locator("#control-C06").click()
+    assert page.locator("#control-C06").get_attribute("aria-pressed") == "false"
     assert view.locator(".cut").count() == 0 and "Proposed" not in text(view.locator(".thread"))
     assert "original assessment" in text(page.locator("#live"))
-    assert [s.get_attribute("d") for s in strands.all()] == lines
+    after = [s.evaluate("(n) => Math.round(n.getTotalLength())") for s in shafts.all()]
+    assert after == before
     assert "112.1" in text(view.locator(".score"))
     page.locator("#control-C01").click()
-    assert "C01 · Proposed" in text(steps.nth(2)) and focused(page) == "Remove preview"
+    assert "C01 · Proposed" in text(steps.nth(2)) and "Hide" in focused(page)
+    assert "which uses C06 here" in text(view.locator(".proposals"))
+    drawn(page, "R-01 with C01")
 
     # Every step and link works from the keyboard.
     view.locator(".edge").nth(2).focus()
     page.keyboard.press("Enter")
     assert "marked possible" in text(reading).lower()
-    assert "Stated consequence" in text(reading) and "safety register" in text(reading)
+    assert "Stated consequence" in text(reading)
+    # The bright stretch of the rule sits under the link that the evidence belongs to.
+    measured = drawn(page, "R-01, possible link")
+    page.wait_for_timeout(300)
+    mark = reading.evaluate(
+        "(n) => [n.style.getPropertyValue('--from'), n.style.getPropertyValue('--span')]"
+        ".map(parseFloat)"
+    )
+    wire = next(w for w in measured["wires"] if w["link"] == 3)
+    assert abs(mark[0] - wire["from"][0]) < 1 and abs(sum(mark) - wire["to"][0]) < 1
     view.locator(".knot").nth(1).focus()
     page.keyboard.press("Space")
     assert "Plant engineering" in text(reading)
@@ -140,7 +256,7 @@ def path(page):
     # The draft path makes no claim about anything that outlives the session.
     page.locator("#path").select_option("draft")
     expect(steps).to_have_count(3)
-    left = text(view.locator(".major"))
+    left = text(view.locator(".path"))
     for claim in ("shift", "survives", "outlives", "safety check", "new session", "retained note"):
         assert claim not in left.lower(), claim
     assert "This path alone would give 69.3 points" in text(view)
@@ -166,8 +282,11 @@ def path(page):
 
     page.goto(INDEX + "#findings/R-04")
     page.locator("#view-finding .crumbs", has_text="R-04").wait_for()
-    gap = view.locator(".thread li").nth(3)
-    assert gap.get_attribute("data-in") == "none" and gap.locator(".strand").count() == 0
+    figure = drawn(page, "R-04")
+    assert figure["states"][3] == "unknown" and figure["gaps"] == [3]
+    # Nothing is drawn between the last known step and the unknown one.
+    assert max(p[0] for w in figure["wires"] for p in w["points"]) < figure["circles"][2]["x"]
+    assert "Do the receiver’s logs show another agent" in text(view.locator(".ask"))
     assert "5.5–7.1" in text(view) and "Reassess by 15 Dec 2026" in text(view)
 
 
@@ -187,6 +306,13 @@ def plan(page):
     for part in ("Dropped at 2 units", "C06", "3 units", "Plant engineering", "canary write"):
         assert part in dropped, part
     assert "Coverage is a planning assumption" in text(view)
+    # Each handle is the foot of the line that it moves.
+    for key in ("budget", "other"):
+        line = page.locator(f".rule.{key}").bounding_box()
+        track = page.locator("#" + key).bounding_box()
+        share = {"budget": 5, "other": 2}[key] / 20
+        handle = track["x"] + 8.5 + share * (track["width"] - 17)
+        assert abs(line["x"] + 1 - handle) < 1, (key, line["x"], handle)
     page.locator("#budget").focus()
     page.keyboard.press("ArrowLeft")
     assert "Four units would cover one of two P0 findings." in text(title)
@@ -396,7 +522,7 @@ def variants(page, folder):
     page.goto(INDEX + "#findings")
     arrive(page, "findings")
     shown = text(page.locator("#view-findings"))
-    assert "Three units would cover one." in shown and "In 3-unit plan" in shown
+    assert "Three units would cover one." in shown and "3-unit plan" in shown
 
 
 def resilience(page, folder):
@@ -427,7 +553,7 @@ def resilience(page, folder):
         {"id": "b", "label": "Bridge", "link": {**unsure, "verb": "may reach"}},
         {"id": "c", "label": "Display", "link": {**unsure, "verb": "may mislead"}},
     ]
-    # The longest legal path stays a list and logs no drawing errors.
+    # The longest legal path runs down the page.
     make.finding(data, "R-08")["paths"][0]["chain"] = [
         {"id": f"s{i}", "label": f"Hop {i}", **({"link": link} if i else {})} for i in range(8)
     ]
@@ -446,48 +572,83 @@ def resilience(page, folder):
             page.goto(base + view)
             make.settle(view)
             fits(page, (width, view))
-        # The figure measures itself just before the first frame.
-        page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
-        drawn = page.locator("#view-finding .thread.wide").count()
-        assert drawn == int(width in (1440, 768)), (width, "three short steps are drawn")
-        page.goto(base + "#findings/FIND-2026-0002")
-        make.settle("#findings/FIND-2026-0002")
-        assert page.locator("#view-finding .thread.wide").count() == 0, "crowded path is a list"
+            if view.startswith("#findings/"):
+                drawn(page, (width, view))
+        across = page.locator("#view-finding .across").count()
+        # The question sits beside the drop, so an early drop needs a wider page.
+        assert across == int(width > 768), (width, "three short steps go across")
+        for number in (2, 8):
+            page.goto(base + f"#findings/FIND-2026-{number:04d}")
+            make.settle(f"#findings/FIND-2026-{number:04d}")
+            assert not drawn(page, (width, number))["across"] or width > 768, (width, number)
 
-    # A preview changes the mark and never the layout.
+    # The graph is there at every width that has room for it, without a gap in the middle.
+    for name in ("R-01", "R-02", "R-03", "R-04"):
+        for width in (1440, 1280, 1200, 1152, 1024, 992, 991, 980, 900, 768, 700, 560, 390, 320):
+            page.set_viewport_size({"width": width, "height": 1000})
+            page.goto(INDEX + "#findings/" + name)
+            page.locator("#view-finding .crumbs", has_text=name).wait_for()
+            assert drawn(page, (name, width))["across"] or width < 768, (name, width)
+
+    # Quick choices settle at once. Nothing is left moving and one link is marked.
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.goto(INDEX + "#findings/R-01")
     view = page.locator("#view-finding")
-    view.locator(".thread.wide").wait_for()
-    for name in ("C06", "C01", "C01", "C06"):
-        page.locator(f"#control-{name}").click()
-        assert view.locator(".thread.wide").count() == 1
-
-    # Motion ends. Otherwise a relayout replays it and a full-page capture loses the mark.
-    page.wait_for_timeout(700)
+    view.locator(".across").wait_for()
+    for i in (0, 2, 1, 0, 2, 1, 2):
+        view.locator(".edge").nth(i).click()
+    assert view.locator(".wire.on").count() == 1 and view.locator("#sweep").count() <= 1
+    page.wait_for_timeout(500)
+    assert view.locator("#sweep").count() == 0
+    # A finished motion must not replay when the layout changes, or a capture loses the mark.
     page.set_viewport_size({"width": 1440, "height": 1900})
     assert page.evaluate("document.getAnimations().length") == 0
     page.set_viewport_size({"width": 1440, "height": 1000})
+    # The line itself takes a click as well as its verb.
+    wire = next(w for w in drawn(page, "click")["wires"] if w["link"] == 1)
+    box = view.locator(".drawing").bounding_box()
+    page.mouse.click(box["x"] + wire["points"][60][0], box["y"] + wire["points"][60][1])
+    assert view.locator(".edge").nth(0).get_attribute("aria-pressed") == "true"
 
-    # Long words need the taller drawing, and it says that the control has no recorded place.
+    # An unplaced control says so, wherever it is drawn.
     page.goto(INDEX + "#findings/R-03")
-    arrive(page, "finding")
-    view.locator(".thread.tall").wait_for()
+    page.locator("#view-finding .crumbs", has_text="R-03").wait_for()
     view.locator("#control-C04").click()
-    assert "C04 · Proposed, place not recorded" in text(view.locator(".thread.tall .callout"))
-    page.goto(INDEX + "#findings/R-01")
-    arrive(page, "finding")
+    assert "C04 · Proposed, place not recorded" in text(view.locator(".callout.on"))
+    drawn(page, "R-03 with C04")
 
     # Zooming or turning a tablet redraws the figure. Keyboard focus stays where it was.
-    view.locator(".thread.wide").wait_for()
+    page.goto(INDEX + "#findings/R-01")
+    arrive(page, "finding", "Work orders")
     for target in ("#control-C01", ".thread li:nth-child(3) .edge"):
         view.locator(target).focus()
-        page.set_viewport_size({"width": 1000, "height": 1000})
-        expect(view.locator(".thread.wide")).to_have_count(0)
-        expect(view.locator(target)).to_be_focused()
-        page.set_viewport_size({"width": 1440, "height": 1000})
-        expect(view.locator(".thread.wide")).to_have_count(1)
-        expect(view.locator(target)).to_be_focused()
+        for width, across in ((390, 0), (1440, 1)):
+            page.set_viewport_size({"width": width, "height": 1000})
+            expect(view.locator(".across")).to_have_count(across)
+            expect(view.locator(target)).to_be_focused()
+
+    # On a phone the whole path comes first. A press opens the evidence at that link and the
+    # link stays under the finger. A second press closes it.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(INDEX + "#findings/R-02")
+    page.locator("#view-finding .crumbs", has_text="R-02").wait_for()
+    reading = view.locator(".reading")
+    expect(reading).to_be_hidden()
+    first, second = view.locator(".edge").nth(0), view.locator(".edge").nth(1)
+    first.click()
+    assert "reaches" in text(reading) and view.locator("li:nth-child(2) .reading").count() == 1
+    second.scroll_into_view_if_needed()
+    before = second.bounding_box()["y"]
+    second.click()
+    assert view.locator("li:nth-child(3) .reading").count() == 1
+    assert abs(second.bounding_box()["y"] - before) < 1.5, "the link moved under the finger"
+    drawn(page, "phone, open")
+    second.click()
+    expect(reading).to_be_hidden()
+    assert second.get_attribute("aria-pressed") == "false"
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.goto(INDEX + "#findings/R-01")
+    page.locator("#view-finding .crumbs", has_text="R-01").wait_for()
 
     # Names, focus and the text version of the chart.
     chooser = page.get_by_role("combobox", name="Assessed path")
@@ -501,7 +662,7 @@ def resilience(page, folder):
     slider = page.get_by_role("slider", name="Planned budget")
     assert slider.get_attribute("aria-valuetext") == "5 units"
     assert page.get_by_role("slider", name="Compared with").count() == 1
-    spoken = page.locator("#weave ul.sr li")
+    spoken = page.locator(".coverage ul.sr li")
     assert text(spoken.nth(0)).endswith(": 3 to 20") and text(spoken.nth(1)).endswith(
         ": 2 and 5 to 20"
     )
@@ -549,11 +710,17 @@ def layouts(page, folder):
 def motion(browser):
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
     page.goto(INDEX + "#findings/R-01")
-    page.locator(".strand").first.wait_for()
+    page.locator(".wire").first.wait_for()
+    page.locator(".edge").first.click()
+    page.locator("#control-C01").click()
+    assert page.locator("#sweep").count() == 0
     assert page.evaluate("document.getAnimations().length") == 0
+    # Paper gets the numbered list, the question and every control in full.
     page.emulate_media(media="print")
-    assert page.locator(".strand:visible").count() == 0
-    assert page.locator(".thread li").count() == 4
+    assert page.locator(".wires:visible").count() == 0
+    assert page.locator(".thread li:visible").count() == 4
+    assert page.locator(".control .detail:visible").count() == 2
+    assert page.locator(".ask:visible").count() == 1
     page.close()
 
 
