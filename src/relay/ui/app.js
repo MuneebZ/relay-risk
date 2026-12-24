@@ -553,19 +553,9 @@ function shown() {
     );
   });
 }
-// The embedded fonts settle just after the first paint, and every row on the page is then laid out
-// again. Show the first screens at once and add the rest when that is done.
-const FIRST = 40;
-let settled = false;
-let latest;
-// The rows must arrive even if a browser never reports its fonts.
-const fonts = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 1500))]);
-fonts.then(() => (settled = true));
 function refresh() {
-  const list = (latest = shown());
-  const now = settled ? list.length : FIRST;
-  fill($("rows"), ...list.slice(0, now).map(queueRow));
-  if (list.length > now) fonts.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
+  const list = shown();
+  fill($("rows"), ...list.map(queueRow));
   $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
   $("filter-scope").textContent =
     list.length === rows.length

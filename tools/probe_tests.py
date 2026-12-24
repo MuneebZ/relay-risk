@@ -67,7 +67,7 @@ def run(module=None, before=None, after=None):
                 shutil.copytree(
                     ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
                 )
-        for name in ("README.md", "SECURITY.md", "CHANGELOG.md", "LICENSE"):
+        for name in ("README.md", "SECURITY.md", "CHANGELOG.md", "DESIGN.md", "LICENSE"):
             shutil.copy(ROOT / name, root)
         shutil.copy(ROOT / "pyproject.toml", root)
         if module:
