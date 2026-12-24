@@ -23,6 +23,8 @@ const WORDS = "No One Two Three Four Five Six Seven Eight Nine Ten".split(" ");
 const word = (n) => WORDS[n] || String(n);
 const low = (text) => text.toLowerCase();
 const units = (n) => count(n, "unit");
+// Assessors do not have to end their prose with a full stop.
+const full = (text) => (/[.!?…]["”’')]?$/.test(text.trim()) ? text : text + ".");
 const at = (n) => (n ? low(word(n)) : "zero");
 const effort = (n) => word(n) + (n === 1 ? " unit" : " units");
 // Keep identifiers such as R-02 on one line.
@@ -180,7 +182,8 @@ const STATES = {
 };
 const HEIGHTS = [50, 24, 58, 32, 52];
 function thread(list, { pick, choose, preview }) {
-  const y = (i) => HEIGHTS[i] + (list.length === 2 && i ? 18 : 0);
+  // Longer paths are never drawn, so their height only has to be a number.
+  const y = (i) => (HEIGHTS[i] ?? 50) + (list.length === 2 && i ? 18 : 0);
   const items = list.map((step, i) => {
     const link = step.link;
     // Only a supported link is solid. Only an unknown one leaves a gap.
@@ -347,7 +350,7 @@ function headline() {
         : lead.ahead
           ? "It is ahead of " + lead.lower.id + " on " + lead.ahead + (lead.behind ? " and behind on " + lead.behind : "") + "."
           : lead.why);
-  fill($("headline"), title(...lines), h("p", { class: "lede" }, ids(summary)));
+  fill($("headline"), title(...lines), h("p", { class: "lede" }, ids(summary)), state.absent && h("p", { class: "note" }, "The finding in that link is not in this file." + (missing ? " A filter may have left it out." : "")));
   $("plan-column").textContent = "In " + state.budget + "-unit plan";
 }
 function queueRow(r) {
@@ -445,6 +448,7 @@ function buildFinding(r, path) {
   let shape = "";
   let width = 0;
   let spoken = null;
+  let marked;
   function paint(first) {
     const preview = placed(state.previews.get(r.id));
     const pick = state.picks.get(key);
@@ -459,10 +463,13 @@ function buildFinding(r, path) {
       },
     });
     figure.className += " " + shape;
-    if (first) {
-      figure.classList.add("fresh");
-      setTimeout(() => figure.classList.remove("fresh"), 600);
+    // Motion belongs to one moment. Left in place, it would replay whenever the layout changes.
+    const moment = first ? "fresh" : marked !== preview?.id && "placed";
+    if (moment) {
+      figure.classList.add(moment);
+      setTimeout(() => figure.classList.remove(moment), 600);
     }
+    marked = preview?.id;
     fill(drawing, figure);
     // It is a live region. Speak only when the selection changes, not on every preview.
     if (spoken !== pick) fill(reading, read(r, path, list, pick));
@@ -481,16 +488,22 @@ function buildFinding(r, path) {
     fill(proposals, propose(r, paint));
   }
   const measure = (first) => {
+    // A new width rebuilds the figure. Put focus back where the reader left it.
+    const had = document.activeElement;
+    const parts = () => [...drawing.querySelectorAll(".knot,.edge")];
+    const spot = parts().indexOf(had);
+    const id = proposals.contains(had) && had.id;
     width = drawing.clientWidth;
     shape = fits(drawing, list, r.mitigations.map(placed));
     paint(first);
+    (spot >= 0 ? parts()[spot] : id && $(id))?.focus?.({ preventScroll: true });
   };
   paint(true);
   // Runs before the first paint, then whenever the column changes width.
   watcher?.disconnect();
   watcher = new ResizeObserver(() => drawing.clientWidth !== width && measure(!width));
   watcher.observe(drawing);
-  document.fonts.ready.then(() => width && drawing.isConnected && !drawing.contains(document.activeElement) && measure());
+  document.fonts.ready.then(() => width && drawing.isConnected && measure());
 
   const compare = versus(r);
   const ai = path.aivss;
@@ -606,11 +619,12 @@ function points(r, severity) {
   return Math.floor((Math.round(severity * 10) * 10 * f.reach * f.access * f.impact + 500000) / 1000000) / 10;
 }
 function reason(r, path) {
-  if (!path.agentic) return path.description + " Relay scores this path with CVSS alone.";
+  if (!path.agentic) return full(path.description) + " Relay scores this path with CVSS alone.";
   const { CP, LC } = path.agentic.evidence;
   const known = path.agentic.metrics;
   return [known.LC !== "X" && known.LC !== "N" && LC, known.CP !== "X" && known.CP !== "N" && CP]
     .filter(Boolean)
+    .map(full)
     .join(" ") || path.aivss.rationale;
 }
 // What one node or link rests on.
@@ -626,8 +640,8 @@ function read(r, path, list, pick) {
         "h3",
         null,
         link.state === "unknown"
-          ? "Is there a link from " + low(from.label) + " to " + low(step.label) + "?"
-          : from.label + " " + link.verb + " " + low(step.label) + (["possible", "stated"].includes(link.state) ? "?" : "."),
+          ? ["Is there a link from ", from.label, " to ", step.label, "?"]
+          : [from.label, h("span", { class: "verb" }, " " + link.verb + " "), step.label + (["possible", "stated"].includes(link.state) ? "?" : ".")],
       ),
       h("p", null, basis.text),
       pairs(
@@ -643,7 +657,7 @@ function read(r, path, list, pick) {
               ? "The assessor states this outcome without tying it to evidence. The path evidence says what was shown."
               : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
         ],
-        ["Tested in", link.state === "supported" && r.asset.runtime?.deployment_config],
+        ["Deployment", link.state === "supported" && r.asset.runtime?.deployment_config],
         ["Settle it", link.question],
       ),
     ];
@@ -758,11 +772,11 @@ function evidence(r, path) {
     r.known_exploited && r.intel.kev !== true
       ? "KEV listing attested by the assessor, " + day(r.kev_date) + "."
       : agent
-        ? agent.exploitation.source + " Checked " + day(agent.exploitation.checked_on) + "."
+        ? full(agent.exploitation.source) + " Checked " + day(agent.exploitation.checked_on) + "."
         : "No local evidence of exploitation recorded.";
   const gaps = Object.entries(agent?.metrics || {})
     .filter(([, v]) => v === "X")
-    .map(([k]) => [k + " unknown", METRICS[k][0].toUpperCase() + METRICS[k].slice(1) + ". " + agent.evidence[k] + " Reassess by " + day(agent.reassess_by) + "."]);
+    .map(([k]) => [k + " unknown", METRICS[k][0].toUpperCase() + METRICS[k].slice(1) + ". " + full(agent.evidence[k]) + " Reassess by " + day(agent.reassess_by) + "."]);
   const per = (text) =>
     shownNotices.length
       ? shownNotices.map((n) => h("span", { class: n.status === "active" ? null : "none" }, identity(n) + ": " + text(n)))
@@ -886,7 +900,7 @@ function buildPlan() {
         h("h2", null, "Compare two budgets"),
         slider("Plan", "budget", "Planned budget"),
         slider("Compare", "other", "Compared with"),
-        h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses all " + count(rows.length, "finding") + " in this file."),
+        h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses " + (rows.length === 1 ? "the one finding" : "all " + count(rows.length, "finding")) + " in this file."),
         h("p", { class: "aside" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
       ),
     ),
@@ -994,7 +1008,7 @@ function showPlan() {
     (p0.length
       ? mine.p0_covered === p0.length
         ? p0.length === 1 ? "the only P0 finding." : p0.length === 2 ? "both P0 findings." : "all " + low(word(p0.length)) + " P0 findings."
-        : (mine.p0_covered ? low(word(mine.p0_covered)) + " of " : "none of ") + low(word(p0.length)) + " P0 findings."
+        : mine.p0_covered ? low(word(mine.p0_covered)) + " of " + low(word(p0.length)) + " P0 findings." : "no P0 finding."
       : mine.covered.length + " of " + count(rows.length, "finding") + ".") + " ";
   fill($("plan-change"), ids(
     !rows.length
@@ -1136,7 +1150,7 @@ function buildInbox() {
       Object.entries(data.collection || {}).map(([name, info]) => h("li", null, h("b", null, name), " " + info.status + (info.through ? ", through " + day(info.through) : "") + (info.error ? ", " + info.error : ""))),
     ),
     data.warnings.map((w) => h("p", { class: "note" }, w)),
-    linked.length &&
+    linked.length > 0 &&
       h(
         "section",
         { class: "major" },
@@ -1306,6 +1320,7 @@ function route(event) {
   }
   const [name, first, second] = parts;
   const r = name === "findings" && byId.get(first);
+  state.absent = name === "findings" && Boolean(first) && !r;
   const view = r ? "finding" : VIEWS.includes(name) && name !== "finding" ? name : "findings";
   if (current) scroll[current] = scrollY;
   const before = current;

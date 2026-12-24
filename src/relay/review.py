@@ -24,15 +24,14 @@ def agreement(pairs):
 
 
 def _extract(path, options):
-    # Declared steps cite ratings. Raters may disagree with one, so leave the steps out.
-    model, digest = read_model(path, Inventory, steps=False)
+    model, digest = read_model(path, Inventory, compared=True)
     evidence = model.model_dump(exclude={"assessor"})
     ratings = {}
     for finding in evidence["findings"]:
         for route in finding["paths"]:
             if agent := route["agentic"]:
                 ratings[(finding["id"], route["id"])] = agent.pop("metrics")
-    report = assess(path, steps=False, **options)
+    report = assess(path, compared=True, **options)
     if digest != report["inventory_sha256"]:
         raise ValueError("inventory changed during comparison")
     decisions = {}

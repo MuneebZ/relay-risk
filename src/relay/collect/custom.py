@@ -191,7 +191,7 @@ def _title(value):
 
 def _typed(value, strict):
     """A one-off file must say null for a missing value. Other blanks are ambiguous."""
-    if strict and value is not None and not isinstance(value, str):
+    if strict and value is not None and not (isinstance(value, str) and value.strip()):
         raise ValueError("expected text or null")
     return value
 
@@ -240,7 +240,7 @@ def _record(name, fields, obj, strict):
     return Notice(
         source=name,
         identifier=read("id", _identifier),
-        title=read("title", _title),
+        title=read("title", lambda value: _title(_typed(value, strict))),
         link=read("link", lambda value: _link(_typed(value, strict))),
         cves=read("cves", lambda value: sorted({cve_id(v) for v in _values(value)})),
         products=read("products", _values),

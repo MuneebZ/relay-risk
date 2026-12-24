@@ -41,6 +41,14 @@ def rows(report):
                 "cves": record["cves"],
                 "reason": record.get("reason", "cve_not_assessed"),
             }
+        # These match a finding that a filter left out of this report.
+        for identifier in item["outside_filter"]:
+            yield {
+                "advisory": f"{item['source']}/{identifier}",
+                "finding": None,
+                "cves": None,
+                "reason": "outside_filter",
+            }
     for warning in report["warnings"]:
         yield {"warning": warning}
 

@@ -15,6 +15,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -187,9 +188,10 @@ class AssessmentPath(Record):
     chain: list[Step] | None = Field(default=None, min_length=2, max_length=8)
 
     @model_validator(mode="after")
-    def connected(self) -> Self:
+    def connected(self, info: ValidationInfo) -> Self:
         """Every link must point at evidence that exists on this path."""
         steps = self.chain or []
+        compared = bool(info.context and info.context.get("compared"))
         if len({s.id for s in steps}) != len(steps):
             raise ValueError("duplicate step id")
         if any((s.link is None) != (i == 0) for i, s in enumerate(steps)):
@@ -202,7 +204,8 @@ class AssessmentPath(Record):
                         f"step {step.id} cites {link.evidence}, which this path does not have"
                     )
                 # X means nobody knows and N means the effect is absent.
-                rating = getattr(self.agentic.metrics, link.evidence, None)
+                # Two raters may disagree about one, so a comparison does not check it.
+                rating = None if compared else getattr(self.agentic.metrics, link.evidence, None)
                 basis = self.agentic.exploitation.basis
                 if link.state == "supported" and (
                     rating in ("X", "N")
@@ -355,16 +358,7 @@ def _check_text(value):
 T = TypeVar("T", bound=Record)
 
 
-def _drop_steps(doc):
-    try:
-        for finding in doc["findings"]:
-            for path in finding["paths"]:
-                path.pop("chain", None)
-    except (AttributeError, KeyError, TypeError):
-        pass  # The model reports a malformed document.
-
-
-def read_model(path: Path, cls: type[T], *, steps: bool = True) -> tuple[T, str]:
+def read_model(path: Path, cls: type[T], *, compared: bool = False) -> tuple[T, str]:
     """Check raw JSON before Pydantic so duplicate keys cannot silently win."""
     if not path.is_file():
         raise ValueError("expected regular JSON file")
@@ -375,10 +369,10 @@ def read_model(path: Path, cls: type[T], *, steps: bool = True) -> tuple[T, str]
     try:
         doc = json.loads(data.decode("utf-8"), object_pairs_hook=_unique)
         _check_text(doc)
-        if not steps:
-            _drop_steps(doc)
         # Use one parse tree. Strict JSON validation permits ISO date strings.
-        model = cls.model_validate_json(json.dumps(doc, allow_nan=False))
+        model = cls.model_validate_json(
+            json.dumps(doc, allow_nan=False), context={"compared": compared}
+        )
     except ValidationError as exc:
         issue = exc.errors(include_input=False, include_context=False, include_url=False)[0]
         where = ".".join(str(k)[:60] for k in issue["loc"]) or cls.__name__

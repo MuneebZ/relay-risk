@@ -74,3 +74,20 @@ def test_raters_can_disagree_with_a_rating_that_a_step_cites(tmp_path):
     assert [c["metric"] for c in result["disagreements"]] == ["CP"]
     with pytest.raises(ValueError, match="rated N"):
         assess(other)
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (lambda path: path.update(chain="text"), "valid array"),
+        (lambda path: path["chain"][2]["link"].update(controls=["C99"]), "control outside"),
+        (lambda path: path["chain"][1]["link"].update(verb="rewrites"), "freeze evidence"),
+    ],
+)
+def test_comparison_checks_the_declared_steps(tmp_path, edit, message):
+    data = json.loads(SITE.read_bytes())
+    edit(data["findings"][0]["paths"][0])
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        compare(SITE, other)

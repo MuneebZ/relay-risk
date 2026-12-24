@@ -174,6 +174,11 @@ def test_issuer_claims_cannot_become_exploitation_evidence(capsys, tmp_path):
         ({"updated": False}, "modified, row 2"),
         ({"published": 0}, "published, row 2"),
         ({"reference": {}}, "link, row 2"),
+        ({"reference": ""}, "link, row 2"),
+        ({"published": ""}, "published, row 2"),
+        ({"summary": {"en": "secret-value"}}, "title, row 2"),
+        ({"summary": ["secret", "value"]}, "title, row 2"),
+        ({"summary": 7}, "title, row 2"),
     ],
 )
 def test_one_bad_row_rejects_the_file_without_quoting_it(capsys, tmp_path, change, place):
@@ -383,6 +388,16 @@ def test_round_trip_through_an_independent_consumer(capsys):
     assert lines[-1]["warning"] == data["warnings"][0]
     source = (EX / "consume.py").read_text(encoding="utf-8")
     assert "import relay" not in source and "from relay" not in source
+
+    # A filter must not make an advisory disappear on the way through.
+    filtered = consume(run(capsys, "--format", "json", "--domain", "OT", *feed()))
+    lines = [json.loads(line) for line in filtered.stdout.splitlines()]
+    assert {
+        "finding": None,
+        "advisory": "team/TEAM-42",
+        "cves": None,
+        "reason": "outside_filter",
+    } in lines
 
 
 @pytest.mark.parametrize("version", ["2.0", "0.9", None, "10.0"])

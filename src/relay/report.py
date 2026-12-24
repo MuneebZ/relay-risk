@@ -57,7 +57,6 @@ def sarif(report: dict) -> str:
                 "properties": {
                     "findingId": r["id"],
                     "assetId": r["asset"]["id"],
-                    "asset": r["asset"],
                     "cve": r["cve"],
                     "intel": r["intel"],
                     "priority": r["priority"],

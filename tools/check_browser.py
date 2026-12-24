@@ -145,7 +145,7 @@ def path(page):
         assert claim not in left.lower(), claim
     assert "This path alone would give 69.3 points" in text(view)
 
-    # Without declared steps, only the stated relationships appear.
+    # A supported last step has nothing left to settle.
     page.goto(INDEX + "#findings/R-02")
     page.locator("#view-finding .crumbs", has_text="R-02").wait_for()
     assert [text(s.locator("b")) for s in steps.all()][1] == "Supplier gateway"
@@ -319,6 +319,11 @@ def variants(page, folder):
     shown = make.open(query=Query(domain=("OT",)), team=True, view="#inbox")
     assert "No advisory links to a finding in this file." in shown
     assert "1 record linked to findings outside this report’s filter" in shown
+    assert not shown.endswith("0"), "an empty section prints nothing"
+    page.goto(page.url.partition("#")[0] + "#findings/R-02")
+    arrive(page, "findings")
+    shown = text(page.locator("#view-findings"))
+    assert "The finding in that link is not in this file. A filter may have left it out." in shown
     shown = make.open(query=Query(kev=True))
     assert "The filter left out all 9" in shown
     assert "With no effort, none is covered." in make.open(budget=0)
@@ -327,6 +332,19 @@ def variants(page, folder):
     assert "nobody assessed" in make.open(empty)
     alone = {**make.site, "findings": make.site["findings"][:1]}
     assert "R-01 is the only finding in scope" in make.open(alone)
+    shown = make.open(alone, budget=1, view="#plan")
+    assert "One unit would cover no P0 finding." in shown
+    assert "It always uses the one finding in this file." in shown
+
+    # People leave out full stops, and names keep their capitals.
+    data = deepcopy(make.site)
+    plain = make.finding(data, "R-03")
+    plain["paths"][0]["description"] = "A device can send an old reading"
+    asset = next(a for a in data["assets"] if a["id"] == plain["asset"])
+    asset["name"] = "Alarm Controller PLC"
+    shown = make.open(data, view="#findings/R-03")
+    assert "A device can send an old reading. Relay scores this path with CVSS alone." in shown
+    assert "Assessed path affects Alarm Controller PLC." in shown
 
     # KEV can put a low score first. Say so instead of crediting a factor.
     data = deepcopy(make.site)
@@ -409,6 +427,10 @@ def resilience(page, folder):
         {"id": "b", "label": "Bridge", "link": {**unsure, "verb": "may reach"}},
         {"id": "c", "label": "Display", "link": {**unsure, "verb": "may mislead"}},
     ]
+    # The longest legal path stays a list and logs no drawing errors.
+    make.finding(data, "R-08")["paths"][0]["chain"] = [
+        {"id": f"s{i}", "label": f"Hop {i}", **({"link": link} if i else {})} for i in range(8)
+    ]
     for number, finding in enumerate(data["findings"], 1):
         finding["id"] = f"FIND-2026-{number:04d}"
     data["assets"][1]["name"] = data["assets"][1]["owner"] = word_ * 2
@@ -441,6 +463,12 @@ def resilience(page, folder):
         page.locator(f"#control-{name}").click()
         assert view.locator(".thread.wide").count() == 1
 
+    # Motion ends. Otherwise a relayout replays it and a full-page capture loses the mark.
+    page.wait_for_timeout(700)
+    page.set_viewport_size({"width": 1440, "height": 1900})
+    assert page.evaluate("document.getAnimations().length") == 0
+    page.set_viewport_size({"width": 1440, "height": 1000})
+
     # Long words need the taller drawing, and it says that the control has no recorded place.
     page.goto(INDEX + "#findings/R-03")
     arrive(page, "finding")
@@ -449,6 +477,17 @@ def resilience(page, folder):
     assert "C04 · Proposed, place not recorded" in text(view.locator(".thread.tall .callout"))
     page.goto(INDEX + "#findings/R-01")
     arrive(page, "finding")
+
+    # Zooming or turning a tablet redraws the figure. Keyboard focus stays where it was.
+    view.locator(".thread.wide").wait_for()
+    for target in ("#control-C01", ".thread li:nth-child(3) .edge"):
+        view.locator(target).focus()
+        page.set_viewport_size({"width": 1000, "height": 1000})
+        expect(view.locator(".thread.wide")).to_have_count(0)
+        expect(view.locator(target)).to_be_focused()
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        expect(view.locator(".thread.wide")).to_have_count(1)
+        expect(view.locator(target)).to_be_focused()
 
     # Names, focus and the text version of the chart.
     chooser = page.get_by_role("combobox", name="Assessed path")
@@ -488,6 +527,13 @@ def layouts(page, folder):
             page.goto(INDEX + view)
             page.locator("main h1:visible").first.wait_for()
             fits(page, (width, view))
+            if view == "#findings/R-01":
+                heading = page.get_by_role("heading", name="Exposure path").bounding_box()
+                chooser = page.locator("#path").bounding_box()
+                beside = chooser["x"] >= heading["x"] + heading["width"]
+                # The select is 44px tall and its text sits in the middle.
+                below = chooser["y"] + 12 >= heading["y"] + heading["height"]
+                assert beside or below, (width, "the path chooser covers its heading")
             if folder and view in views[:4]:
                 name = view.strip("#").replace("/", "-")
                 page.wait_for_timeout(600)

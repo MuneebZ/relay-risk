@@ -6,7 +6,7 @@ The **Exposure path** on a finding is different. It shows only what the assessme
 
 ## Declare the steps of a path
 
-A path without steps still gets a picture. It shows the assessed path, the deployment it affects and the stated consequence, because every assessment has those fields. To show more, add a `chain` to the path. This is the third step of the retained path in [site.json](../examples/site.json):
+A path without steps still gets a picture. It shows the assessed path and the deployment it affects, because every assessment has those fields. The leading path also shows the stated consequence. To show more, add a `chain` to the path. This is the third step of the retained path in [site.json](../examples/site.json):
 
 ```json
 {
@@ -22,7 +22,7 @@ A path without steps still gets a picture. It shows the assessed path, the deplo
 }
 ```
 
-A chain has two to eight steps in order. Every step after the first has a link to the one before it. The page shows the text of the cited field, so a label can't drift away from its evidence.
+A chain has two to eight steps in order. Every step after the first has a link to the one before it. The page shows the text of the cited field beside the link, so a reader can check the label against its evidence. Relay can't check that for you.
 
 | `state` | Drawn as | Rules |
 | --- | --- | --- |

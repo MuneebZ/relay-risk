@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-669lNeQvTOzlXaCg3Nj9kqhHqt8aaHiBOYYpQTS+TIo='; style-src 'sha256-wZgzvPfm20NQD/VaKAHUCA5DyKxpQ+PFhnyYmo2pj/I='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pBZhM0lOOv4UiMPj5Hn7xb0Xz+PXFxNzhY/R1J/UgCY='; style-src 'sha256-umY3YKKmU67XkjZy1R3rMLsl431gGtuiSDm5YfcWwvk='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="color-scheme" content="dark light">
 <title>Relay · Advisory inbox</title>
 <style>/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
@@ -57,6 +57,8 @@ svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .eyebrow {font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
 .lede {font-size:1.14rem;line-height:1.5;max-width:60ch;margin-top:.9rem}
 .between {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem}
+/* The path chooser is 44px tall with text in the middle. This keeps a wrapped one off the heading. */
+.between:has(#path) {row-gap:12px}
 .between h2 {white-space:nowrap}
 #switched {margin:0 0 1.4rem}
 .note {border-left:2px solid var(--edge);padding-left:.9rem;font-size:.95rem;max-width:75ch}
@@ -283,10 +285,11 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .legend .proposed::before {margin-left:.25rem;width:4px;height:1rem;border:0;background:var(--orange);transform:rotate(28deg)}
 .caption {font-size:.8rem;line-height:1.6;color:var(--muted);margin-top:.8rem}
 .reading {border-top:1px solid var(--rule);margin-top:1.5rem;padding-top:1.3rem}
+.reading .verb {color:var(--muted)}
 .reading h3 {font-size:1.45rem;letter-spacing:-.028em}
 @media(prefers-reduced-motion:no-preference) {
   .fresh .strand {animation:pull .4s cubic-bezier(.3,.7,.2,1) backwards}
-  .cut {animation:cut .16s ease-out}
+  .placed .cut {animation:cut .16s ease-out}
   @keyframes pull {from {clip-path:inset(0 100% 0 0)}}
   @keyframes cut {from {clip-path:inset(0 0 100% 0)}}
 }
@@ -582,7 +585,7 @@ function status(record) {
   return [
     record.status === "active" ? "Active" : record.status === "withdrawn" ? "Withdrawn" : "Rejected",
     record.relation === "mention" && "mentions this CVE",
-    (record.source === "kev" ? "added " : record.modified ? "updated " : "published ") + day(when),
+    when ? (record.source === "kev" ? "added " : record.modified ? "updated " : "published ") + day(when) : "undated",
     record.partial && "partial detail",
   ]
     .filter(Boolean)

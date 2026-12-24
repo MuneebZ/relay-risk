@@ -33,7 +33,7 @@ cmp docs/checks/sensitivity.json review-results.json
 uv run relay compare private/left.json private/right.json --kev examples/kev.json --epss examples/epss.csv
 ```
 
-Use the same local snapshots available to both reviewers. The example files above are for fictional exercises only. `compare` also accepts `--policy`. It rejects differences in validated inventory fields or array order except the assessor name and agentic metric labels. It checks file digests across reads and includes the policy and snapshot identifiers. The JSON omits assessor names. Treat identifiers and digests as sensitive.
+Use the same local snapshots available to both reviewers. The example files above are for fictional exercises only. `compare` also accepts `--policy`. It rejects differences in validated inventory fields, declared steps or array order except the assessor name and agentic metric labels. Raters may disagree about a rating that a step cites, so `compare` accepts that and `validate` doesn't. It checks file digests across reads and includes the policy and snapshot identifiers. The JSON omits assessor names. Treat identifiers and digests as sensitive.
 
 The unit is a finding and path pair. Each metric includes raw agreement, the number of pairs with at least one X and unweighted Cohen's κ. X is an explicit category. For n pairs with m matches and label counts aᵢ, bᵢ, use `κ = (m × n − Σ aᵢbᵢ) / (n² − Σ aᵢbᵢ)`. A zero denominator gives null. Constant LC labels in the demonstration agree perfectly while κ is undefined. Report both. The output also lists disagreements, rank, band, leading path, review flag, score changes, and budgets with a different control selection.
 

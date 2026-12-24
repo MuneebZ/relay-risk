@@ -96,7 +96,7 @@ function status(record) {
   return [
     record.status === "active" ? "Active" : record.status === "withdrawn" ? "Withdrawn" : "Rejected",
     record.relation === "mention" && "mentions this CVE",
-    (record.source === "kev" ? "added " : record.modified ? "updated " : "published ") + day(when),
+    when ? (record.source === "kev" ? "added " : record.modified ? "updated " : "published ") + day(when) : "undated",
     record.partial && "partial detail",
   ]
     .filter(Boolean)

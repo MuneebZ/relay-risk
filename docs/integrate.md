@@ -93,9 +93,11 @@ Only `id` and `title` must be mapped. Once you map a field, every record needs t
 | Field | Accepts |
 | --- | --- |
 | `id` | Text or a whole number, unique in the file |
+| `title` | Text. A translated or split title needs flattening first. |
+| `link` | An `https` address or `null` |
 | `cves`, `products` | One text value or a list of them. `null` and `[]` mean none. An empty string, `N/A` or several CVEs in one string are rejected. |
 | `status` | `active`, `withdrawn` or `rejected`, in lower case |
-| `published`, `modified` | An ISO date or timestamp, or `null`. Stored in UTC. |
+| `published`, `modified` | An ISO date or timestamp, or `null`. An empty string is rejected. Stored in UTC. |
 
 `type = "rss"` reads an RSS 2.0 file and needs no field map. The [mapping reference](custom-feeds.md#what-the-mapping-language-supports) lists every option. Check the mapping, then link the file:
 
@@ -121,7 +123,7 @@ An unlinked record isn't safe and isn't a finding. Someone has to check whether 
 
 ## 3. Read the result
 
-[`consume.py`](../examples/consume.py) is a complete consumer in about 50 lines of standard-library Python. It checks the version, then prints one JSON line for each finding, each advisory without a finding and each warning. Copy it and change what it emits.
+[`consume.py`](../examples/consume.py) is a complete consumer in about 50 lines of standard-library Python. It checks the version, then prints one JSON line for each finding, each advisory without a finding in the report and each warning. Copy it and change what it emits.
 
 ```sh
 uv run --offline relay assess examples/site.json \
@@ -151,13 +153,13 @@ In a pipe the shell reports the last command's exit code. Write the report with 
 | `review` | Evidence that is still missing. |
 | `plans[n].covered` | What `n` units would cover if every control works and passes its check. |
 | `imports[].unlinked` | Records with no assessed finding. Show them somewhere. Absent when you supply no file. |
-| `warnings` | Withdrawn, late or inconsistent records, and stale snapshots. |
+| `warnings` | Withdrawn, late or inconsistent records, and a KEV or EPSS file newer than the assessment. An old file gives no warning, so compare `feeds.kev.date` with your own limit. |
 
 JSON is the contract, and the HTML page embeds the same data. Text and [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) are summaries for people and scanners.
 
 ## When something is wrong
 
-Relay rejects a whole file and never skips a record, because a dropped advisory would look like good news. It does so before writing any output. The message gives the first problem, with rows counted from 1, and never repeats the content. If your adapter holds back a bad record, report that yourself.
+Relay rejects a whole file and never skips a record, because a dropped advisory would look like good news. It does so before writing any output. The message gives the first problem and never repeats the content. For JSON it names the row, counted from 1, and the field. If your adapter holds back a bad record, report that yourself.
 
 | Exit | Meaning | Example |
 | ---: | --- | --- |
