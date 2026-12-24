@@ -123,7 +123,7 @@ An unlinked record isn't safe and isn't a finding. Someone has to check whether 
 
 ## 3. Read the result
 
-[`consume.py`](../examples/consume.py) is a complete consumer in about 50 lines of standard-library Python. It checks the version, then prints one JSON line for each finding, each advisory without a finding in the report and each warning. Copy it and change what it emits.
+[`consume.py`](../examples/consume.py) is a complete consumer in about 60 lines of standard-library Python. It checks the version, then prints one JSON line for each finding, each advisory without a finding in the report and each warning. Copy it and change what it emits.
 
 ```sh
 uv run --offline relay assess examples/site.json \
