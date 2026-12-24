@@ -78,7 +78,8 @@ button[aria-pressed=true] {border-color:var(--ink)}
 .quiet svg,.back .arrow {color:var(--orange)}
 .quiet svg,.back .arrow,.go .arrow {width:1.15rem;height:1.15rem}
 .go {display:inline-block;padding-block:.75rem;font:400 .88rem/1.45 var(--mono);text-decoration:none;color:var(--orange)}
-.go span {white-space:nowrap}
+.go {overflow-wrap:anywhere}
+.go .keep {white-space:nowrap}
 .go .arrow {margin-left:.55rem;vertical-align:-.26em}
 a.go:hover {color:var(--ink)}
 @media(hover:hover) {
@@ -282,6 +283,8 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 @media screen {
   .across {--d:clamp(2rem,var(--c)*.14,2.4rem);--gap:1.4rem;--w:min(100cqw,var(--n)*26rem);--c:calc(var(--w)/var(--f));display:grid;grid-template:auto auto auto var(--shore,0) auto auto auto/var(--cols);max-width:var(--w)}
   .across .step.step {display:grid;grid-row:1/-1;grid-template:subgrid/minmax(0,1fr);padding:0;max-width:calc(var(--c) - var(--gap))}
+  .across .knot {width:fit-content;max-width:100%}
+  .across button.edge[aria-pressed=false]>span:first-child {text-decoration:underline 1px var(--edge);text-underline-offset:.35em}
   .across .into {display:contents}
   .across :is(.edge,.callout,.ask,.knot) {grid-column:1}
   .across .knot {grid-row:3;align-self:start}
@@ -290,7 +293,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .across .edge {grid-row:2;align-self:end;justify-self:start;width:max-content;max-width:calc(var(--c) - var(--d) - 16px);min-height:24px!important;margin-bottom:calc(10px - var(--d)/2);z-index:1}
   .across .open[data-link=unknown]:not(.crossing) .edge {margin-bottom:calc(20px - var(--d)/2)}
   .across .callout {grid-row:1;align-self:start;width:max-content;max-width:calc(var(--c)*var(--room) - var(--d) - 1rem);margin:0 0 .95rem}
-  .across .callout.tied {padding-left:var(--at);max-width:calc(var(--c)*var(--room) - 1.2rem + var(--at))}
+  .across .callout.tied {padding-left:var(--at);max-width:calc(var(--c)*(var(--room) + .5) - var(--d)/2 - 1.6rem)}
   .across .callout.end.tied {max-width:calc(var(--c)*var(--room) - var(--d))}
   .across:has(.open) {--shore:1.7rem}
   .across .open .callout {grid-row:5;margin-top:1.1rem}
@@ -299,7 +302,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .across .crossing:last-child .knot {margin-top:1.9rem}
   .across .crossing .callout {grid-row:1;margin-top:0}
   .across .crossing .edge {grid-row:2;margin-top:0}
-  .across .ask {grid-row:5/8;align-self:start;position:relative;left:calc(var(--c)*-1*var(--x));width:calc(var(--c)*var(--x) - 4rem);margin:0;padding-top:1.25rem}
+  .across .ask {grid-row:5/8;align-self:start;position:relative;left:calc(var(--c)*-1*var(--x));width:calc(var(--c)*(var(--x) - .5) - 1.5rem);margin:0;padding-top:1.25rem}
   .drawing+.reading {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:5.5%;margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--rule)}
   .drawing+.reading::before {content:"";position:absolute;top:-2px;left:0;width:1px;height:3px;background:var(--ink);transform-origin:0;transform:translateX(var(--from)) scaleX(var(--span))}
   .drawing+.reading .pairs {margin-top:0}
@@ -357,7 +360,7 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 .budget input::-moz-range-thumb {background:var(--orange)}
 .terms {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:.2rem 5.5%;margin-top:1rem}
 @media(min-width:80rem) {.weave {--key:24rem}}
-@media(min-width:48rem) and (max-width:61.99rem) {
+@media(min-width:48rem) and (max-width:79.99rem) {
   .weave:not(.long) .weft {height:2.75rem}
   .weave:not(.long) .name {white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
@@ -369,7 +372,7 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 .changes th a:hover {color:var(--orange)}
 .changes thead :nth-child(n+3) {width:23%}
 .changes td:nth-child(n+3) {font-family:var(--mono);font-size:.88rem;color:var(--prose)}
-.changes .changed td:last-child {color:var(--orange)}
+.changes .changed td:last-child {color:var(--ink);font-weight:600}
 .changes td small {font-family:var(--text);margin-top:.2rem}
 .changes thead small {font-size:inherit}
 #work>section {margin-top:2.8rem;border-top:1px solid var(--rule);padding-top:1.5rem}
@@ -440,8 +443,8 @@ dialog h3 {margin-top:1.3rem}
   .queue .label {position:static;clip-path:none}
   .weave {--key:3.1rem}
   .weave .key {padding:0}
-  .weft .name,.axis .key {visibility:hidden;width:0}
-  .axis .key {width:var(--key)}
+  .weft .name {visibility:hidden;width:0}
+  .axis .key>span {display:none}
   .weave.long {--key:0rem}
   .long .weft {display:block;height:3rem}
   .long .weft .key {position:relative;z-index:1;width:fit-content;max-width:100%;background:var(--paper);padding-right:.6rem}

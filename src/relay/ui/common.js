@@ -37,7 +37,8 @@ const arrow = (way) =>
 // The arrow stays with the last word when a link wraps.
 function go(text, to) {
   const words = text.split(" ");
-  const last = h("span", null, words.pop(), arrow());
+  const word = words.pop();
+  const last = h("span", { class: word.length < 24 && "keep" }, word, arrow());
   return h("a", { class: "go", href: to }, words.length > 0 && words.join(" ") + " ", last);
 }
 const pressed = (node, state) => node.setAttribute("aria-pressed", String(state));

@@ -7,6 +7,7 @@ browser. Set SHOTS to a directory to keep the screenshots.
 
 import json
 import os
+import random
 from copy import deepcopy
 from math import dist, hypot
 from pathlib import Path
@@ -212,8 +213,11 @@ def path(page):
     assert "canary write stays blocked" in text(view.locator(".proposals"))
 
     proposals = text(view.locator(".proposals"))
-    assert "Owner Plant engineering" in proposals and "Nothing here has been applied" in proposals
-    assert "In the 5-unit plan. At 2 units, this finding drops out." in proposals
+    assert (
+        "Deployment owner Plant engineering" in proposals
+        and "Nothing here has been applied" in proposals
+    )
+    assert "At 2 units, the plan doesn’t cover it. Budgets of 3 to 20 would." in proposals
 
     # Hiding the proposal removes its mark and leaves the original assessment.
     shafts = view.locator(".wire > :first-child")
@@ -296,7 +300,10 @@ def plan(page):
     view = page.locator("#view-plan")
     title = view.locator("h1")
     title.wait_for()
-    assert text(title) == "Five units would cover both P0 findings. At two, R-01 drops out."
+    assert (
+        text(title)
+        == "Five units would cover both P0 findings. At two, R-01 and one other drop out."
+    )
     changed = view.locator(".changes .changed")
     assert [text(r.locator("a")) for r in changed.all()] == [
         "Work orders inherit stale instructions",
@@ -589,6 +596,40 @@ def resilience(page, folder):
             page.goto(INDEX + "#findings/" + name)
             page.locator("#view-finding .crumbs", has_text=name).wait_for()
             assert drawn(page, (name, width))["across"] or width < 768, (name, width)
+
+    # Seeded random paths, with every control shown in turn. The lines follow wherever labels land.
+    draw_lots = random.Random(7)
+    words = "reads writes to passes instructions into could change overwrites the stored copy of".split()
+    data = deepcopy(make.site)
+    for finding in data["findings"]:
+        steps, open_question = [{"id": "s0", "label": "Shared note"}], "Do the receiver’s logs " * 4
+        for i in range(1, draw_lots.randint(2, 7)):
+            state = draw_lots.choice(["supported", "supported", "possible", "unknown"])
+            hop = {
+                "verb": " ".join(draw_lots.sample(words, draw_lots.randint(1, 3))),
+                "state": state,
+            }
+            hop["evidence"] = "evidence" if state == "supported" else "description"
+            if state != "supported":
+                hop["question"] = open_question.strip() + "?"
+            if state != "unknown" and draw_lots.random() < 0.7:
+                hop["controls"] = finding["mitigations"][:1]
+            label = " ".join(draw_lots.sample(words, draw_lots.randint(1, 4)))
+            steps.append({"id": f"s{i}", "label": label, "detail": label * 2, "link": hop})
+        finding["paths"][0]["chain"] = steps
+    data["findings"][1]["title"] = "Ledger " + word_ * 2
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    make.open(data, budget=20)
+    base = page.url.partition("#")[0]
+    for width in (1440, 1200, 1024, 900, 768, 390):
+        page.set_viewport_size({"width": width, "height": 1000})
+        for row in data["findings"]:
+            page.goto(base + "#findings/" + row["id"])
+            page.locator("#view-finding .crumbs", has_text=row["id"]).wait_for()
+            drawn(page, (width, row["id"], "first"))
+            page.locator(".control button").first.click()
+            drawn(page, (width, row["id"], "toggled"))
+            fits(page, (width, row["id"]))
 
     # Quick choices settle at once. Nothing is left moving and one link is marked.
     page.set_viewport_size({"width": 1440, "height": 1000})

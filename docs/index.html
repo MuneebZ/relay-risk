@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xve2VvgL2LrNm3NdMj0eXtA9tK9/aiO6jq4It3pIUKI='; style-src 'sha256-G5R5ZgxqCDO5FN8FYIWBq1oa6KBqouPP39lXGX02X/o='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8wgSQfFstYpkyf/NSxqifEoeWdy16Mvb5ma36Tu9VPg='; style-src 'sha256-s06dUjEv42PeJL+CJrUAHxVelt72fJGY9PGPFn/xyDc='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="color-scheme" content="dark light">
 <title>Relay</title>
 <style>/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
@@ -86,7 +86,8 @@ button[aria-pressed=true] {border-color:var(--ink)}
 .quiet svg,.back .arrow {color:var(--orange)}
 .quiet svg,.back .arrow,.go .arrow {width:1.15rem;height:1.15rem}
 .go {display:inline-block;padding-block:.75rem;font:400 .88rem/1.45 var(--mono);text-decoration:none;color:var(--orange)}
-.go span {white-space:nowrap}
+.go {overflow-wrap:anywhere}
+.go .keep {white-space:nowrap}
 .go .arrow {margin-left:.55rem;vertical-align:-.26em}
 a.go:hover {color:var(--ink)}
 @media(hover:hover) {
@@ -290,6 +291,8 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 @media screen {
   .across {--d:clamp(2rem,var(--c)*.14,2.4rem);--gap:1.4rem;--w:min(100cqw,var(--n)*26rem);--c:calc(var(--w)/var(--f));display:grid;grid-template:auto auto auto var(--shore,0) auto auto auto/var(--cols);max-width:var(--w)}
   .across .step.step {display:grid;grid-row:1/-1;grid-template:subgrid/minmax(0,1fr);padding:0;max-width:calc(var(--c) - var(--gap))}
+  .across .knot {width:fit-content;max-width:100%}
+  .across button.edge[aria-pressed=false]>span:first-child {text-decoration:underline 1px var(--edge);text-underline-offset:.35em}
   .across .into {display:contents}
   .across :is(.edge,.callout,.ask,.knot) {grid-column:1}
   .across .knot {grid-row:3;align-self:start}
@@ -298,7 +301,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .across .edge {grid-row:2;align-self:end;justify-self:start;width:max-content;max-width:calc(var(--c) - var(--d) - 16px);min-height:24px!important;margin-bottom:calc(10px - var(--d)/2);z-index:1}
   .across .open[data-link=unknown]:not(.crossing) .edge {margin-bottom:calc(20px - var(--d)/2)}
   .across .callout {grid-row:1;align-self:start;width:max-content;max-width:calc(var(--c)*var(--room) - var(--d) - 1rem);margin:0 0 .95rem}
-  .across .callout.tied {padding-left:var(--at);max-width:calc(var(--c)*var(--room) - 1.2rem + var(--at))}
+  .across .callout.tied {padding-left:var(--at);max-width:calc(var(--c)*(var(--room) + .5) - var(--d)/2 - 1.6rem)}
   .across .callout.end.tied {max-width:calc(var(--c)*var(--room) - var(--d))}
   .across:has(.open) {--shore:1.7rem}
   .across .open .callout {grid-row:5;margin-top:1.1rem}
@@ -307,7 +310,7 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .across .crossing:last-child .knot {margin-top:1.9rem}
   .across .crossing .callout {grid-row:1;margin-top:0}
   .across .crossing .edge {grid-row:2;margin-top:0}
-  .across .ask {grid-row:5/8;align-self:start;position:relative;left:calc(var(--c)*-1*var(--x));width:calc(var(--c)*var(--x) - 4rem);margin:0;padding-top:1.25rem}
+  .across .ask {grid-row:5/8;align-self:start;position:relative;left:calc(var(--c)*-1*var(--x));width:calc(var(--c)*(var(--x) - .5) - 1.5rem);margin:0;padding-top:1.25rem}
   .drawing+.reading {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:5.5%;margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--rule)}
   .drawing+.reading::before {content:"";position:absolute;top:-2px;left:0;width:1px;height:3px;background:var(--ink);transform-origin:0;transform:translateX(var(--from)) scaleX(var(--span))}
   .drawing+.reading .pairs {margin-top:0}
@@ -365,7 +368,7 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 .budget input::-moz-range-thumb {background:var(--orange)}
 .terms {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:.2rem 5.5%;margin-top:1rem}
 @media(min-width:80rem) {.weave {--key:24rem}}
-@media(min-width:48rem) and (max-width:61.99rem) {
+@media(min-width:48rem) and (max-width:79.99rem) {
   .weave:not(.long) .weft {height:2.75rem}
   .weave:not(.long) .name {white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
@@ -377,7 +380,7 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 .changes th a:hover {color:var(--orange)}
 .changes thead :nth-child(n+3) {width:23%}
 .changes td:nth-child(n+3) {font-family:var(--mono);font-size:.88rem;color:var(--prose)}
-.changes .changed td:last-child {color:var(--orange)}
+.changes .changed td:last-child {color:var(--ink);font-weight:600}
 .changes td small {font-family:var(--text);margin-top:.2rem}
 .changes thead small {font-size:inherit}
 #work>section {margin-top:2.8rem;border-top:1px solid var(--rule);padding-top:1.5rem}
@@ -448,8 +451,8 @@ dialog h3 {margin-top:1.3rem}
   .queue .label {position:static;clip-path:none}
   .weave {--key:3.1rem}
   .weave .key {padding:0}
-  .weft .name,.axis .key {visibility:hidden;width:0}
-  .axis .key {width:var(--key)}
+  .weft .name {visibility:hidden;width:0}
+  .axis .key>span {display:none}
   .weave.long {--key:0rem}
   .long .weft {display:block;height:3rem}
   .long .weft .key {position:relative;z-index:1;width:fit-content;max-width:100%;background:var(--paper);padding-right:.6rem}
@@ -575,7 +578,8 @@ const arrow = (way) =>
 // The arrow stays with the last word when a link wraps.
 function go(text, to) {
   const words = text.split(" ");
-  const last = h("span", null, words.pop(), arrow());
+  const word = words.pop();
+  const last = h("span", { class: word.length < 24 && "keep" }, word, arrow());
   return h("a", { class: "go", href: to }, words.length > 0 && words.join(" ") + " ", last);
 }
 const pressed = (node, state) => node.setAttribute("aria-pressed", String(state));
@@ -859,7 +863,7 @@ function support(r, path, field) {
     rationale: agent?.rationale,
     exploitation: agent && agent.exploitation.source,
   }[field];
-  return { field: FIELDS[field], text, source: agent?.reference || "Path " + path.id };
+  return { field: FIELDS[field], text, source: agent?.reference || "Not named separately. The evidence text is all there is." };
 }
 const METRICS = {
   LC: "language control",
@@ -1055,7 +1059,7 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
     // The mark sits on the line itself, past the verb where there is room for both.
     function mark(shaft, callout, fresh) {
       const text = callout.getBoundingClientRect();
-      const verb = callout.parentNode.querySelector(".edge>span").getBoundingClientRect().right - box.left;
+      const verb = Math.max(...[...callout.parentNode.querySelectorAll(".edge>:not(.sr)")].map((n) => n.getBoundingClientRect().right)) - box.left;
       const length = shaft.getTotalLength();
       const at = (n) => shaft.getPointAtLength(n);
       let along = length / 2;
@@ -1107,7 +1111,13 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
         if (list[i].link) pressed(edgeOf(i), live.edge === i);
       });
     onlayout?.(across());
-    wire(news);
+    // Tying a label to its mark can rewrap it and move the rows. Draw again from where they settle.
+    const pose = () => items.map((item) => item.querySelector(".knot i").getBoundingClientRect().top).join();
+    for (let i = 0; i < 4; i++) {
+      const before = pose();
+      wire(news);
+      if (pose() === before) break;
+    }
     drawn = extent();
   }
   return {
@@ -1277,12 +1287,14 @@ function shown() {
 const FIRST = 40;
 let settled = false;
 let latest;
-document.fonts.ready.then(() => (settled = true));
+// The rows must arrive even if a browser never reports its fonts.
+const fonts = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 1500))]);
+fonts.then(() => (settled = true));
 function refresh() {
   const list = (latest = shown());
   const now = settled ? list.length : FIRST;
   fill($("rows"), ...list.slice(0, now).map(queueRow));
-  if (list.length > now) document.fonts.ready.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
+  if (list.length > now) fonts.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
   $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
   $("filter-scope").textContent =
     list.length === rows.length
@@ -1519,7 +1531,7 @@ function read(r, path, list, pick, asked) {
       ),
       pairs(
         ["Field", basis.field],
-        ["Source", basis.source],
+        ["Source", link.state === "supported" ? basis.source : "None that supports this link"],
         [
           "Uncertainty",
           link.state === "supported"
@@ -1616,6 +1628,8 @@ function propose(r, show) {
   const edge = threshold(r);
   const covered = covers(state.budget, r);
   const plan = "the " + state.budget + "-unit plan";
+  const runs = listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to)));
+  const reach = "Budgets of " + runs + " would.";
   const toggle = (id) => {
     const adding = state.previews.get(r.id) !== id;
     state.previews.set(r.id, adding ? id : null);
@@ -1650,15 +1664,15 @@ function propose(r, show) {
           { class: "detail" },
           h("p", null, m.action),
           pairs(
-            ["Owner", r.asset.owner],
+            ["Deployment owner", r.asset.owner],
             ["Check", m.verify],
             [
               "Plan",
               inPlan.includes(id)
-                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", this finding drops out.")
+                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", the plan doesn’t cover it. " + reach)
                 : covered
                   ? "Not in " + plan + ", which uses " + listed(inPlan) + " here."
-                  : "Not in " + plan + "." + (edge === null ? " No budget in this file covers this finding." : " This finding first comes in at " + units(edge) + "."),
+                  : "Not in " + plan + "." + " " + (runs ? reach : "No budget in this file covers this finding."),
             ],
           ),
         ),
@@ -1714,7 +1728,7 @@ function evidence(r, path) {
             row("Exploitation", known, exploits),
             row("Product", per((n) => n.products.join(", ") || "none given"), r.asset.name + ", version " + r.asset.version),
             row("Severity", per((n) => n.cvss.map((c) => fix1(c.score)).join(", ") || "not rated"), fix1(r.severity)),
-            row("Status", per(status), "Assessed " + assessed),
+            row("Status", shownNotices.length ? shownNotices.map((n) => h("span", null, identity(n) + ": " + status(n))) : "No record supplied.", "Assessed " + assessed),
           ),
         )
       : [
@@ -1862,7 +1876,7 @@ function weave() {
     });
   for (const rule of document.querySelectorAll(".rule")) rule.style.left = place(rule.classList.contains("budget") ? budget : other);
   return [
-    h("div", { class: "axis" }, h("span", { class: "key" }, "Units of effort"), h("span", { class: "run" }, ticks)),
+    h("div", { class: "axis" }, h("span", { class: "key" }, "Units", h("span", null, " of effort")), h("span", { class: "run" }, ticks)),
     ...rows.slice(0, 12).map((r) =>
       h(
         "div",
@@ -1905,9 +1919,15 @@ function showPlan() {
   const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
   const urgent = changed.filter((r) => r.priority.band === "P0");
   const named = urgent.length ? urgent : changed;
-  const moves = [[" drop", " out", named.filter((r) => covers(a, r))], [" come", " in", named.filter((r) => covers(b, r))]]
-    .filter(([, , list]) => list.length)
-    .map(([verb, way, list]) => some(list.map((r) => r.id), 4) + verb + (list.length === 1 ? "s" : "") + way);
+  const moves = [[" drop", " out", a], [" come", " in", b]]
+    .map(([verb, way, side]) => {
+      const list = named.filter((r) => covers(side, r)).map((r) => r.id);
+      const others = changed.filter((r) => covers(side, r)).length - list.length;
+      const all = list.length + others;
+      const who = list.length > 4 || !others ? some(list, 4) : [...list, ...(others ? [low(word(others)) + (list.length ? (others === 1 ? " other" : " others") : " lower " + (others === 1 ? "finding" : "findings"))] : [])];
+      return all && (Array.isArray(who) ? listed(who) : who) + verb + (all === 1 ? "s" : "") + way;
+    })
+    .filter(Boolean);
   $("plan-title").textContent =
     !rows.length ? "There is nothing to plan. " : !a ? "Without effort, nothing is covered. " : effort(a) + " would cover " +
     (p0.length
@@ -1968,13 +1988,14 @@ function showPlan() {
   const card = (id, plan, extra) => {
     const m = controls.get(id);
     const hits = rows.filter((r) => r.mitigations.includes(id) && plan.covered.includes(r.id));
+    const named = extra ? hits.filter((r) => !theirs.covered.includes(r.id)) : hits;
     return h(
       "li",
       null,
       h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
       h("p", null, m.action),
       pairs(
-        [extra || "Would cover", ...ids(some(hits.map((r) => r.id + " " + r.title)))],
+        [extra || "Would cover", ...ids(some(named.map((r) => r.id + " " + r.title)))],
         ["Rationale", why(m, plan, hits)],
         ["Owner", some([...new Set(hits.map((r) => r.asset.owner))])],
         ["Check", m.verify],

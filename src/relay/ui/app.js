@@ -134,7 +134,7 @@ function support(r, path, field) {
     rationale: agent?.rationale,
     exploitation: agent && agent.exploitation.source,
   }[field];
-  return { field: FIELDS[field], text, source: agent?.reference || "Path " + path.id };
+  return { field: FIELDS[field], text, source: agent?.reference || "Not named separately. The evidence text is all there is." };
 }
 const METRICS = {
   LC: "language control",
@@ -330,7 +330,7 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
     // The mark sits on the line itself, past the verb where there is room for both.
     function mark(shaft, callout, fresh) {
       const text = callout.getBoundingClientRect();
-      const verb = callout.parentNode.querySelector(".edge>span").getBoundingClientRect().right - box.left;
+      const verb = Math.max(...[...callout.parentNode.querySelectorAll(".edge>:not(.sr)")].map((n) => n.getBoundingClientRect().right)) - box.left;
       const length = shaft.getTotalLength();
       const at = (n) => shaft.getPointAtLength(n);
       let along = length / 2;
@@ -382,7 +382,13 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
         if (list[i].link) pressed(edgeOf(i), live.edge === i);
       });
     onlayout?.(across());
-    wire(news);
+    // Tying a label to its mark can rewrap it and move the rows. Draw again from where they settle.
+    const pose = () => items.map((item) => item.querySelector(".knot i").getBoundingClientRect().top).join();
+    for (let i = 0; i < 4; i++) {
+      const before = pose();
+      wire(news);
+      if (pose() === before) break;
+    }
     drawn = extent();
   }
   return {
@@ -552,12 +558,14 @@ function shown() {
 const FIRST = 40;
 let settled = false;
 let latest;
-document.fonts.ready.then(() => (settled = true));
+// The rows must arrive even if a browser never reports its fonts.
+const fonts = Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 1500))]);
+fonts.then(() => (settled = true));
 function refresh() {
   const list = (latest = shown());
   const now = settled ? list.length : FIRST;
   fill($("rows"), ...list.slice(0, now).map(queueRow));
-  if (list.length > now) document.fonts.ready.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
+  if (list.length > now) fonts.then(() => latest === list && $("rows").append(...list.slice(now).map(queueRow)));
   $("count").textContent = "Showing " + list.length + " of " + count(rows.length, "finding") + ".";
   $("filter-scope").textContent =
     list.length === rows.length
@@ -794,7 +802,7 @@ function read(r, path, list, pick, asked) {
       ),
       pairs(
         ["Field", basis.field],
-        ["Source", basis.source],
+        ["Source", link.state === "supported" ? basis.source : "None that supports this link"],
         [
           "Uncertainty",
           link.state === "supported"
@@ -891,6 +899,8 @@ function propose(r, show) {
   const edge = threshold(r);
   const covered = covers(state.budget, r);
   const plan = "the " + state.budget + "-unit plan";
+  const runs = listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to)));
+  const reach = "Budgets of " + runs + " would.";
   const toggle = (id) => {
     const adding = state.previews.get(r.id) !== id;
     state.previews.set(r.id, adding ? id : null);
@@ -925,15 +935,15 @@ function propose(r, show) {
           { class: "detail" },
           h("p", null, m.action),
           pairs(
-            ["Owner", r.asset.owner],
+            ["Deployment owner", r.asset.owner],
             ["Check", m.verify],
             [
               "Plan",
               inPlan.includes(id)
-                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", this finding drops out.")
+                ? "In " + plan + "." + (edge === null ? "" : " At " + units(edge) + ", the plan doesn’t cover it. " + reach)
                 : covered
                   ? "Not in " + plan + ", which uses " + listed(inPlan) + " here."
-                  : "Not in " + plan + "." + (edge === null ? " No budget in this file covers this finding." : " This finding first comes in at " + units(edge) + "."),
+                  : "Not in " + plan + "." + " " + (runs ? reach : "No budget in this file covers this finding."),
             ],
           ),
         ),
@@ -989,7 +999,7 @@ function evidence(r, path) {
             row("Exploitation", known, exploits),
             row("Product", per((n) => n.products.join(", ") || "none given"), r.asset.name + ", version " + r.asset.version),
             row("Severity", per((n) => n.cvss.map((c) => fix1(c.score)).join(", ") || "not rated"), fix1(r.severity)),
-            row("Status", per(status), "Assessed " + assessed),
+            row("Status", shownNotices.length ? shownNotices.map((n) => h("span", null, identity(n) + ": " + status(n))) : "No record supplied.", "Assessed " + assessed),
           ),
         )
       : [
@@ -1137,7 +1147,7 @@ function weave() {
     });
   for (const rule of document.querySelectorAll(".rule")) rule.style.left = place(rule.classList.contains("budget") ? budget : other);
   return [
-    h("div", { class: "axis" }, h("span", { class: "key" }, "Units of effort"), h("span", { class: "run" }, ticks)),
+    h("div", { class: "axis" }, h("span", { class: "key" }, "Units", h("span", null, " of effort")), h("span", { class: "run" }, ticks)),
     ...rows.slice(0, 12).map((r) =>
       h(
         "div",
@@ -1180,9 +1190,15 @@ function showPlan() {
   const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
   const urgent = changed.filter((r) => r.priority.band === "P0");
   const named = urgent.length ? urgent : changed;
-  const moves = [[" drop", " out", named.filter((r) => covers(a, r))], [" come", " in", named.filter((r) => covers(b, r))]]
-    .filter(([, , list]) => list.length)
-    .map(([verb, way, list]) => some(list.map((r) => r.id), 4) + verb + (list.length === 1 ? "s" : "") + way);
+  const moves = [[" drop", " out", a], [" come", " in", b]]
+    .map(([verb, way, side]) => {
+      const list = named.filter((r) => covers(side, r)).map((r) => r.id);
+      const others = changed.filter((r) => covers(side, r)).length - list.length;
+      const all = list.length + others;
+      const who = list.length > 4 || !others ? some(list, 4) : [...list, ...(others ? [low(word(others)) + (list.length ? (others === 1 ? " other" : " others") : " lower " + (others === 1 ? "finding" : "findings"))] : [])];
+      return all && (Array.isArray(who) ? listed(who) : who) + verb + (all === 1 ? "s" : "") + way;
+    })
+    .filter(Boolean);
   $("plan-title").textContent =
     !rows.length ? "There is nothing to plan. " : !a ? "Without effort, nothing is covered. " : effort(a) + " would cover " +
     (p0.length
@@ -1243,13 +1259,14 @@ function showPlan() {
   const card = (id, plan, extra) => {
     const m = controls.get(id);
     const hits = rows.filter((r) => r.mitigations.includes(id) && plan.covered.includes(r.id));
+    const named = extra ? hits.filter((r) => !theirs.covered.includes(r.id)) : hits;
     return h(
       "li",
       null,
       h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
       h("p", null, m.action),
       pairs(
-        [extra || "Would cover", ...ids(some(hits.map((r) => r.id + " " + r.title)))],
+        [extra || "Would cover", ...ids(some(named.map((r) => r.id + " " + r.title)))],
         ["Rationale", why(m, plan, hits)],
         ["Owner", some([...new Set(hits.map((r) => r.asset.owner))])],
         ["Check", m.verify],
