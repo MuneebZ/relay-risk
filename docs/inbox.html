@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I2kf6G/SUs2+3ZIsVZUeK3ytKiVHtUk6+z3ak/hWO1U='; style-src 'sha256-RX0MdHKFF5iAqqWngMqmqfK5+VZIiQ+PkGE85em+ns0='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4SQRKNgsH1a1qFdpC/X0CrRQgcoG5HiIuRw5iHhJieQ='; style-src 'sha256-pboXY2m6TnvFlU+1X/j+2F3Wa3q3nzgbhCeOW+ycDno='; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="color-scheme" content="dark light">
 <title>Relay · Advisory inbox</title>
 <style>/* Embedded Latin subsets of Geist, (c) 2024 The Geist Project Authors, Plus Jakarta Sans,
@@ -29,9 +29,11 @@
 }
 *,::before,::after {box-sizing:border-box}
 body {margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 var(--text);overflow-wrap:break-word}
+:is(.queue,.changes) tbody :is(td,th),.between>*,.edge,.go,summary,.facts,.against td {overflow-wrap:anywhere}
+.between>* {min-width:0}
 ::selection {color:var(--paper);background:var(--orange)}
 :focus-visible {outline:2px solid var(--orange);outline-offset:4px}
-:is(h1,main):focus {outline:0}
+:is(h1,h2,main,li):focus {outline:0}
 [hidden] {display:none!important}
 .shell {width:min(88%,76rem);margin-inline:auto}
 .sr,.skip:not(:focus) {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -51,7 +53,7 @@ svg {flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .muted {color:var(--muted);font-size:.94rem}
 .strong {color:var(--ink);font-weight:600}
 .mono,.formula,.crumbs,.eyebrow,.caption,code {font-family:var(--mono)}
-.mono {font-size:.84rem;color:var(--muted);white-space:nowrap}
+.mono {font-size:.84rem;color:var(--muted)}
 .eyebrow {font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
 .lede {font-size:1.14rem;line-height:1.5;max-width:60ch;margin-top:.9rem}
 .between {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem}
@@ -109,7 +111,7 @@ main {padding-top:2.4rem;min-height:70vh}
 .sides .more {margin-top:1.2rem}
 .id {white-space:nowrap}
 .claims {margin-top:1rem;font-size:.95rem;table-layout:fixed}
-.claims thead :first-child {width:7.5rem}
+.claims thead td {width:7.5rem}
 .claims tbody tr {border-top:1px solid var(--rule)}
 .claims tbody :is(td,th) {padding:.6rem 1.4rem .65rem 0;color:var(--prose);overflow-wrap:anywhere}
 .claims tbody th {font:400 .82rem/1.75 var(--mono);color:var(--muted)}
@@ -194,13 +196,14 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .against {border-top:1px solid var(--rule);padding:1.2rem 0;font-size:.95rem}
 .against table {margin-top:.8rem;font-size:.9rem}
 .against :is(td,tbody th) {padding:.32rem .7rem .32rem 0;color:var(--muted)}
-.against thead a {color:inherit}
+.against thead a {display:inline-block;min-width:24px;padding:.2rem 0;color:inherit}
 .against .decisive :is(td,th) {color:var(--orange)}
 .against tbody tr:last-child :is(td,th) {color:var(--ink);border-top:1px solid var(--rule)}
 .proposals {border-top:1px solid var(--rule);padding-top:1.3rem}
 .control {padding:.2rem 0 1.3rem}
 .control+.control {border-top:1px solid var(--rule);padding-top:1.1rem}
 .control button {margin-top:.8rem}
+.control.on button {border-color:var(--ink)}
 .question {border-top:1px solid var(--rule);margin-top:1.6rem;padding-top:1.2rem}
 .question .strong {margin:0;font-size:1.08rem}
 .onward {display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 1.2rem;margin-top:2.5rem;color:var(--muted);font:400 .88rem var(--mono)}
@@ -244,15 +247,15 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
   .wide .tip {display:block;position:absolute;top:calc(var(--y) - 4px);left:calc(50% - var(--dot)/2 - 9px);width:8px;height:8px;border:solid var(--thread);border-width:1.6px 1.6px 0 0;transform:rotate(45deg);background:none}
   .wide .knot {position:absolute;top:calc(var(--y) - var(--dot)/2);left:0;padding:0 .5rem!important;text-align:center}
   .wide .knot i {position:relative;top:0;left:0;margin:0 auto .55rem;font-size:.98rem}
-  .wide .knot small {font-size:.82rem;line-height:1.4;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-  .wide .edge {position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .7rem);margin:0;display:block;width:max-content;max-width:calc(50% - .9rem);min-height:24px!important;font-size:.8rem!important;line-height:1.3!important;text-wrap:balance}
+  .wide .knot small {font-size:.82rem;line-height:1.4;text-wrap:balance}
+  .wide .edge {position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .7rem);margin:0;display:block;width:max-content;max-width:calc(50% - .9rem);min-height:24px!important;font-size:.8rem!important;line-height:1.3!important;text-wrap:balance;overflow-wrap:normal}
   .wide .edge small {display:block}
   .wide [data-slope=down] .edge {left:.85rem}
   .wide [data-slope=up] .edge {right:calc(100% + .85rem);text-align:right}
   .wide .gap {display:block;position:absolute;left:0;top:calc(var(--mid) - .9rem);width:1.2rem;margin-left:-.6rem;text-align:center;color:var(--muted);font:640 1.4rem/1.8rem var(--display)}
   .wide .cut {display:block;position:absolute;z-index:1;left:-3px;top:calc(var(--mid) - 1.05rem);width:6px;height:2.1rem;background:var(--orange);box-shadow:0 0 0 3px var(--paper);transform:rotate(28deg)}
   .wide [data-slope=up] .cut {transform:rotate(-28deg)}
-  .wide .callout {pointer-events:none;position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .5rem);height:6.2rem;margin:0;padding:0 .8rem;width:max-content;max-width:15rem;line-height:1.25}
+  .wide .callout {pointer-events:none;position:absolute;z-index:1;bottom:calc(100% - var(--mid) + .5rem);height:6.8rem;margin:0;padding:0 .8rem;width:max-content;max-width:17rem;line-height:1.25}
   .wide [data-slope=down] .callout {left:-1px;border-left:2px solid var(--orange)}
   .wide [data-slope=down] .last {max-width:100%}
   .wide [data-slope=up] .callout {right:calc(100% - 1px);border-right:2px solid var(--orange);text-align:right}
@@ -282,13 +285,18 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .dial output {font-family:var(--mono);color:var(--ink)}
 .dial.budget output {color:var(--orange)}
 input[type=range] {appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(var(--edge),var(--edge)) center/100% 2px no-repeat;cursor:ew-resize}
+input[type=range]:focus-visible {outline-offset:-4px}
 input[type=range]::-webkit-slider-thumb {appearance:none;width:17px;height:24px;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
 input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radius:0;background:var(--ink);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
 .budget input::-webkit-slider-thumb {background:var(--orange)}
 .budget input::-moz-range-thumb {background:var(--orange)}
 .weave {position:relative;--key:18rem;margin-top:1.5rem;padding-bottom:1.8rem}
-.weft {display:grid;grid-template-columns:3.4rem calc(var(--key) - 3.4rem) minmax(0,1fr);align-items:center;height:2.15rem}
-.weft .name {font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:1.2rem;color:var(--muted)}
+.weft {display:flex;align-items:center;height:2.15rem}
+.key {flex:none;display:flex;gap:.9rem;width:var(--key);padding-right:1.2rem}
+.key .mono {flex:none;min-width:var(--id);white-space:nowrap}
+.key .name {min-width:0;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.long .key .mono {max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.run {flex:1;min-width:0}
 .weft.changed .name {color:var(--ink)}
 .run svg {display:block;width:100%;height:1.2rem;color:var(--thread)}
 .run path {vector-effect:non-scaling-stroke;stroke-width:2.6}
@@ -374,8 +382,12 @@ dialog h3 {margin-top:1.3rem}
   .queue .in {grid-area:3/2/4/4;width:auto;text-align:left;margin-top:.35rem;color:var(--muted)}
   .queue .label {position:static;clip-path:none}
   .weave {--key:3.1rem}
-  .weft {grid-template-columns:var(--key) minmax(0,1fr)}
-  .weft .name {display:none}
+  .key {padding:0}
+  .key .name {display:none}
+  .weave.long {--key:0rem}
+  .long .weft {display:block;height:3rem}
+  .long .key {position:relative;z-index:1;width:fit-content;max-width:100%;background:var(--paper);padding-right:.6rem}
+  .long .key .mono {max-width:100%}
   .changes thead {position:absolute;clip-path:inset(50%)}
   .changes,.changes tbody {display:block}
   .changes tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:.3rem 1rem;padding:.8rem 0}
@@ -405,8 +417,12 @@ dialog h3 {margin-top:1.3rem}
   .pairs dd {font-size:.92rem}
 }
 @media(forced-colors:active) {
-  .cut,.callout::before,.legend .proposed::before,.knot.assessed i,.legend .assessed::before {forced-color-adjust:none}
-  input[type=range] {forced-color-adjust:none}
+  .cut,.callout::before,.legend .proposed::before,input[type=range] {forced-color-adjust:none}
+  .knot.assessed i,.legend .assessed::before {forced-color-adjust:none;background:CanvasText;color:Canvas;border-color:CanvasText}
+  input[type=range] {--ink:CanvasText;--edge:CanvasText;--orange:Highlight}
+  .strand,.run svg,.changed .run svg {color:CanvasText}
+  .urgent .band span {border-color:CanvasText}
+  .score strong {line-height:1.2}
 }
 @media print {
   :root {color-scheme:light;--paper:#fff;--ink:#111;--prose:#222;--muted:#444;--thread:#333;--rule:#bbb;--edge:#777;--orange:#a83a00;--silver:#111}
@@ -414,7 +430,7 @@ dialog h3 {margin-top:1.3rem}
   .split,.twin {display:block}
   details::details-content {content-visibility:visible;block-size:auto}
   .step,.control,tr {break-inside:avoid}
-  .knot.assessed i {print-color-adjust:exact}
+  .knot.assessed i,.callout::before,.legend li::before,.major::before,.urgent .band span {print-color-adjust:exact}
 }
 </style>
 </head>
@@ -533,9 +549,14 @@ function original(record) {
   return h("code", null, record.link);
 }
 
-const ISSUERS = { __proto__: null, kev: "CISA KEV", cisco: "Cisco Systems, Inc.", ics: "CISA ICS", alerts: "CISA alerts" };
-const issuer = (source) =>
-  ISSUERS[source] || (HOSTS[source] ? source.toUpperCase() : source);
+const ISSUERS = {
+  __proto__: null,
+  kev: "CISA KEV",
+  cisco: "Cisco Systems, Inc.",
+  ics: "CISA ICS",
+  alerts: "CISA alerts",
+};
+const issuer = (source) => ISSUERS[source] || (HOSTS[source] ? source.toUpperCase() : source);
 const identity = (record) =>
   record.source === "kev" ? record.identifier : record.source + "/" + record.identifier;
 function status(record) {
@@ -567,7 +588,14 @@ function claim(record) {
       [
         "Issuer rating",
         record.cvss.length > 0 &&
-          h("span", null, record.cvss.flatMap((c) => [c.score.toFixed(1) + " by " + issuer(c.issuer), h("code", null, c.vector)])),
+          h(
+            "span",
+            null,
+            record.cvss.flatMap((c) => [
+              c.score.toFixed(1) + " by " + issuer(c.issuer),
+              h("code", null, c.vector),
+            ]),
+          ),
       ],
       [
         "Also covers",
@@ -581,16 +609,15 @@ function claim(record) {
 
 function openDialog(title, ...content) {
   const dialog = $("dialog");
-  dialog.replaceChildren(h("h2", { id: "dialog-title" }, title), ...content);
+  fill(dialog, h("h2", { id: "dialog-title", tabindex: "-1", autofocus: true }, title), ...content);
   dialog.showModal();
+  dialog.scrollTop = 0;
   return dialog;
 }
 function confirmExport({ rows, name, payload }) {
   const save = () => {
     const link = h("a", {
-      href: URL.createObjectURL(
-        new Blob([JSON.stringify(payload(), null, 2)], { type: "application/json" }),
-      ),
+      href: URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], { type: "application/json" })),
       download: name,
     });
     link.click();
@@ -600,7 +627,11 @@ function confirmExport({ rows, name, payload }) {
   openDialog(
     "Export JSON",
     pairs(...rows),
-    h("p", { class: "muted" }, "The file holds everything in this page, including evidence. Treat it as sensitive."),
+    h(
+      "p",
+      { class: "muted" },
+      "The file holds everything in this page, including evidence. Treat it as sensitive.",
+    ),
     h(
       "p",
       { class: "actions" },
@@ -640,7 +671,16 @@ let filtered = groups;
 function describe() {
   const kev = data.sources.kev?.metadata;
   $("dataset").append(
-    h("span", null, snapshot ? "Real records / CISA KEV / released " + day(snapshot.release) + " / captured " + day(snapshot.captured) : "Advisory collection / offline copy"),
+    h(
+      "span",
+      null,
+      snapshot
+        ? "Real records / CISA KEV / released " +
+            day(snapshot.release) +
+            " / captured " +
+            day(snapshot.captured)
+        : "Advisory collection / offline copy",
+    ),
   );
   const other = companion("Open the fictional assessment, a separate dataset");
   if (other) $("dataset").append(other);
@@ -648,21 +688,38 @@ function describe() {
     ? groups.length + " known exploited vulnerabilities. No deployment assessed."
     : count(data.total, "advisory group", "advisory groups") + ". No deployment assessed.";
   $("lede").textContent = snapshot
-    ? "The newest " + groups.length + " of " + kev.count.toLocaleString("en-GB") + " entries in one CISA release. Relay does not know whether you run any of these products."
+    ? "The newest " +
+      groups.length +
+      " of " +
+      kev.count.toLocaleString("en-GB") +
+      " entries in one CISA release. Relay does not know whether you run any of these products."
     : "Records are grouped by exact identifier. A record or mention does not show that a deployment is affected.";
   data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, w)));
   if (!snapshot && groups.length < data.total)
-    $("warnings").append(h("p", { class: "note" }, "This export holds " + groups.length + " of " + count(data.total, "group") + ". A missing record says nothing about exposure."));
-  $("filter-scope").textContent = "Filters change this list only. The export keeps all " + groups.length + ".";
+    $("warnings").append(
+      h(
+        "p",
+        { class: "note" },
+        "This export holds " +
+          groups.length +
+          " of " +
+          count(data.total, "group") +
+          ". A missing record says nothing about exposure.",
+      ),
+    );
+  $("filter-scope").textContent =
+    "Filters change this list only. The export keeps all " + groups.length + ".";
   for (const node of document.querySelectorAll(".sources")) node.hidden = Boolean(snapshot);
   for (const name of Object.keys(data.sources))
     if (name !== "epss") $("source").append(h("option", { value: name }, issuer(name)));
   const sources = new Set(Object.keys(data.sources));
   const credit = [
     snapshot && "CISA KEV data is CC0. CISA does not endorse Relay.",
-    sources.has("nvd") && "This product uses data from the NVD API but is not endorsed or certified by the NVD.",
+    sources.has("nvd") &&
+      "This product uses data from the NVD API but is not endorsed or certified by the NVD.",
     sources.has("epss") && "EPSS by FIRST and Empirical Security.",
-    (sources.has("ghsa") || sources.has("ghsa-graphql")) && "GitHub Advisory Database content is provided under CC BY 4.0.",
+    (sources.has("ghsa") || sources.has("ghsa-graphql")) &&
+      "GitHub Advisory Database content is provided under CC BY 4.0.",
     sources.has("cisco") && "Cisco notices are from Cisco Systems, Inc.",
   ];
   $("credit").textContent = credit.filter(Boolean).join(" ") || "Check dates and scope with each publisher.";
@@ -683,7 +740,10 @@ function health() {
           )
         : pairs(
             ["Status", info.status + (info.error ? ". " + info.error : "")],
-            ["Through", info.through ? day(info.through) + ", " + info.through.slice(11, 16) + " UTC" : "Unknown"],
+            [
+              "Through",
+              info.through ? day(info.through) + ", " + info.through.slice(11, 16) + " UTC" : "Unknown",
+            ],
             ["Last response", count(info.received ?? 0, "record")],
             ["Snapshot", info.metadata?.date && day(info.metadata.date)],
           ),
@@ -730,12 +790,21 @@ function group(g) {
       h(
         "div",
         { class: "twin" },
-        h("section", null, h("h2", null, records.length > 1 ? "What each issuer says" : "What the issuer says"), ...records.map(claim)),
+        h(
+          "section",
+          null,
+          h("h2", null, records.length > 1 ? "What each issuer says" : "What the issuer says"),
+          ...records.map(claim),
+        ),
         h(
           "section",
           null,
           h("h2", null, "What is known locally"),
-          h("p", null, "Deployment unknown. No inventory or assessment came with this record, so it has no score and no path."),
+          h(
+            "p",
+            null,
+            "Deployment unknown. No inventory or assessment came with this record, so it has no score and no path.",
+          ),
           h("p", { class: "eyebrow" }, "Next question"),
           h("p", { class: "strong" }, question(g)),
           h("p", { class: "muted" }, "Check the installed product and version before you open a finding."),
@@ -748,9 +817,12 @@ function group(g) {
 function show() {
   const page = filtered.slice(offset, offset + PAGE);
   $("range").textContent =
-    (page.length ? "Showing " + (offset + 1) + " to " + (offset + page.length) + " of " : "Showing none of ") +
+    (page.length
+      ? "Showing " + (offset + 1) + " to " + (offset + page.length) + " of "
+      : "Showing none of ") +
     count(filtered.length === groups.length ? groups.length : filtered.length || groups.length, "group") +
-    (filtered.length && filtered.length < groups.length ? " that match" : "") + ".";
+    (filtered.length && filtered.length < groups.length ? " that match" : "") +
+    ".";
   $("prev").disabled = offset === 0;
   $("next").disabled = offset + PAGE >= filtered.length;
   $("prev").parentNode.hidden = filtered.length <= PAGE;
@@ -761,8 +833,22 @@ function show() {
           h(
             "div",
             { class: "empty" },
-            h("p", { class: "strong" }, groups.length ? "Nothing in this file matches." : "This file holds no records."),
-            h("p", null, groups.length < data.total ? "It has " + groups.length + " of " + data.total.toLocaleString("en-GB") + " entries. A missing record says nothing about exposure. Check the current catalogue." : "A missing record says nothing about exposure. Check that the source was collected."),
+            h(
+              "p",
+              { class: "strong" },
+              groups.length ? "Nothing in this file matches." : "This file holds no records.",
+            ),
+            h(
+              "p",
+              null,
+              groups.length < data.total
+                ? "It has " +
+                    groups.length +
+                    " of " +
+                    data.total.toLocaleString("en-GB") +
+                    " entries. A missing record says nothing about exposure. Check the current catalogue."
+                : "A missing record says nothing about exposure. Check that the source was collected.",
+            ),
           ),
         ]),
   );
@@ -780,13 +866,18 @@ function filter() {
     (g) => g.records.some((r) => r.partial),
   ];
   const test = tests[$("intel").selectedIndex];
-  filtered = groups.filter((g, i) => (!source || g.sources.includes(source)) && index[i].includes(query) && test(g));
+  filtered = groups.filter(
+    (g, i) => (!source || g.sources.includes(source)) && index[i].includes(query) && test(g),
+  );
   offset = 0;
   show();
 }
 function turn(step) {
   offset += step;
   show();
+  // The button that was pressed may now be disabled. Keep focus on the pair.
+  const pressed = $(step > 0 ? "next" : "prev");
+  (pressed.disabled ? $(step > 0 ? "prev" : "next") : pressed).focus({ preventScroll: true });
   $("range").scrollIntoView({ block: "center" });
 }
 $("search").oninput = $("source").onchange = $("intel").onchange = filter;
@@ -802,13 +893,25 @@ $("export").onclick = () =>
   confirmExport({
     name: "relay-inbox.json",
     rows: [
-      ["Records", groups.length + " of " + data.total.toLocaleString("en-GB") + (groups.length === data.total ? "" : ". The file is a limited export")],
-      ["Filter", filtered.length < groups.length && "Your filter shows " + filtered.length + ", but the file holds all " + groups.length],
+      [
+        "Records",
+        groups.length +
+          " of " +
+          data.total.toLocaleString("en-GB") +
+          (groups.length === data.total ? "" : ". The file is a limited export"),
+      ],
+      [
+        "Filter",
+        filtered.length < groups.length &&
+          "Your filter shows " + filtered.length + ", but the file holds all " + groups.length,
+      ],
       ["Deployments", "None. This page has no local evidence"],
     ],
     payload: () => data,
   });
-announceSwitch("You changed datasets. These are real CISA records. The fictional deployments are not linked to them.");
+announceSwitch(
+  "You changed datasets. These are real CISA records. The fictional deployments are not linked to them.",
+);
 describe();
 show();
 </script>

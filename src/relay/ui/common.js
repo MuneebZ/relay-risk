@@ -86,9 +86,14 @@ function original(record) {
   return h("code", null, record.link);
 }
 
-const ISSUERS = { __proto__: null, kev: "CISA KEV", cisco: "Cisco Systems, Inc.", ics: "CISA ICS", alerts: "CISA alerts" };
-const issuer = (source) =>
-  ISSUERS[source] || (HOSTS[source] ? source.toUpperCase() : source);
+const ISSUERS = {
+  __proto__: null,
+  kev: "CISA KEV",
+  cisco: "Cisco Systems, Inc.",
+  ics: "CISA ICS",
+  alerts: "CISA alerts",
+};
+const issuer = (source) => ISSUERS[source] || (HOSTS[source] ? source.toUpperCase() : source);
 const identity = (record) =>
   record.source === "kev" ? record.identifier : record.source + "/" + record.identifier;
 function status(record) {
@@ -120,7 +125,14 @@ function claim(record) {
       [
         "Issuer rating",
         record.cvss.length > 0 &&
-          h("span", null, record.cvss.flatMap((c) => [c.score.toFixed(1) + " by " + issuer(c.issuer), h("code", null, c.vector)])),
+          h(
+            "span",
+            null,
+            record.cvss.flatMap((c) => [
+              c.score.toFixed(1) + " by " + issuer(c.issuer),
+              h("code", null, c.vector),
+            ]),
+          ),
       ],
       [
         "Also covers",
@@ -134,16 +146,15 @@ function claim(record) {
 
 function openDialog(title, ...content) {
   const dialog = $("dialog");
-  dialog.replaceChildren(h("h2", { id: "dialog-title" }, title), ...content);
+  fill(dialog, h("h2", { id: "dialog-title", tabindex: "-1", autofocus: true }, title), ...content);
   dialog.showModal();
+  dialog.scrollTop = 0;
   return dialog;
 }
 function confirmExport({ rows, name, payload }) {
   const save = () => {
     const link = h("a", {
-      href: URL.createObjectURL(
-        new Blob([JSON.stringify(payload(), null, 2)], { type: "application/json" }),
-      ),
+      href: URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], { type: "application/json" })),
       download: name,
     });
     link.click();
@@ -153,7 +164,11 @@ function confirmExport({ rows, name, payload }) {
   openDialog(
     "Export JSON",
     pairs(...rows),
-    h("p", { class: "muted" }, "The file holds everything in this page, including evidence. Treat it as sensitive."),
+    h(
+      "p",
+      { class: "muted" },
+      "The file holds everything in this page, including evidence. Treat it as sensitive.",
+    ),
     h(
       "p",
       { class: "actions" },

@@ -381,6 +381,84 @@ def variants(page, folder):
     assert "Three units would cover one." in shown and "In 3-unit plan" in shown
 
 
+def resilience(page, folder):
+    """Legal data with long words, long identifiers and crowded paths."""
+    make = Reports(page, folder)
+    data = deepcopy(make.site)
+    word_ = "Instandhaltungsplanungsabteilungsleiterin"
+    link = {"verb": "reads and overwrites", "state": "supported", "evidence": "evidence"}
+    crowded = make.finding(data, "R-02")
+    crowded["title"] = "Ledger " + word_ * 2
+    crowded["paths"][0]["chain"] = [
+        {"id": "s0", "label": word_, "detail": "Shared account, still enabled after a year"},
+        *(
+            {
+                "id": f"s{i}",
+                "label": f"Regional controller profile archive {i}",
+                "detail": "Accepts the shared account without checking who asked for it or when",
+                "link": {**link, "controls": ["C03"] if i == 2 else []},
+            }
+            for i in range(1, 5)
+        ),
+    ]
+    # Every link is only possible and the planned control is not placed on any of them.
+    loose = make.finding(data, "R-03")
+    unsure = {"state": "possible", "evidence": "description", "question": "Is this so?"}
+    loose["paths"][0]["chain"] = [
+        {"id": "a", "label": "Device"},
+        {"id": "b", "label": "Bridge", "link": {**unsure, "verb": "may reach"}},
+        {"id": "c", "label": "Display", "link": {**unsure, "verb": "may mislead"}},
+    ]
+    for number, finding in enumerate(data["findings"], 1):
+        finding["id"] = f"FIND-2026-{number:04d}"
+    data["assets"][1]["name"] = data["assets"][1]["owner"] = word_ * 2
+    for control in data["mitigations"]:
+        if control["id"] == "C03":
+            control["name"] = word_ * 2
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    assert "may reach" in make.open(data, budget=20, view="#findings/FIND-2026-0003")
+    base = page.url.partition("#")[0]
+    for width in (1440, 1024, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 900})
+        for view in ("#findings", "#plan", "#findings/FIND-2026-0002", "#findings/FIND-2026-0003"):
+            page.goto(base + view)
+            make.settle(view)
+            fits(page, (width, view))
+        # The figure measures itself just before the first frame.
+        page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        drawn = page.locator("#view-finding .thread.wide").count()
+        assert drawn == int(width in (1440, 768)), (width, "three short steps are drawn")
+        page.goto(base + "#findings/FIND-2026-0002")
+        make.settle("#findings/FIND-2026-0002")
+        assert page.locator("#view-finding .thread.wide").count() == 0, "crowded path is a list"
+
+    # A preview changes the mark and never the layout.
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.goto(INDEX + "#findings/R-01")
+    view = page.locator("#view-finding")
+    view.locator(".thread.wide").wait_for()
+    for name in ("C06", "C01", "C01", "C06"):
+        page.locator(f"#control-{name}").click()
+        assert view.locator(".thread.wide").count() == 1
+
+    # Names, focus and the text version of the chart.
+    chooser = page.get_by_role("combobox", name="Assessed path")
+    chooser.focus()
+    page.keyboard.press("ArrowDown")
+    page.wait_for_function("document.querySelectorAll('#view-finding .thread li').length === 3")
+    assert page.evaluate("document.activeElement.id") == "path"
+    assert page.get_by_role("button", name="Dispatch agent , assessed deployment").count() == 1
+    page.goto(INDEX + "#plan")
+    arrive(page, "plan")
+    slider = page.get_by_role("slider", name="Planned effort")
+    assert slider.get_attribute("aria-valuetext") == "5 units"
+    assert page.get_by_role("slider", name="Compared with").count() == 1
+    spoken = page.locator("#weave ul.sr li")
+    assert text(spoken.nth(0)).endswith(": 3 to 20") and text(spoken.nth(1)).endswith(
+        ": 2 and 5 to 20"
+    )
+
+
 def pointer(page):
     """The control label must not sit on top of the link it describes."""
     page.set_viewport_size({"width": 1440, "height": 1000})
@@ -452,6 +530,8 @@ def main():
             print(check.__name__, "· passed")
         variants(page, tmp)
         print("variants · passed")
+        resilience(page, tmp)
+        print("resilience · passed")
         layouts(page, folder)
         print("layouts · passed")
         motion(browser)
