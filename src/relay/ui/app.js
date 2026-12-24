@@ -54,8 +54,8 @@ function nextQuestion(r, path = r.paths[0]) {
   const unknown = openLinks(path)[0];
   if (r.review.length)
     return unknown?.state === "unknown"
-      ? { text: unknown.question, note: dated(r.review.join("; ")) }
-      : { text: dated(r.review.join("; ")) };
+      ? { text: unknown.question, note: r.review.map(plainNote).join(" ") }
+      : { text: r.review.map(plainNote).join(" ") };
   if (withdrawn)
     return { text: "The issuer marks " + identity(withdrawn) + " as " + withdrawn.status + ". Does this finding still stand?" };
   if (unknown) return { text: unknown.question };
@@ -96,9 +96,9 @@ function versus(r) {
   else
     why =
       upper.id + " is ahead on " + names(ahead) + ". " +
-      (behind.length ? lower.id + " is ahead on " + names(behind) + ", which is not enough." : "");
+      (behind.length ? "That outweighs " + lower.id + "’s lead on " + names(behind) + "." : "");
   if (upper.priority.kev_override && !lower.priority.kev_override)
-    why += " The KEV listing sets its band whatever the points.";
+    why += " A KEV listing puts " + upper.id + " in P0 whatever its points.";
   return { upper, lower, other, why, decisive: factors && ahead[0][0], ahead: factors && names(ahead), behind: names(behind) };
 }
 
@@ -118,7 +118,7 @@ function support(r, path, field) {
   const metric = agent?.evidence[field];
   if (metric)
     return {
-      field: "Assessor evidence for " + field + ", rated " + agent.metrics[field],
+      field: "Assessor evidence for " + METRICS[field] + " (" + field + "), rated " + agent.metrics[field],
       text: metric,
       source: agent.reference,
       unknown: agent.metrics[field] === "X" ? "Reassess by " + day(agent.reassess_by) + "." : null,
@@ -133,6 +133,20 @@ function support(r, path, field) {
     exploitation: agent && agent.exploitation.source,
   }[field];
   return { field: FIELDS[field], text, source: agent?.reference || "Path " + path.id };
+}
+const METRICS = {
+  LC: "language control",
+  CP: "context persistence",
+  AP: "control propagation",
+  RH: "reward hacking",
+  ES: "extension binding",
+};
+// The engine writes notes such as "main — reassess AP, RH by 2026-12-15".
+function plainNote(note) {
+  const [, codes, date] = /reassess ([A-Z, ]+) by (\S+)$/.exec(note) || [];
+  if (codes) return "Still unknown: " + listed(codes.split(", ").map((c) => METRICS[c])) + ". Reassess by " + day(date) + ".";
+  const text = note.slice(note.indexOf(" — ") + 3);
+  return text[0].toUpperCase() + text.slice(1) + ".";
 }
 const isLead = (r, path) => path.id === r.leading_path;
 // Without declared steps, show only the relationships every assessment already states.
@@ -196,7 +210,7 @@ function thread(list, { pick, choose, preview }) {
           ? h("span", { class: "sr" }, ", supported,")
           : link.state === "illustration"
             ? null
-            : h("small", null, { possible: "possible", stated: "as stated", unknown: "not known" }[link.state]),
+            : h("small", null, { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" }[link.state]),
       );
       if (choose) pressed(edge, pick?.edge === i);
       into.append(edge);
@@ -228,16 +242,18 @@ function thread(list, { pick, choose, preview }) {
 }
 // The drawing needs every label clear of the others. Try it with each control that could be
 // previewed, so that a preview never changes the layout. Otherwise keep the list.
+// Returns the first drawn shape with no collision, or nothing to keep the list.
+const SHAPES = ["wide", "wide tall"];
 function fits(drawing, list, previews) {
-  if (list.length > HEIGHTS.length || !drawing.clientWidth) return false;
+  if (list.length > HEIGHTS.length || !drawing.clientWidth) return "";
   const lines = (node) => {
     const range = document.createRange();
     range.selectNodeContents(node);
     return range.getBoundingClientRect();
   };
-  return [null, ...previews].every((preview) => {
+  const clear = (shape) => (preview) => {
     const trial = thread(list, { preview });
-    trial.classList.add("wide");
+    trial.className += " " + shape;
     drawing.replaceChildren(trial);
     if (getComputedStyle(trial).display !== "grid") return false;
     const edge = drawing.getBoundingClientRect();
@@ -250,7 +266,8 @@ function fits(drawing, list, previews) {
             other === owner || Math.min(a.right, b.right) - Math.max(a.left, b.left) < 2 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 2,
         ),
     );
-  });
+  };
+  return SHAPES.find((shape) => [null, ...previews].every(clear(shape))) || "";
 }
 
 /* ---- Findings ---- */
@@ -306,7 +323,7 @@ function buildFindings() {
     h("p", { id: "empty", class: "empty", hidden: true }),
   );
 }
-// Both lines follow the window chosen on the Plan view.
+// Both lines follow the budget chosen on the Plan view.
 function headline() {
   const p0 = rows.filter((r) => r.priority.band === "P0");
   const covered = plans[state.budget].p0_covered;
@@ -425,7 +442,7 @@ function buildFinding(r, path) {
   const proposals = h("div", { class: "proposals" });
 
   const placed = (id) => controls.has(id) && { ...controls.get(id), placed: Boolean(path.chain) };
-  let wide = false;
+  let shape = "";
   let width = 0;
   let spoken = null;
   function paint(first) {
@@ -441,7 +458,7 @@ function buildFinding(r, path) {
         drawing.querySelectorAll("li")[at].querySelector(choice.edge ? ".edge" : ".knot").focus();
       },
     });
-    figure.classList.toggle("wide", wide);
+    figure.className += " " + shape;
     if (first) {
       figure.classList.add("fresh");
       setTimeout(() => figure.classList.remove("fresh"), 600);
@@ -465,7 +482,7 @@ function buildFinding(r, path) {
   }
   const measure = (first) => {
     width = drawing.clientWidth;
-    wide = fits(drawing, list, r.mitigations.map(placed));
+    shape = fits(drawing, list, r.mitigations.map(placed));
     paint(first);
   };
   paint(true);
@@ -547,7 +564,7 @@ function buildFinding(r, path) {
             { class: "question" },
             h("p", { class: "eyebrow" }, "Next question"),
             h("p", { class: "strong" }, ask.text),
-            ask.note && h("p", { class: "muted" }, "Open since the assessment: " + ask.note + "."),
+            ask.note && h("p", { class: "muted" }, ask.note),
           ),
       ),
       h(
@@ -668,7 +685,7 @@ function calculation(r) {
     h("summary", null, "Inspect the calculation"),
     h("p", { class: "formula" }, `${fix1(r.severity)} × 10 × ${[f.reach, f.access, f.impact].map((n) => (n / 100).toFixed(2)).join(" × ")} = ${fix1(r.priority.points)}`),
     h("p", { class: "muted" }, "Severity × 10, then the policy weights for reach, access and impact. P0 starts at 90, P1 at 70 and P2 at 40." + (r.priority.kev_override ? " A KEV listing sets P0 whatever the points." : "")),
-    h("h3", null, "What if access changes?"),
+    h("h3", null, "What if reach or access changes?"),
     h("div", { class: "try" }, reach, access),
     result,
     h("p", { class: "muted" }, "This changes policy weights only. Reassess the severity after a real change."),
@@ -720,13 +737,13 @@ function propose(r, paint) {
         h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
         h("p", null, m.action),
         pairs(
-          ["Verify", m.verify],
+          ["Check", m.verify],
           ["Plan", inPlan.includes(id) ? "In the " + state.budget + "-unit plan" : "Not in the " + state.budget + "-unit plan"],
         ),
         button,
       );
     }),
-    h("p", { class: "muted" }, "The assessor lists each one against the whole finding. That holds only if its check passes. " + r.asset.owner + " owns the deployment."),
+    h("p", { class: "muted" }, "Listed as covering the whole finding. That holds only if the check passes. " + r.asset.owner + " owns the deployment."),
     h("p", null, h("a", { class: "go", href: "#plan" }, "See the " + state.budget + "-unit plan", arrow())),
   ];
 }
@@ -745,7 +762,7 @@ function evidence(r, path) {
         : "No local evidence of exploitation recorded.";
   const gaps = Object.entries(agent?.metrics || {})
     .filter(([, v]) => v === "X")
-    .map(([k]) => [k + " unknown", agent.evidence[k] + " Reassess by " + day(agent.reassess_by) + "."]);
+    .map(([k]) => [k + " unknown", METRICS[k][0].toUpperCase() + METRICS[k].slice(1) + ". " + agent.evidence[k] + " Reassess by " + day(agent.reassess_by) + "."]);
   const per = (text) =>
     shownNotices.length
       ? shownNotices.map((n) => h("span", { class: n.status === "active" ? null : "none" }, identity(n) + ": " + text(n)))
@@ -841,7 +858,7 @@ function records(r, selected) {
 
 const covers = (budget, r) => plans[budget].covered.includes(r.id);
 function defaultOther() {
-  // The largest smaller window in which the first finding drops out.
+  // The largest smaller budget at which the first finding drops out.
   for (let b = state.budget - 1; rows.length && b >= 0; b--) if (!covers(b, rows[0]) && covers(state.budget, rows[0])) return b;
   return Math.max(0, state.budget - 1);
 }
@@ -855,19 +872,19 @@ function buildPlan() {
       history.replaceState(null, "", "#plan/" + state.budget + "/" + state.other);
       showPlan();
     };
-    return h("div", { class: "dial " + key }, h("span", null, h("label", { for: key }, text), output), input);
+    return h("div", { class: "dial " + key }, h("span", null, h("label", { for: key }, text), output), input, h("small", { id: key + "-total" }));
   };
   fill($("view-plan"), 
     h("h1", { tabindex: "-1" }, h("span", { id: "plan-title" }), h("span", { id: "plan-change" })),
     h(
       "div",
       { class: "split" },
-      h("section", { class: "major" }, h("h2", null, "Coverage by window size"), h("div", { id: "weave" })),
+      h("section", { class: "major" }, h("h2", null, "Coverage by budget"), h("div", { id: "weave" })),
       h(
         "section",
         { class: "minor" },
-        h("h2", null, "Compare two windows"),
-        slider("Plan", "budget", "Planned effort"),
+        h("h2", null, "Compare two budgets"),
+        slider("Plan", "budget", "Planned budget"),
         slider("Compare", "other", "Compared with"),
         h("p", { class: "muted" }, "Relay covers as many P0 findings as it can, then the most points, then the most findings, for the least effort. It always uses all " + count(rows.length, "finding") + " in this file."),
         h("p", { class: "aside" }, "Coverage is a planning assumption. It holds only if a control works as described and its check passes. Site owners approve every change."),
@@ -943,10 +960,10 @@ function weave() {
       { class: "sr", "aria-label": "Units of effort at which each finding would be covered" },
       top.map((r) => h("li", null, r.id + " " + r.title + ": " + (listed(spans(r).map(([from, to]) => (from === to ? String(from) : from + " to " + to))) || "never"))),
     ),
-    h("p", { class: "caption" }, "Units of effort. A line is unbroken where that plan would cover the finding." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
+    h("p", { class: "caption" }, "Units of effort. A line marks each budget whose plan would cover the finding. A line can break because a different budget can pick a different set of controls." + (rows.length > 12 ? " The first 12 of " + rows.length + " are drawn." : "")),
   );
 }
-// Why a finding falls out of the smaller window. Costs are facts. The choice follows the stated order.
+// Why a finding falls outside a plan. Costs are facts. The choice follows the stated order.
 function whyOut(r, budget) {
   const options = r.mitigations.map((id) => controls.get(id));
   const either = (list) => list.map((m) => m.id + " (" + units(m.effort) + ")").join(" or ");
@@ -962,12 +979,16 @@ function showPlan() {
   for (const [key, value] of [["budget", a], ["other", b]]) {
     $(key).setAttribute("aria-valuetext", units(value));
     $(key).parentNode.querySelector("output").textContent = units(value);
+    const plan = plans[value];
+    $(key + "-total").textContent = plan.spent + " used. Would cover " + count(plan.covered.length, "finding") + ", " + fix1(plan.points) + " points.";
   }
   const p0 = rows.filter((r) => r.priority.band === "P0");
   const changed = rows.filter((r) => covers(a, r) !== covers(b, r));
   const urgent = changed.filter((r) => r.priority.band === "P0");
-  const named = (urgent.length ? urgent : changed).filter((r) => covers(a, r) === covers(a, (urgent.length ? urgent : changed)[0]));
-  const verb = (covers(a, named[0] || rows[0] || {}) ? "lose" : "gain") + (named.length === 1 ? "s" : "");
+  const named = urgent.length ? urgent : changed;
+  const moves = [[" drop", " out", named.filter((r) => covers(a, r))], [" come", " in", named.filter((r) => covers(b, r))]]
+    .filter(([, , list]) => list.length)
+    .map(([verb, way, list]) => some(list.map((r) => r.id), 4) + verb + (list.length === 1 ? "s" : "") + way);
   $("plan-title").textContent =
     !rows.length ? "There is nothing to plan. " : !a ? "Without effort, nothing is covered. " : effort(a) + " would cover " +
     (p0.length
@@ -975,14 +996,14 @@ function showPlan() {
         ? p0.length === 1 ? "the only P0 finding." : p0.length === 2 ? "both P0 findings." : "all " + low(word(p0.length)) + " P0 findings."
         : (mine.p0_covered ? low(word(mine.p0_covered)) + " of " : "none of ") + low(word(p0.length)) + " P0 findings."
       : mine.covered.length + " of " + count(rows.length, "finding") + ".") + " ";
-  $("plan-change").textContent =
+  fill($("plan-change"), ids(
     !rows.length
       ? ""
       : a === b
       ? "Move a slider to compare."
       : changed.length
-        ? "At " + at(b) + ", " + listed(named.slice(0, 4).map((r) => r.id)) + (named.length > 4 ? " and others" : "") + " " + verb + " coverage."
-        : "At " + at(b) + ", the same findings are covered.";
+        ? "At " + at(b) + ", " + moves.join(" and ") + "."
+        : "At " + at(b) + ", the same findings are covered."));
   fill($("weave"), weave());
 
   const relevant = rows.filter((r) => covers(a, r) || covers(b, r) || r.priority.band === "P0");
@@ -991,7 +1012,6 @@ function showPlan() {
     const by = planned(r, budget);
     return by.length ? listed(by) : ["Not covered", h("small", null, whyOut(r, budget))];
   };
-  const total = (p) => h("small", null, p.spent + " used, " + count(p.covered.length, "finding") + ", " + fix1(p.points) + " points");
   fill($("changes"), 
     h(
       "section",
@@ -999,7 +1019,7 @@ function showPlan() {
       h("h2", null, "What changes"),
       table(
         { class: "changes" },
-        h("thead", null, h("tr", null, ["Finding", "Owner", ["At " + units(a), total(mine)], ["At " + units(b), total(theirs)]].map((t) => h("th", { scope: "col" }, t)))),
+        h("thead", null, h("tr", null, ["Finding", "Owner", "At " + units(a), "At " + units(b)].map((t) => h("th", { scope: "col" }, t)))),
         h(
           "tbody",
           null,
@@ -1008,12 +1028,12 @@ function showPlan() {
               "tr",
               { class: changed.includes(r) ? "changed" : null },
               h("th", { scope: "row" }, h("a", { href: href(r) }, r.title), h("small", null, r.priority.band + " · " + r.id + " · " + fix1(r.priority.points) + " points")),
-              h("td", null, r.asset.owner),
+              h("td", { "data-at": "Owner" }, r.asset.owner),
               h("td", { "data-at": "At " + units(a) }, cell(r, a)),
               h("td", { "data-at": "At " + units(b) }, cell(r, b)),
             ),
           ),
-          !relevant.length && h("tr", null, h("td", { colspan: 4 }, "Neither window covers a finding.")),
+          !relevant.length && h("tr", null, h("td", { colspan: 4 }, "Neither plan covers a finding.")),
         ),
       ),
     ),
@@ -1023,7 +1043,7 @@ function showPlan() {
     const urgent = hits.filter((r) => r.priority.band === "P0").length;
     const worth = units(m.effort) + " for " + total + " local points" + (urgent ? ", with " + low(word(urgent)) + " P0" : "") + ".";
     const dropped = plan === mine && !theirs.mitigations.includes(m.id);
-    return worth + (!dropped ? "" : m.effort > b ? " The compared window has only " + units(b) + "." : " It would fit alone, but that window uses " + listed(theirs.mitigations) + " instead.");
+    return worth + (!dropped ? "" : m.effort > b ? " The compared budget is only " + units(b) + "." : " It would fit alone, but the compared plan uses " + listed(theirs.mitigations) + " instead.");
   };
   const only = (x, y) => x.mitigations.filter((id) => !y.mitigations.includes(id));
   const card = (id, plan, extra) => {
@@ -1035,10 +1055,10 @@ function showPlan() {
       h("div", { class: "between" }, h("h3", null, m.name), h("span", { class: "mono" }, id + " · " + units(m.effort))),
       h("p", null, m.action),
       pairs(
-        [extra || "Would cover", some(hits.map((r) => r.id + " " + r.title))],
+        [extra || "Would cover", ...ids(some(hits.map((r) => r.id + " " + r.title)))],
         ["Rationale", why(m, plan, hits)],
         ["Owner", some([...new Set(hits.map((r) => r.asset.owner))])],
-        ["Verify", m.verify],
+        ["Check", m.verify],
       ),
     );
   };
@@ -1050,13 +1070,13 @@ function showPlan() {
     ...[
       a !== b && group((smaller ? "Dropped at " : "Replaced at ") + units(b), only(mine, theirs), mine, null, "Leaves uncovered"),
       a !== b && group("Added at " + units(b), only(theirs, mine), theirs),
-      group(a === b ? "Proposed at " + units(a) : "Proposed at both sizes", a === b ? mine.mitigations : mine.mitigations.filter((id) => theirs.mitigations.includes(id)), mine, a === b || !mine.mitigations.length ? "No control fits." : "No control is in both plans."),
+      group(a === b ? "Proposed at " + units(a) : "In both plans", a === b ? mine.mitigations : mine.mitigations.filter((id) => theirs.mitigations.includes(id)), mine, a === b || !mine.mitigations.length ? "No control fits." : "No control is in both plans."),
     ].filter(Boolean),
     others.length
       ? h(
           "details",
           { class: "more" },
-          h("summary", null, count(others.length, "finding") + " outside both windows"),
+          h("summary", null, count(others.length, "finding") + " outside both plans"),
           h(
             "ul",
             { class: "plain" },
@@ -1132,7 +1152,7 @@ function buildInbox() {
               h("p", { class: "mono" }, r.cve),
               h("h3", null, h("a", { href: href(r) }, r.id + " " + r.title)),
               h("p", null, r.asset.name + ", version " + r.asset.version + ". " + r.asset.owner + "."),
-              h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (differ(r.advisories) ? " Ratings differ: " + listed(ratings) + ". Relay uses none of them." : "")),
+              h("p", { class: "muted" }, "Assessed at " + fix1(r.severity) + "." + (differ(r.advisories) ? " Ratings differ: " + listed(ratings) + ". Relay uses " + (ratings.length === 2 ? "neither." : "none of them.") : "")),
             ),
             h(
               "div",
@@ -1175,7 +1195,7 @@ const PATTERNS = [
       ["Identity broker", "The tool runs with delegated permissions.", "Enforce the user’s access at every read.", "asks"],
       ["Data store", "A reply could disclose another tenant’s records.", "Audit returned tenant IDs and stop mismatched responses.", "could open"],
     ],
-    "Check the authorization decision at the data service. Filtering the model response alone cannot establish isolation.",
+    "Check the authorisation decision at the data service. Filtering the model response alone cannot establish isolation.",
   ],
   [
     "Software delivery",
@@ -1199,7 +1219,7 @@ const PATTERNS = [
       ["Device service", "A proposed action reaches a fleet manager.", "Limit scope and require operator confirmation.", "requests"],
       ["Field endpoints", "Unnecessary maintenance could interrupt service.", "Validate a staged change and recovery plan.", "could reach"],
     ],
-    "Check the age of the observation and the size of the affected group before authorizing a change.",
+    "Check the age of the observation and the size of the affected group before authorising a change.",
   ],
 ];
 function buildExamples(at = 0) {
@@ -1235,7 +1255,7 @@ function buildExamples(at = 0) {
   );
 }
 function buildMethod() {
-  const feeds = Object.entries(data.feeds).map(([k, v]) => [k.toUpperCase(), v ? v.version + ", " + day(v.date) + ", " + v.count + " rows, " + v.sha256 : "No snapshot supplied"]);
+  const feeds = Object.entries(data.feeds).map(([k, v]) => [k.toUpperCase(), v ? v.version + ", " + day(v.date) + ", " + count(v.count, "row") + ", " + v.sha256 : "No snapshot supplied"]);
   fill($("view-method"), 
     h("h1", { tabindex: "-1" }, "Method and sources."),
     h(
@@ -1249,7 +1269,7 @@ function buildMethod() {
         h("p", null, "Local points multiply severity by policy weights for reach, access and impact. They can pass 100. P0 starts at 90, P1 at 70 and P2 at 40. " + (data.policy.expedite_kev ? "A KEV listing forces P0. " : "") + "EPSS is context only."),
         h("h2", null, "How a plan is chosen"),
         h("p", null, "A unit is the assessor’s relative estimate of effort. Each control covers every finding linked to it, once. Relay picks the most P0 findings, then points, then findings, then the lowest effort."),
-        h("p", null, "The sliders choose which window you are looking at. Only filters on the command line change which findings a plan draws from."),
+        h("p", null, "The sliders choose which budget you are looking at. Only filters on the command line change which findings a plan draws from."),
       ),
       h(
         "section",
@@ -1339,7 +1359,7 @@ $("export").onclick = () => {
     name: "relay-report.json",
     rows: [
       ["Findings", rows.length + " of " + data.total + " in the inventory" + (visible < rows.length ? ". Your filter shows " + visible + ", but the file holds all " + rows.length : "")],
-      ["Plan", "The " + state.budget + "-unit plan, with every window from 0 to " + (plans.length - 1)],
+      ["Plan", "The " + state.budget + "-unit plan, with one for every budget from 0 to " + (plans.length - 1)],
       [
         "Advisories",
         data.imports

@@ -58,11 +58,11 @@ def attach(report, exports, assessed):
                 reason = "cve_not_assessed" if notice.cves else "no_cve"
                 unlinked.append({"reason": reason, **notice.model_dump()})
                 continue
-            related.append(notice)
             # A bulletin can name one CVE you assessed and another you did not.
             if others := [cve for cve in notice.cves if cve not in assessed]:
                 unassessed.append({"identifier": notice.identifier, "cves": others})
             rows = matches(index, notice)
+            related.append((notice, [row["id"] for row in rows]))
             # Count escaped characters, which is what a report or page will hold.
             size += len(json.dumps(notice.model_dump())) * len(rows)
             if size > MAX_EXPANSION:
@@ -101,16 +101,16 @@ def _warnings(export, related, assessed_at):
 
     checks = [
         (
-            [n for n in related if n.status != "active"],
+            [n for n in related if n[0].status != "active"],
             "withdrawn or rejected by the issuer. Check whether the finding still stands.",
         ),
         (
-            [n for n in related if late(n)],
+            [n for n in related if late(n[0])],
             "dated after the assessment. Revalidate the finding.",
         ),
         (
             [
-                n
+                (n, [])
                 for n in export.notices
                 if n.published and n.modified and n.modified[:10] < n.published[:10]
             ],
@@ -119,6 +119,9 @@ def _warnings(export, related, assessed_at):
     ]
     for notices, text in checks:
         if notices:
-            names = ", ".join(n.identifier for n in notices[:SHOWN])
+            names = ", ".join(
+                notice.identifier + (f" on {' and '.join(ids[:SHOWN])}" if ids else "")
+                for notice, ids in notices[:SHOWN]
+            )
             more = f" and {len(notices) - SHOWN} more" if len(notices) > SHOWN else ""
             yield f"{export.source} · {names}{more} · {text}"

@@ -39,6 +39,36 @@ The unit is a finding and path pair. Each metric includes raw agreement, the num
 
 For a human study, freeze balanced cases across IT, OT and IoT. Have two people rate evidence independently before seeing any scores, then materialize each set of labels in copies of the frozen inventory. Record unsupported ratings separately. Blind identities, preserve disagreement before adjudication and hold out complete scenario families for any rubric revision. Report raw counts and uncertainty grouped by scenario. Obtain consent before sharing records. The [backlog](backlog.md) separates this study from an agent benchmark.
 
+## Does a link mean what it says?
+
+[The join grader](../tools/grade_joins.py) sends 13 labelled records through the whole import. It counts four outcomes separately, because a join that links everything and one that links nothing can both look good on a single score.
+
+| | Correct links | Missed links | False links | Correct abstentions |
+| --- | ---: | ---: | ---: | ---: |
+| Relay | 8 of 8 | 0 | 0 | 6 of 6 |
+| Control that trusts product names | 8 | 0 | 7 | 0 |
+| Control that drops every link | 0 | 8 | 0 | 6 |
+
+The two controls are broken on purpose. They show that the grader can fail. The records include a longer identifier that starts with an assessed one, the right product with another CVE, and a CVE that appears only in a title. [Raw counts](checks/joins.json). These are public regression cases, written alongside the join. They say nothing about exports nobody here has seen.
+
+## What the new pages cost
+
+[The page benchmark](../tools/bench_pages.py) compares 1.1.0 with the release candidate on the same inventory, machine and interpreter. Each figure is the median of five fresh runs, with the range in brackets. The order alternates. The machine was a two-core Linux virtual machine with CPython 3.13 and Chrome 159.
+
+| | 9 findings, 1.1.0 | 9 findings, 1.2.0 | 495 findings, 1.1.0 | 495 findings, 1.2.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Page size | 81 KB | 186 KB | 1,952 KB | 2,057 KB |
+| First usable view | 94 ms (84 to 116) | 121 ms (86 to 134) | 222 ms (206 to 244) | 346 ms (322 to 405) |
+| Filter the list | 3.3 ms (3.1 to 4.3) | 2.3 ms (1.2 to 4.3) | 17.0 ms (11.7 to 20.4) | 24.3 ms (16.4 to 26.8) |
+| Export JSON | 64 ms (61 to 67) | 115 ms (112 to 131) | 126 ms (125 to 140) | 274 ms (241 to 282) |
+| Page memory | 1.6 MiB (1.6 to 1.6) | 1.8 MiB (1.8 to 1.8) | 3.2 MiB (3.2 to 3.2) | 3.4 MiB (3.3 to 3.4) |
+| `assess --format json` | 197 ms (189 to 239) | 207 ms (196 to 262) | 364 ms (348 to 456) | 399 ms (369 to 554) |
+| Its peak memory | 36.8 MiB (36.7 to 36.8) | 37.3 MiB (37.2 to 37.4) | 60.6 MiB (60.6 to 60.6) | 61.2 MiB (61.2 to 61.3) |
+
+The page is about 105 KB larger. The three embedded font subsets account for 47 KB, and the path figure, the plan comparison and the record views for most of the rest. The size is fixed, so it matters less as an inventory grows. The export figure includes a second click, because the page now shows what the file will contain before it saves. [Raw timings](checks/pages.json). The published example is slightly larger than the first column suggests because it also contains five imported records.
+
+Nobody has timed analysts on these pages. A fair trial would give each person counterbalanced cases on both versions and record the time to a correct decision, unsupported claims and missed work.
+
 ## Is the runtime the bottleneck?
 
 The first catalog reader built a Python dictionary with two floats for every forecast even for a nine-finding assessment. A revised reader validates the whole file once during ingestion, checks the saved byte digest on reads and streams only requested IDs into memory. Quoted CSV falls back to the complete parser. Standalone `--epss` inputs still receive complete validation. This changes repeated read cost. Initial ingestion still builds a full index.

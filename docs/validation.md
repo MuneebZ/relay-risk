@@ -38,6 +38,12 @@ uv run python "$baseline/tools/probe_tests.py"
 
 The first suite contained 232 tests. The revised 1.0 suite had 245. The current checkout includes additional collector and comparison tests. To reproduce the exact 245-test suite, run the probe at commit [83e9230](https://github.com/MuneebZ/relay-risk/commit/83e9230a0fa868e7191cc0f52a70694a1dfef630). A neutral policy isolates exact threshold values. Two separate checks exercise conflicting dates across paths and against the catalog. The measured environment used CPython 3.13 on macOS. The number of failing tests for a given change is diagnostic only.
 
+## The 1.2 candidate
+
+The runner now asks for more. Each defect names the test that should fail because of it, so a changed page or digest no longer counts as detection. All 13 are caught by their named test. [Results](checks/probes.json).
+
+An adversarial review of the new pages found five edits to the page script that every check missed. They included calling an unknown KEV status "not listed" and reversing the reason a finding falls outside a window. The [browser check](../tools/check_browser.py) now builds reports from awkward data and reads what they say. It catches all five and runs in CI with the network off.
+
 ## Limits
 
 These are hand-selected probes against known requirements. The suite was revised after observing the misses. This is an in-sample regression improvement. It does not estimate general defect detection, field safety or model performance. Snapshot mismatches alone can detect some edits. Read the first failing assertion and check that it targets the intended behavior. A stronger follow-up would have an independent reviewer keep a second set of defects sealed until the test suite is frozen.

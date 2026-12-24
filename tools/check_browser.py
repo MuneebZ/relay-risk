@@ -177,7 +177,7 @@ def plan(page):
     view = page.locator("#view-plan")
     title = view.locator("h1")
     title.wait_for()
-    assert text(title) == "Five units would cover both P0 findings. At two, R-01 loses coverage."
+    assert text(title) == "Five units would cover both P0 findings. At two, R-01 drops out."
     changed = view.locator(".changes .changed")
     assert [text(r.locator("a")) for r in changed.all()] == [
         "Work orders inherit stale instructions",
@@ -191,7 +191,7 @@ def plan(page):
     page.keyboard.press("ArrowLeft")
     assert "Four units would cover one of two P0 findings." in text(title)
     page.keyboard.press("Home")
-    assert text(title) == "Without effort, nothing is covered. At two, R-02 gains coverage."
+    assert text(title) == "Without effort, nothing is covered. At two, R-02 comes in."
     page.locator("#export").click()
     with page.expect_download() as export:
         page.locator("#download").click()
@@ -204,7 +204,7 @@ def records(page):
     view = page.locator("#view-inbox")
     view.locator("h1").wait_for()
     assert "5 records from 2 files. 2 records could not be linked" in text(view)
-    assert "Ratings differ: 8.7 by team and 8.2 by desk. Relay uses none of them." in text(view)
+    assert "Ratings differ: 8.7 by team and 8.2 by desk. Relay uses neither." in text(view)
     assert "A similar product name is not a match" in text(view)
     page.goto(INDEX + "#examples")
     page.locator("#view-examples h1").wait_for()
@@ -337,7 +337,7 @@ def variants(page, folder):
     data["findings"] = [f for f in data["findings"] if f["id"] in ("R-03", "R-06")]
     shown = make.open(data, kev=EX / "kev.json")
     assert "R-06 leads at 47.2 local points. P0 comes before P1." in shown
-    assert "The KEV listing sets its band whatever the points." in shown
+    assert "A KEV listing puts R-06 in P0 whatever its points." in shown
     page.goto(page.url.partition("#")[0] + "#findings/R-06")
     page.locator(".against").wait_for()
     assert page.locator(".decisive").count() == 0
@@ -362,14 +362,14 @@ def variants(page, folder):
         control["effort"] = 2
     shown = make.open(data, budget=4, view="#plan/4/2")
     assert "C07 (2 units) would fit alone. This plan uses C04 instead." in shown
-    assert "It would fit alone, but that window uses C04 instead." in shown
+    assert "It would fit alone, but the compared plan uses C04 instead." in shown
     assert "priority work" not in shown
 
     # Only factors that differ are named, and each points the right way.
     page.goto(INDEX + "#findings/R-04")
     page.locator("#view-finding .crumbs", has_text="R-04").wait_for()
     against = text(page.locator(".against"))
-    assert "R-08 is ahead on access. R-04 is ahead on severity, which is not enough." in against
+    assert "R-08 is ahead on access. That outweighs R-04’s lead on severity." in against
     page.goto(INDEX + "#plan/3/2")
     page.locator("#plan-title", has_text="Three units").wait_for()
     table = text(page.locator("#changes"))
@@ -441,6 +441,15 @@ def resilience(page, folder):
         page.locator(f"#control-{name}").click()
         assert view.locator(".thread.wide").count() == 1
 
+    # Long words need the taller drawing, and it says that the control has no recorded place.
+    page.goto(INDEX + "#findings/R-03")
+    arrive(page, "finding")
+    view.locator(".thread.tall").wait_for()
+    view.locator("#control-C04").click()
+    assert "C04 · Proposed, place not recorded" in text(view.locator(".thread.tall .callout"))
+    page.goto(INDEX + "#findings/R-01")
+    arrive(page, "finding")
+
     # Names, focus and the text version of the chart.
     chooser = page.get_by_role("combobox", name="Assessed path")
     chooser.focus()
@@ -450,7 +459,7 @@ def resilience(page, folder):
     assert page.get_by_role("button", name="Dispatch agent , assessed deployment").count() == 1
     page.goto(INDEX + "#plan")
     arrive(page, "plan")
-    slider = page.get_by_role("slider", name="Planned effort")
+    slider = page.get_by_role("slider", name="Planned budget")
     assert slider.get_attribute("aria-valuetext") == "5 units"
     assert page.get_by_role("slider", name="Compared with").count() == 1
     spoken = page.locator("#weave ul.sr li")

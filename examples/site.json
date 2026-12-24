@@ -619,7 +619,7 @@
       "id": "C05",
       "name": "Bind records to their tenant",
       "effort": 4,
-      "action": "Apply a shared tenant authorization check at the document service boundary.",
+      "action": "Apply a shared tenant authorisation check at the document service boundary.",
       "verify": "Run cross-tenant denial tests against both the gateway and ledger in staging."
     },
     {

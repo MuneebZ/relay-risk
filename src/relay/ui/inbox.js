@@ -1,6 +1,7 @@
 const groups = data.advisories;
 const snapshot = data.snapshot;
 const PAGE = 25;
+const [noun, nouns] = snapshot ? ["entry", "entries"] : ["group", "groups"];
 const index = groups.map((g) =>
   [g.id, ...g.records.flatMap((r) => [r.title, r.identifier, ...r.products, ...r.cpes])]
     .join(" ")
@@ -49,7 +50,10 @@ function describe() {
       ),
     );
   $("filter-scope").textContent =
-    "Filters change this list only. The export keeps all " + groups.length + ".";
+    (snapshot ? "Searching changes" : "Filters change") +
+    " this list only. The export keeps all " +
+    groups.length +
+    ".";
   for (const node of document.querySelectorAll(".sources")) node.hidden = Boolean(snapshot);
   for (const name of Object.keys(data.sources))
     if (name !== "epss") $("source").append(h("option", { value: name }, issuer(name)));
@@ -161,7 +165,7 @@ function show() {
     (page.length
       ? "Showing " + (offset + 1) + " to " + (offset + page.length) + " of "
       : "Showing none of ") +
-    count(filtered.length === groups.length ? groups.length : filtered.length || groups.length, "group") +
+    count(filtered.length || groups.length, noun, nouns) +
     (filtered.length && filtered.length < groups.length ? " that match" : "") +
     ".";
   $("prev").disabled = offset === 0;

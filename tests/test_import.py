@@ -109,7 +109,7 @@ def test_import_changes_no_score_plan_or_official_lookup(capsys, snapshots):
     after["warnings"] = before["warnings"]
     assert after == before
     assert added == [
-        "desk · DESK-311 · withdrawn or rejected by the issuer. "
+        "desk · DESK-311 on R-03 · withdrawn or rejected by the issuer. "
         "Check whether the finding still stands."
     ]
 
@@ -261,7 +261,7 @@ def test_late_records_are_judged_by_the_clock_not_the_calendar(capsys, tmp_path)
     )
     assert main(["assess", str(inventory), "--format", "json", *map(str, feed(path=path))]) == 0
     assert json.loads(capsys.readouterr().out)["warnings"] == [
-        "team · AFTER · dated after the assessment. Revalidate the finding."
+        "team · AFTER on R-02 · dated after the assessment. Revalidate the finding."
     ]
 
 
@@ -274,7 +274,7 @@ def test_dates_that_disagree_are_flagged_and_kept(capsys, tmp_path):
     )
     data = report(capsys, *feed(path=path))
     assert data["warnings"] == [
-        "team · LATE · dated after the assessment. Revalidate the finding.",
+        "team · LATE on R-02 · dated after the assessment. Revalidate the finding.",
         "team · INVERTED · modified before publication. Confirm the dates with the issuer.",
     ]
     assert data["imports"][0]["linked"] == 3
