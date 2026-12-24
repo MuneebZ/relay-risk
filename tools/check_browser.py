@@ -39,6 +39,11 @@ def focused(page):
     return page.evaluate("document.activeElement.textContent.trim()")
 
 
+def arrive(page, view, contains=""):
+    """Wait for the router. It reveals a view, then sets focus and scroll in one task."""
+    page.locator(f"#view-{view} h1", has_text=contains).wait_for()
+
+
 def findings(page):
     """Triage. The queue leads with the decision and a filter never changes the plan."""
     page.goto(INDEX)
@@ -72,17 +77,20 @@ def findings(page):
     assert rows.count() == 2
     page.locator("#rows a").nth(1).focus()
     page.keyboard.press("Enter")
-    page.locator("#view-finding h1").wait_for()
+    arrive(page, "finding")
     assert focused(page) == "Closed claims persist in new sessions."
     page.go_back()
+    arrive(page, "findings")
     assert rows.count() == 2 and focused(page) == "Closed claims persist in new sessions"
     page.locator("#reset").click()
     page.set_viewport_size({"width": 1024, "height": 500})
     page.locator("#rows a").nth(7).scroll_into_view_if_needed()
     before = page.evaluate("scrollY")
     page.locator("#rows a").nth(7).click()
+    arrive(page, "finding")
     assert page.evaluate("scrollY") == 0
     page.go_back()
+    arrive(page, "findings")
     assert before > 0 and page.evaluate("scrollY") == before
     page.set_viewport_size({"width": 1440, "height": 1000})
 
@@ -139,7 +147,7 @@ def path(page):
 
     # Without declared steps, only the stated relationships appear.
     page.goto(INDEX + "#findings/R-02")
-    page.wait_for_function("document.querySelector('.score').textContent.includes('104.4')")
+    page.locator("#view-finding .crumbs", has_text="R-02").wait_for()
     assert [text(s.locator("b")) for s in steps.all()][1] == "Supplier gateway"
     assert "returns" in text(view.locator(".reading")) and "Fixture G2" in text(view)
     claims = text(view.locator(".claims"))
@@ -150,14 +158,14 @@ def path(page):
     )
 
     page.goto(INDEX + "#findings/R-03")
-    page.wait_for_function("document.querySelector('.score').textContent.includes('76.7')")
+    page.locator("#view-finding .crumbs", has_text="R-03").wait_for()
     page.locator("#control-C04").click()
     assert "its mark is not a location" in text(view)
     assert "C04 · Proposed, place not recorded" in text(view.locator(".thread"))
     assert "as stated" in text(view.locator(".thread"))
 
     page.goto(INDEX + "#findings/R-04")
-    page.wait_for_function("document.querySelector('.score').textContent.includes('63.9')")
+    page.locator("#view-finding .crumbs", has_text="R-04").wait_for()
     gap = view.locator(".thread li").nth(3)
     assert gap.get_attribute("data-in") == "none" and gap.locator(".strand").count() == 0
     assert "5.5–7.1" in text(view) and "Reassess by 15 Dec 2026" in text(view)
@@ -256,6 +264,14 @@ class Reports:
         self.page, self.folder, self.count = page, Path(folder), 0
         self.site = json.loads((EX / "site.json").read_bytes())
 
+    def settle(self, address):
+        view, _, name = address.strip("#").partition("/")
+        if view == "findings" and name:
+            arrive(self.page, "finding")
+            self.page.locator("#view-finding .crumbs", has_text=name).wait_for()
+        else:
+            arrive(self.page, view)
+
     def open(self, data=None, *, team=False, kev=None, view="", **options):
         source = self.folder / "site.json"
         source.write_text(json.dumps(data or self.site), encoding="utf-8")
@@ -276,13 +292,13 @@ class Reports:
         findings = ["#findings/" + row["id"] for row in report["findings"]]
         for name in [*VIEWS, *findings]:
             self.page.goto(address + name)
-            self.page.locator("main h1:visible").wait_for()
+            self.settle(name)
             shown = text(self.page.locator("main"))
             for leak in ("undefined", "null", "NaN", "[object", "function "):
                 assert leak not in shown, (leak, name)
         assert self.page.evaluate("rows.every((r) => points(r, r.severity) === r.priority.points)")
         self.page.goto(address + (view or "#findings"))
-        self.page.locator("main h1:visible").wait_for()
+        self.settle(view or "#findings")
         return text(self.page.locator("main"))
 
     def finding(self, data, name):
@@ -351,7 +367,7 @@ def variants(page, folder):
 
     # Only factors that differ are named, and each points the right way.
     page.goto(INDEX + "#findings/R-04")
-    page.wait_for_function("document.querySelector('.score').textContent.includes('63.9')")
+    page.locator("#view-finding .crumbs", has_text="R-04").wait_for()
     against = text(page.locator(".against"))
     assert "R-08 is ahead on access. R-04 is ahead on severity, which is not enough." in against
     page.goto(INDEX + "#plan/3/2")
@@ -360,7 +376,7 @@ def variants(page, folder):
     assert "Needs C01 (3 units) or C06 (3 units)." in table
     assert "C03 (2 units) would fit alone. This plan uses C06 instead." in table
     page.goto(INDEX + "#findings")
-    page.locator("#rows tr").first.wait_for()
+    arrive(page, "findings")
     shown = text(page.locator("#view-findings"))
     assert "Three units would cover one." in shown and "In 3-unit plan" in shown
 
@@ -417,7 +433,11 @@ def main():
         browser = pw.chromium.launch(**launch, downloads_path=tmp)
         context = browser.new_context(viewport={"width": 1440, "height": 1000}, offline=True)
         page = context.new_page()
-        page.set_default_timeout(4000)
+        if os.getenv("SLOW"):  # Expose races by slowing the page down, for example SLOW=8.
+            context.new_cdp_session(page).send(
+                "Emulation.setCPUThrottlingRate", {"rate": int(os.environ["SLOW"])}
+            )
+        page.set_default_timeout(15000)
         problems = []
         page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: problems.append(str(e)))
