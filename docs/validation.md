@@ -38,7 +38,7 @@ uv run python "$baseline/tools/probe_tests.py"
 
 The second run exits 1, because the first suite misses four defects. Nine show `detected`. Two of those have no `intended_failure`, because the tests named for them came later.
 
-The first suite contained 232 tests. The revised 1.0 suite had 245. The current checkout includes additional collector and comparison tests. To reproduce the exact 245-test suite, run the probe at commit [83e9230](https://github.com/MuneebZ/relay-risk/commit/83e9230a0fa868e7191cc0f52a70694a1dfef630). A neutral policy isolates exact threshold values. Two separate checks exercise conflicting dates across paths and against the catalog. The measured environment used CPython 3.13 on macOS. The number of failing tests for a given change is diagnostic only.
+The first suite contained 232 tests. The revised 1.0 suite had 245. The current checkout includes additional collector and comparison tests. To reproduce the exact 245-test suite, run the probe at commit [83e9230](https://github.com/MuneebZ/relay-risk/commit/83e9230a0fa868e7191cc0f52a70694a1dfef630). A neutral policy isolates exact threshold values. Two separate checks exercise conflicting dates across paths and against the catalogue. The measured environment used CPython 3.13 on macOS. How many tests fail for a given change is only a clue to where to look.
 
 ## The 1.2 candidate
 
@@ -50,4 +50,4 @@ A last regression review replayed 400 random inventories against 1.1.0 and found
 
 ## Limits
 
-These are hand-selected probes against known requirements. The suite was revised after observing the misses. This is an in-sample regression improvement. It does not estimate general defect detection, field safety or model performance. Snapshot mismatches alone can detect some edits. Read the first failing assertion and check that it targets the intended behavior. A stronger follow-up would have an independent reviewer keep a second set of defects sealed until the test suite is frozen.
+I chose these defects by hand from known requirements, and revised the suite after seeing which ones it missed. The improvement is therefore measured on the same defects that prompted it. It does not estimate general defect detection, field safety or model performance. Snapshot mismatches alone can detect some edits. Read the first failing assertion and check that it targets the intended behaviour. A stronger follow-up would have an independent reviewer keep a second set of defects sealed until the test suite is frozen.

@@ -1,6 +1,6 @@
 # From a feed to a reviewed finding
 
-A new advisory arrives. A service owner needs to know which product versions are mentioned, whether exploitation has been observed, and which maintenance decision would change. Relay keeps these three questions separate.
+A new advisory arrives. The service owner needs to know which product versions it mentions, whether anyone has seen it exploited and which maintenance decision it would change. Relay keeps these three questions separate.
 
 ```mermaid
 flowchart LR
@@ -29,10 +29,10 @@ Only `relay collect` initiates network requests in the installed CLI. The collec
 ## Runbook
 
 1. **Choose a profile.** The default is reviewed GitHub REST, NVD, CISA ICS, CISA alerts, CISA KEV and FIRST EPSS. Add sources with `--include`, choose an explicit set with `--only`, then remove any with `--exclude`. All three flags repeat. `--graphql` adds GitHub GraphQL. A [TOML profile](custom-feeds.md) can select zero built-ins. Names and bindings can be checked offline.
-2. **Collect in a dedicated private directory.** Allow only the intended destinations through an outbound network policy. Use a read-only credential per provider. Use one writer per store. Each poll defines the whole active set. If you want to try just one source, point it at a separate store.
+2. **Collect in a dedicated private directory.** Allow only the intended destinations through an outbound network policy. Use a read-only credential per provider. Use one writer per store. Each poll defines the whole active set. To try one source on its own, use a separate store.
 3. **Inspect the source health and dates.** Default output is JSON. `--summary` emits a Markdown table. Exit 3 indicates one or more incomplete sources. Exit 2 covers bad configuration, invalid input or storage failure. A failed source with no previous success contributes no data. Failed source names also go to standard error in summary mode, so redirecting the table preserves a diagnostic. The separate `--every` option is an explicit local loop only. It continues after partial failures and requires at least 120 minutes between polls.
 4. **Review a group in the inbox.** Check issuer, date, status, affected versions and any partial-detail flag. Rejected and withdrawn records remain visible. Verify the installed artifact, reachability, authority and business consequence outside Relay. An RSS mention can concern mitigation or an unaffected product.
-5. **Assess approved findings.** Pass the catalog to `validate` or `assess` via `--intel`. Use this option separately from `--kev` and `--epss`. Exact CVE matches attach notices to reports. The existing KEV logic can advance priority and requires agentic exploitation evidence to agree. EPSS and issuer CVSS ratings provide context. Relay preserves the assessor's CVSS vector.
+5. **Assess approved findings.** Pass the catalogue to `validate` or `assess` via `--intel`. Use this option separately from `--kev` and `--epss`. Exact CVE matches attach notices to reports. The existing KEV logic can advance priority and requires agentic exploitation evidence to agree. EPSS and issuer CVSS ratings provide context. Relay preserves the assessor's CVSS vector.
 6. **Freeze a review.** Keep an approved copy of a quiescent database, inventory, policy, installed release and exported report together. Do not copy a database while a writer is active. A later query can add a freshness warning. Review the recorded dates and hashes before relying on historical scores.
 
 ```sh
@@ -55,9 +55,9 @@ The [saved inbox export](../examples/inbox.json) contains display records and pr
 
 ## One-off collection and recovery
 
-The [local profile](../examples/monitor.toml) selects 11 sources. Adding `--graphql` requires a token and selects a second GitHub transport. Each selected adapter must complete its own window. Inspect the source table before using the results. A readable database can contain only a subset of sources or earlier data. Use a separate store to test a failing source so you do not change the active set in your primary store. Respect [provider limits](intelligence.md) before retrying.
+The [local profile](../examples/monitor.toml) selects 11 sources. Adding `--graphql` requires a token and selects a second GitHub transport. Each selected adapter must complete its own window. Inspect the source table before using the results. A database that opens can still hold only some of the sources, or older data. Use a separate store to test a failing source so you do not change the active set in your primary store. Respect [provider limits](intelligence.md) before retrying.
 
-| Event | Behavior and implication |
+| Event | Behaviour and implication |
 | --- | --- |
 | New GHSA, NVD or time-aware custom feed | Look back 12 hours by default. Set `--hours` to 1–24 on first use. Subsequent windows start five minutes before the completed checkpoint and span at most 24 hours. Longer outages require additional explicit runs. The initial window is a bounded sample. |
 | REST / GraphQL pagination | Use publisher cursors with a fixed origin. NVD checks page offsets, total counts and uniqueness. GitHub GraphQL rejects partial errors. Built-in API loops stop at 50 pages and fail incomplete windows. |
@@ -71,10 +71,10 @@ For an incomplete window that repeatedly exceeds limits, reduce the first lookba
 
 ## Implementation contracts
 
-- [HTTP client](../src/relay/collect/http.py) binds credentials to destinations. Redirects are refused except one same-host redirect for the built-in dated EPSS file. HTTPS, response size checks and paginated limits are enforced. These protections supplement a private egress policy.
+- [HTTP client](../src/relay/collect/http.py) binds credentials to destinations. Redirects are refused except one same-host redirect for the built-in dated EPSS file. HTTPS, response size checks and paginated limits are enforced. Use them alongside your own outbound network policy, not instead of it.
 - [Adapters](../src/relay/collect/sources.py) implement `poll(client, window) -> Batch`. `Window` contains UTC start and end and prior validators. A `Batch` contains notices, validators, a possible unchanged flag and reserved fields for official snapshots. [Profile adapters](../src/relay/collect/custom.py) implement the same contract. [Add a feed](custom-feeds.md) includes a complete Python example.
 - [Storage](../src/relay/collect/store.py) uses SQLite schema 1. A notice is identified by source and publisher ID. Updates replace that row. Exact CVEs define display groups. A no-CVE GitHub record uses its GHSA ID, and other no-CVE records use source and ID. Both GitHub transports preserve their original records. The multiple-source filter counts GitHub once. Separate issuers can disagree. No fuzzy match implies applicability.
 - [Notice schema](../schemas/notice.schema.json) contains source, identifier, title, HTTPS reference where available, published and modified dates, status, relation, CVEs, products, CPEs, an array of issuer scores and vectors, and a partial flag. The inbox represents each CVE once per group with a bulletin CVE count. This avoids copying a large list of identifiers into every row. CPE extraction is a hint and does not evaluate Boolean configurations or version boundaries. KEV date is the listing date. An absent withdrawal signal does not guarantee a current advisory.
-- [Scoring](methodology.md) runs on locally validated evidence. No inferred priority can authorize an operational change. [Exposure maps](exposure.md) show review questions for different trust boundaries.
+- [Scoring](methodology.md) runs on locally validated evidence. No inferred priority can authorise an operational change. [Exposure maps](exposure.md) show review questions for different trust boundaries.
 
-This product uses data from the NVD API but is not endorsed or certified by the NVD. Credit FIRST and Empirical Security for EPSS and the [GitHub Advisory Database](https://github.com/github/advisory-database) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Normalization groups records and shortens descriptions. Respect each issuer's terms when using or sharing output.
+This product uses data from the NVD API but is not endorsed or certified by the NVD. Credit FIRST and Empirical Security for EPSS and the [GitHub Advisory Database](https://github.com/github/advisory-database) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Normalisation groups records and shortens descriptions. Respect each issuer's terms when using or sharing output.
