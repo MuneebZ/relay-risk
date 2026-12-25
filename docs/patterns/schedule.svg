@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 332" width="420" height="332" font-family="system-ui,sans-serif">
+<rect width="420" height="332" rx="4" fill="#09090a"/>
+<circle cx="32" cy="28" r="14" fill="none" stroke="#c9cacf"/>
+<text x="32" y="32.5" fill="#f8f7f4" font-size="13" text-anchor="middle">1</text>
+<text x="60" y="33.5" fill="#f8f7f4" font-size="16" font-weight="600">Work order from a prior shift</text>
+<path d="M32 42Q22 74.0 32 106" fill="none" stroke="#c9cacf" stroke-width="2" stroke-linecap="round" pathLength="67" stroke-dasharray="3 5"/>
+<text x="60" y="79.0" fill="#b4b4ba" font-size="14">old instruction recalled by</text>
+<circle cx="32" cy="120" r="14" fill="none" stroke="#c9cacf"/>
+<text x="32" y="124.5" fill="#f8f7f4" font-size="13" text-anchor="middle">2</text>
+<text x="60" y="125.5" fill="#f8f7f4" font-size="16" font-weight="600">Planning assistant</text>
+<path d="M32 134Q22 166.0 32 198" fill="none" stroke="#c9cacf" stroke-width="2" stroke-linecap="round" pathLength="67" stroke-dasharray="3 5"/>
+<text x="60" y="171.0" fill="#b4b4ba" font-size="14">proposes a change to</text>
+<circle cx="32" cy="212" r="14" fill="none" stroke="#c9cacf"/>
+<text x="32" y="216.5" fill="#f8f7f4" font-size="13" text-anchor="middle">3</text>
+<text x="60" y="217.5" fill="#f8f7f4" font-size="16" font-weight="600">Scheduling API and service identity</text>
+<path d="M32 226Q22 258.0 32 290" fill="none" stroke="#c9cacf" stroke-width="2" stroke-linecap="round" pathLength="67" stroke-dasharray="3 5"/>
+<text x="60" y="263.0" fill="#b4b4ba" font-size="14">moves an inspection</text>
+<circle cx="32" cy="304" r="14" fill="none" stroke="#c9cacf"/>
+<text x="32" y="308.5" fill="#f8f7f4" font-size="13" text-anchor="middle">4</text>
+<text x="60" y="309.5" fill="#f8f7f4" font-size="16" font-weight="600">Operator may miss a safety check</text>
+</svg>

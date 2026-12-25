@@ -67,15 +67,12 @@ MEASURE = """() => {
     return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, r: r.width / 2 };
   });
   const wires = [...drawing.querySelectorAll("g[data-link]")].map((g) => {
-    const [shaft, head] = g.children;
+    const shaft = g.firstElementChild;
     const length = shaft.getTotalLength();
     const at = (n) => { const p = shaft.getPointAtLength(n); return [p.x, p.y]; };
-    const m = head.transform.baseVal.consolidate().matrix;
-    const [p, q] = [at(length - 0.5), at(length)];
     return {
-      link: Number(g.dataset.link), length, from: at(0), to: q, tip: [m.e, m.f],
-      turn: (Math.atan2(m.b, m.a) * 180) / Math.PI,
-      ends: (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI,
+      link: Number(g.dataset.link), length, from: at(0), to: at(length), d: shaft.getAttribute("d"),
+      cap: shaft.getAttribute("stroke-linecap"),
       dash: (shaft.getAttribute("stroke-dasharray") || "").split(" ").map(Number),
       points: Array.from({ length: 80 }, (_, i) => at((length * i) / 79)),
     };
@@ -97,6 +94,12 @@ MEASURE = """() => {
 }"""
 
 
+def settle(page):
+    """Bring the figure up the window, where its strands have been pulled in."""
+    page.locator(".thread").evaluate("(n) => n.scrollIntoView({ block: 'center' })")
+    page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+
+
 def drawn(page, where):
     """Check the figure against its own claims. Every mark belongs to a line, and no line lies."""
     page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
@@ -109,10 +112,19 @@ def drawn(page, where):
     assert sorted(lines) == known, (where, "drawn links")
     assert figure["gaps"] == [i for i, s in enumerate(states) if s == "unknown"], where
     for i, wire in lines.items():
-        assert dist(wire["tip"], wire["to"]) < 0.2, (where, i, "the head leaves its line")
-        assert abs(wire["turn"] - wire["ends"]) < 2, (where, i, "the head points away")
+        assert wire["cap"] == "round", (where, i)
+        one, two = wire["from"], wire["to"]
+        flat = 1 if figure["across"] else 0
+        if abs(one[flat] - two[flat]) < 1:
+            # A settled strand hangs off the straight line by 4 * sag * t * (1 - t).
+            off = [abs(p[flat] - one[flat]) for p in wire["points"]]
+            assert 2.5 < max(off) < 18, (where, i, max(off), "slack")
+            sag, along = max(off), 1 - flat
+            for p, away_ in zip(wire["points"], off, strict=True):
+                t = (p[along] - one[along]) / (two[along] - one[along])
+                assert abs(away_ - 4 * sag * t * (1 - t)) < 0.4, (where, i, "not a hanging strand")
         for point, circle in ((wire["from"], circles[i - 1]), (wire["to"], circles[i])):
-            assert abs(away(point, circle) - 7) < 0.7, (where, i, "uneven clearance")
+            assert abs(away(point, circle)) < 0.7, (where, i, "the strand leaves its circle")
         if states[i] == "supported":
             assert wire["dash"] == [0], (where, i, "a supported link is solid")
         else:
@@ -221,11 +233,13 @@ def path(page):
 
     # Hiding the proposal removes its mark and leaves the original assessment.
     shafts = view.locator(".wire > :first-child")
+    settle(page)
     before = [s.evaluate("(n) => Math.round(n.getTotalLength())") for s in shafts.all()]
     page.locator("#control-C06").click()
     assert page.locator("#control-C06").get_attribute("aria-pressed") == "false"
     assert view.locator(".cut").count() == 0 and "Proposed" not in text(view.locator(".thread"))
     assert "original assessment" in text(page.locator("#live"))
+    settle(page)
     after = [s.evaluate("(n) => Math.round(n.getTotalLength())") for s in shafts.all()]
     assert after == before
     assert "112.1" in text(view.locator(".score"))
@@ -247,7 +261,7 @@ def path(page):
         ".map(parseFloat)"
     )
     wire = next(w for w in measured["wires"] if w["link"] == 3)
-    assert abs(mark[0] - wire["from"][0]) < 1 and abs(sum(mark) - wire["to"][0]) < 1
+    assert abs(mark[0] - wire["from"][0]) < 1.5 and abs(sum(mark) - wire["to"][0]) < 1.5
     view.locator(".knot").nth(1).focus()
     page.keyboard.press("Space")
     assert "Plant engineering" in text(reading)
@@ -691,6 +705,23 @@ def resilience(page, folder):
     page.goto(INDEX + "#findings/R-01")
     page.locator("#view-finding .crumbs", has_text="R-01").wait_for()
 
+    # The yarn starts slack and is pulled in as the reader scrolls. Scrolling back reverses it.
+    page.set_viewport_size({"width": 1440, "height": 640})
+    page.evaluate("scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    sag = lambda: max(p[1] for p in drawn(page, "scroll")["wires"][0]["points"])  # noqa: E731
+    line = lambda: drawn(page, "scroll")["wires"][0]["from"][1]  # noqa: E731
+    loose = sag() - line()
+    page.evaluate("scrollTo(0, 400)")
+    page.wait_for_timeout(100)
+    settled = sag() - line()
+    page.evaluate("scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    again = sag() - line()
+    assert loose > settled + 3 and abs(again - loose) < 0.1, (loose, settled, again)
+    assert page.evaluate("document.getAnimations().length") == 0
+    page.set_viewport_size({"width": 1440, "height": 1000})
+
     # Names, focus and the text version of the chart.
     chooser = page.get_by_role("combobox", name="Assessed path")
     chooser.focus()
@@ -756,6 +787,13 @@ def motion(browser):
     page.locator("#control-C01").click()
     assert page.locator("#sweep").count() == 0
     assert page.evaluate("document.getAnimations().length") == 0
+    # The final state from the start, wherever the figure is on the screen.
+    page.set_viewport_size({"width": 1440, "height": 640})
+    page.evaluate("scrollTo(0, 0)")
+    low = drawn(page, "reduced motion, low on the screen")["wires"][0]["d"]
+    page.evaluate("scrollTo(0, 400)")
+    page.wait_for_timeout(100)
+    assert drawn(page, "reduced motion, scrolled")["wires"][0]["d"] == low
     # Paper gets the numbered list, the question and every control in full.
     page.emulate_media(media="print")
     assert page.locator(".wires:visible").count() == 0

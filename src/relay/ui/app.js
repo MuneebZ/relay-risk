@@ -187,16 +187,24 @@ const OPEN = {
 };
 const HINTS = { possible: "(possible)", stated: "(as stated)", unknown: "(not known)" };
 
-/* The list lays itself out, down the page or across it. The wires are then drawn from the measured
-   positions of its circles, so every line, arrowhead and control mark shares one set of pixels.
+const sample = (dashes = "none") =>
+  draw("svg", { class: "sample", viewBox: "0 0 30 9", width: 30, height: 9, "aria-hidden": "true" }, line("M1 2Q15 12 29 2", { "stroke-dasharray": dashes }));
+
+/* The list lays itself out, down the page or across it. The yarn is then hung from the measured
+   positions of its circles, so every strand and control mark shares one set of pixels.
    Height means one thing. The path runs level while the assessment supports it, and drops below the
-   rule at the first link that it does not. */
+   rule at the first link that it does not. Direction is in the numbers, the order and the words. */
 const COLUMN = 138; // The narrowest column that keeps a label readable.
-const BREATH = 7; // Clear space between a circle and either end of a line.
 const FALL = 0.5; // Extra width, in columns, where the path drops. Labels never use it.
+const SAG = 9; // How far a settled strand hangs, in pixels. The labels below start further down.
+const LOOSE = 8; // The extra slack before it is pulled into place.
 const reduced = matchMedia("(prefers-reduced-motion:reduce)");
 const EASE = "cubic-bezier(.22,1,.36,1)";
 const line = (d, more) => draw("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round", ...more });
+// A strand between two anchors, off the straight line by 4 * sag * t * (1 - t). A quadratic curve
+// with its control point twice as far out is exactly that.
+const hang = ([x, y], [u, v], sag, across = true) =>
+  `Q${(x + u) / 2 + (across ? 0 : -2 * sag)} ${(y + v) / 2 + (across ? 2 * sag : 0)} ${u} ${v}`;
 
 function thread(list, { choose, proposals = [], placed = true, note, onlayout } = {}) {
   // Evidence can resume later on a path, but the path as a whole still rests on this link.
@@ -271,6 +279,17 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
   }
   const across = () => ol.classList.contains("across");
 
+  // Each strand tightens as it comes up from the foot of the window, and loosens on the way back.
+  // Position alone decides, so nothing moves unless the reader does.
+  let pulled = [];
+  function pull() {
+    return items.map((item) => {
+      if (reduced.matches) return 1;
+      const y = item.querySelector(".knot i").getBoundingClientRect().top;
+      const near = Math.max(0, Math.min(1, (innerHeight * 0.97 - y) / (innerHeight * 0.22)));
+      return near * near * (3 - 2 * near);
+    });
+  }
   // `news` names what the reader just changed, so that only that part moves.
   function wire(news) {
     const box = node.getBoundingClientRect();
@@ -283,20 +302,28 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
     wires.replaceChildren();
     const shore = drop > 0 && Math.round(items[drop].querySelector(".ask").getBoundingClientRect().top - box.top) + 0.5;
     if (shore) wires.append(line(`M0 ${shore}H${box.width}`, { class: "shore" }));
+    pulled = pull();
     list.forEach(({ link }, i) => {
       if (!link) return;
       const [a, b] = [circle(i - 1), circle(i)];
-      const from = level ? [a.x + a.r + BREATH, a.y] : [a.x, a.y + a.r + BREATH];
-      const to = level ? [b.x - b.r - BREATH, b.y] : [b.x, b.y - b.r - BREATH];
-      // Level until the label below has ended, then down.
-      const lip = level && i === drop ? a.x - a.r + (b.x - a.x) / (1 + FALL) - 6 : from[0];
-      const reach = (level ? to[0] - lip : to[1] - from[1]) / 2;
-      const d =
-        Math.abs(level ? from[1] - to[1] : from[0] - to[0]) < 1
-          ? `M${from}L${to}`
-          : level
-            ? `M${from}H${lip}C${lip + reach * 1.1} ${from[1]} ${to[0] - reach * 1.1} ${to[1]} ${to}`
-            : `M${from}C${from[0]} ${from[1] + reach} ${to[0]} ${to[1] - reach} ${to}`;
+      const from = level ? [a.x + a.r, a.y] : [a.x, a.y + a.r];
+      const to = level ? [b.x - b.r, b.y] : [b.x, b.y - b.r];
+      const slack = (1 - pulled[i]) * LOOSE;
+      let d = `M${from}`;
+      if (level && i === drop) {
+        // It hangs until the label below has ended, then falls to the next circle.
+        const lip = [a.x - a.r + (b.x - a.x) / (1 + FALL) - 6, a.y];
+        const sag = SAG + slack;
+        const rise = Math.min(14, (8 * sag * (to[0] - lip[0])) / (lip[0] - from[0]) / 2);
+        const reach = (to[0] - lip[0]) / 2;
+        d += hang(from, lip, sag) + `C${lip[0] + reach} ${lip[1] - rise} ${to[0] - reach} ${to[1] + sag} ${to}`;
+      } else if (i === drop) {
+        const reach = (to[1] - from[1]) / 2;
+        d += `C${from[0] - slack} ${from[1] + reach} ${to[0] + slack} ${to[1] - reach} ${to}`;
+      } else {
+        const length = level ? to[0] - from[0] : to[1] - from[1];
+        d += hang(from, to, level ? Math.min(SAG, length / 12) + slack : 3 + slack / 2, level);
+      }
       const shaft = line(d);
       wires.append(shaft);
       const length = shaft.getTotalLength();
@@ -305,24 +332,22 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
         // Nothing is drawn where nothing is known. The mark sits in the gap.
         const middle = shaft.getPointAtLength(length / 2);
         shaft.remove();
-        wires.append(draw("text", { class: on, "data-link": i, x: middle.x, y: i === drop ? shore : middle.y }, "?"));
+        wires.append(draw("text", { class: on, "data-link": i, x: middle.x, y: i === drop ? shore : level ? a.y : middle.y }, "?"));
         return;
       }
       if (link.state !== "supported") {
-        // Fit whole dashes, so that the line starts and ends on one.
-        const count = Math.max(2, Math.round((length + 5) / 12));
-        shaft.setAttribute("stroke-dasharray", (length + 5) / count - 5 + " 5");
-        shaft.setAttribute("stroke-linecap", "butt");
+        // Fit whole dashes, so that the strand starts and ends on one.
+        const count = Math.max(2, Math.round((length + 9) / 14));
+        shaft.setAttribute("stroke-dasharray", (length + 9) / count - 9 + " 9");
       }
-      const head = line("M-6.5-6.5 0 0-6.5 6.5", { transform: `translate(${to}) rotate(${level ? 0 : 90})` });
-      const arrow = draw("g", { class: on, "data-link": i }, shaft, head);
-      wires.append(arrow);
+      const strand = draw("g", { class: on, "data-link": i }, shaft);
+      wires.append(strand);
       if (choose) {
         const hit = line(d, { class: "hit" });
         hit.onclick = () => choose({ edge: i });
-        arrow.append(hit);
+        strand.append(hit);
       }
-      if (news === "pick" && on === "wire on") sweep(arrow, d);
+      if (news === "pick" && on === "wire on") sweep(strand, d);
       const callout = items[i].querySelector(".callout.on");
       if (callout) mark(shaft, callout, news === "control");
     });
@@ -357,14 +382,14 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
       if (fresh && !reduced.matches) cut.animate({ opacity: [0, 1], translate: ["0 -10px", "0 0"] }, { duration: 160, easing: EASE });
     }
     // One pass from source to target. It shows which way the link runs, then stops.
-    function sweep(arrow, d) {
+    function sweep(strand, d) {
       if (reduced.matches) return;
       const veil = line(d, { class: "veil", pathLength: 1, "stroke-dasharray": "1 1" });
       const mask = draw("mask", { id: "sweep", maskUnits: "userSpaceOnUse", x: -20, y: -20, width: box.width + 40, height: box.height + 40 }, veil);
-      const base = draw("g", { class: "wire" }, ...[...arrow.children].slice(0, 2).map((n) => n.cloneNode()));
-      arrow.before(base, mask);
-      arrow.setAttribute("mask", "url(#sweep)");
-      const done = () => (base.remove(), mask.remove(), arrow.removeAttribute("mask"));
+      const base = draw("g", { class: "wire" }, strand.firstChild.cloneNode());
+      strand.before(base, mask);
+      strand.setAttribute("mask", "url(#sweep)");
+      const done = () => (base.remove(), mask.remove(), strand.removeAttribute("mask"));
       veil.animate({ strokeDashoffset: [1, 0] }, { duration: 240, easing: "ease-out" }).onfinish = done;
     }
   }
@@ -394,6 +419,9 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
   return {
     node,
     items,
+    moved() {
+      if (ol.clientWidth && pull().some((n, i) => Math.abs(n - pulled[i]) > 0.01)) wire();
+    },
     show(next, control, news) {
       pick = next;
       for (const c of ol.querySelectorAll(".callout")) c.classList.toggle("on", c.dataset.control === control);
@@ -404,6 +432,7 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
       // A choice draws at once. Seeing the same size again must not cut its motion short.
       watcher = new ResizeObserver(() => drawn !== extent() && layout());
       watcher.observe(ol);
+      hung = this;
       document.fonts.ready.then(() => {
         size = "";
         if (node.isConnected) layout();
@@ -412,6 +441,11 @@ function thread(list, { choose, proposals = [], placed = true, note, onlayout } 
   };
 }
 let watcher;
+let hung;
+let frame = 0;
+const follow = () => (frame ||= requestAnimationFrame(() => ((frame = 0), hung?.moved())));
+addEventListener("scroll", follow, { passive: true });
+addEventListener("resize", follow);
 // Change something above the control in use without moving it under the reader's finger.
 function still(node, change) {
   const before = node.getBoundingClientRect().top;
@@ -620,7 +654,7 @@ function buildFinding(r, path) {
       const pick = state.picks.get(key);
       const left = figure.node.getBoundingClientRect().left;
       const box = (i) => figure.items[i].querySelector(".knot i").getBoundingClientRect();
-      const [from, to] = pick.edge ? [box(pick.edge - 1).right + BREATH, box(pick.edge).left - BREATH] : [box(pick.node).left, box(pick.node).right];
+      const [from, to] = pick.edge ? [box(pick.edge - 1).right, box(pick.edge).left] : [box(pick.node).left, box(pick.node).right];
       reading.style.setProperty("--from", from - left + "px");
       reading.style.setProperty("--span", to - from);
     },
@@ -630,8 +664,8 @@ function buildFinding(r, path) {
     const id = state.previews.get(r.id);
     shown.hidden = cutAt() < 1;
     caption.textContent =
-      (path.chain ? "Steps declared by the assessor." : "Drawn from the fields every assessment has.") +
-      " This is not a network map." +
+      (path.chain ? "Steps declared by the assessor." : "These steps come from the fields every assessment has.") +
+      " They run in number order. This is not a network map." +
       (!id || (path.chain && cutAt() > 0)
         ? ""
         : cutAt() > 0
@@ -700,8 +734,8 @@ function buildFinding(r, path) {
           h(
             "ul",
             { class: "legend" },
-            h("li", { class: "supported" }, "Supported" + (data.synthetic ? " (synthetic)" : "")),
-            list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", { class: "possible" }, path.chain ? "Possible" : "Stated only"),
+            h("li", null, sample(), "Supported" + (data.synthetic ? " (synthetic)" : "")),
+            list.some((s) => ["possible", "stated"].includes(s.link?.state)) && h("li", null, sample("5.2 5"), path.chain ? "Possible" : "Stated only"),
             list.some((s) => s.link?.state === "unknown") && h("li", { class: "unknown" }, "Not known"),
             h("li", { class: "assessed" }, "Assessed deployment"),
             shown,
@@ -801,7 +835,7 @@ function read(r, path, list, pick, asked) {
               ? "The assessor marked this as possible. It is not recorded as happening."
               : link.state === "stated"
               ? "The assessor states this outcome without tying it to evidence. The path evidence says what was shown."
-              : "The evidence is missing, so no link is drawn. " + (basis.unknown || ""),
+              : "The evidence is missing, so nothing is drawn between them. " + (basis.unknown || ""),
         ],
         ["Deployment", link.state === "supported" && r.asset.runtime?.deployment_config],
         ["Settle it", link.question !== asked && link.question],
@@ -1373,7 +1407,7 @@ function buildInbox() {
   );
 }
 
-/* ---- Fixed teaching patterns. No assessment data is used here ---- */
+/* ---- Fixed example patterns. No assessment data is used here ---- */
 
 const PATTERNS = [
   [
@@ -1437,7 +1471,7 @@ function buildExamples(at = 0) {
   figure.watch();
   fill($("view-examples"), 
     h("h1", { tabindex: "-1" }, "Four example patterns."),
-    h("p", { class: "lede" }, "These are illustrations. They use no data from this assessment and show no real connection."),
+    h("p", { class: "lede" }, "These are illustrations. Read each one in number order. They use no data from this assessment and show no real connection."),
     h(
       "p",
       { class: "switches", role: "group", "aria-label": "Pattern" },

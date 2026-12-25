@@ -27,7 +27,7 @@ function draw(tag, props, ...children) {
   node.append(...children.filter(Boolean));
   return node;
 }
-// The same open head as the path figure. The shaft meets the tip and the caps are round.
+// For moving between views. The exposure path itself has no arrowheads.
 const arrow = (way) =>
   draw(
     "svg",

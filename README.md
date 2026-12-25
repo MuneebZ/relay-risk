@@ -6,14 +6,14 @@ Relay ranks assessed vulnerabilities in AI agents, enterprise software and indus
 
 [**Try the example**](https://muneebz.github.io/relay-risk/) · [**Integrate Relay**](docs/integrate.md) · [Real KEV records](https://muneebz.github.io/relay-risk/inbox.html) · [Scoring](docs/methodology.md) · [Evaluation](docs/evaluation.md)
 
-[![A finding in Relay. Three numbered steps run level along a solid line, with a proposed control marked on the second link. A dashed line then drops below a rule to a fourth step, a possible delayed safety check, beside the question that would settle it.](docs/queue.png)](https://muneebz.github.io/relay-risk/#findings/R-01)
+[![A finding in Relay. Three numbered steps hang level on a solid strand of yarn, with a proposed control marked on the second link. A dashed strand then drops below a rule to a fourth step, a possible delayed safety check. The question that would settle it sits beside the drop.](docs/queue.png)](https://muneebz.github.io/relay-risk/#findings/R-01)
 
 ## Ninety seconds with the example
 
 A fictional cold store has nine findings and five units of maintenance effort. An internal dispatch agent can carry an old instruction into the next shift. A public supplier gateway can return another tenant's records. Which goes first?
 
 1. **Open R-01.** The agent ranks higher, at 112.1 points against 104.4. The gateway is easier to reach. The agent can affect safety, and that weighs more.
-2. **Follow the path.** It runs level while the assessment supports it. At the last link it drops below a rule, where the page asks what would settle it. The orange bar shows where a proposed control would act. Hide it and the assessment stays the same.
+2. **Follow the yarn from step 1.** It runs level while the assessment supports it. At the last link it drops below a rule, where the page asks what would settle it. The orange bar shows where a proposed control would act. Hide it and the assessment stays the same.
 3. **Open Plan.** Five units would cover both urgent findings. At two, R-01 drops out. The page names the dropped work, its owner and the check it would need.
 4. **Open R-04.** Two ratings have no evidence, so Relay shows a range, uses the upper end and leaves a gap where the last link would be.
 
@@ -59,6 +59,7 @@ Relay works from assessments that people supply. It doesn't scan, match products
 ```sh
 uv run ruff check . && uv run ruff format --check . && uv run pytest -q
 uv run python tools/build_demo.py && uv run python tools/build_inbox.py
+uv run python tools/draw_patterns.py
 uv run --with playwright python tools/check_browser.py
 ```
 

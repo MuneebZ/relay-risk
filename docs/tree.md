@@ -34,6 +34,11 @@ relay-risk/
 │   ├── integrate.md
 │   ├── intelligence.md
 │   ├── methodology.md
+│   ├── patterns/
+│   │   ├── fleet.svg
+│   │   ├── release.svg
+│   │   ├── schedule.svg
+│   │   └── support.svg
 │   ├── queue.png
 │   ├── tree.md
 │   └── validation.md
@@ -113,6 +118,7 @@ relay-risk/
 │   ├── build_demo.py
 │   ├── build_inbox.py
 │   ├── check_browser.py
+│   ├── draw_patterns.py
 │   ├── grade_joins.py
 │   ├── probe_tests.py
 │   └── review_demo.py

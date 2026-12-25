@@ -259,7 +259,8 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 .ask .strong {margin:0;font-size:1.1rem;line-height:1.45;max-width:32rem;text-wrap:pretty}
 .ask .muted {margin-top:.35rem;max-width:34rem}
 .wires {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--thread)}
-.wires .on {color:var(--ink);stroke-width:2.4}
+.wires .wire {stroke-width:2.2}
+.wires .on {color:var(--ink);stroke-width:3}
 .wires .shore {stroke:var(--edge);stroke-width:1}
 .wires text {font:640 1.9rem var(--display);text-anchor:middle;dominant-baseline:central;fill:var(--muted);stroke:var(--paper);stroke-width:14;paint-order:stroke}
 .wires text.on {fill:var(--ink);stroke-width:14}
@@ -313,11 +314,11 @@ thead th {font:400 .8rem/1.5 var(--mono);color:var(--muted);padding-bottom:.55re
 }
 .legend {display:flex;flex-wrap:wrap;gap:.3rem 1.6rem;list-style:none;margin:1.1rem 0 0;padding:0;font:400 .8rem/1.5 var(--mono);color:var(--muted)}
 .legend li {display:flex;align-items:center;gap:.6rem}
-.legend li::before {content:"";width:1.4rem;border-top:1.6px solid var(--thread)}
-.legend .possible::before {border-top-style:dashed}
-.legend .unknown::before {content:"?";width:auto;border:0}
-.legend .assessed::before {width:.8rem;height:.8rem;border:0;border-radius:50%;background:var(--ink)}
-.legend .proposed::before {width:.6rem;height:1rem;border:0;background:var(--orange);clip-path:polygon(62% 0,100% 0,38% 100%,0 100%)}
+.legend li::before {content:none}
+.sample {fill:none;stroke:var(--thread);stroke-width:2;flex:none}
+.legend .unknown::before {content:"?";color:var(--thread);font-weight:600}
+.legend .assessed::before {content:"";width:.8rem;height:.8rem;border-radius:50%;background:var(--ink)}
+.legend .proposed::before {content:"";width:.6rem;height:1rem;background:var(--orange);clip-path:polygon(62% 0,100% 0,38% 100%,0 100%)}
 .caption {font-size:.8rem;line-height:1.6;color:var(--muted);margin-top:.8rem}
 /* Plan */
 .coverage {margin-top:2.1rem}
@@ -372,7 +373,7 @@ input[type=range]::-moz-range-thumb {width:17px;height:24px;border:0;border-radi
 .changes th a:hover {color:var(--orange)}
 .changes thead :nth-child(n+3) {width:23%}
 .changes td:nth-child(n+3) {font-family:var(--mono);font-size:.88rem;color:var(--prose)}
-.changes .changed td:last-child {color:var(--ink);font-weight:600}
+.changes .changed td:last-child {color:var(--orange)}
 .changes td small {font-family:var(--text);margin-top:.2rem}
 .changes thead small {font-size:inherit}
 #work>section {margin-top:2.8rem;border-top:1px solid var(--rule);padding-top:1.5rem}
