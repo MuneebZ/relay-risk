@@ -211,7 +211,14 @@ def test_long_gap_walks_forward():
 
 
 @pytest.mark.parametrize(
-    "bad", [b"<!DOCTYPE rss><rss/>", b"<rss>", b"<rss><channel/></rss>", b"not XML"]
+    "bad",
+    [
+        b"<!DOCTYPE rss><rss/>",
+        b"<rss>",
+        b"<rss><channel/></rss>",
+        b"not XML",
+        b'<?xml version="1.0" encoding="no-such-code"?><rss/>',
+    ],
 )
 def test_bad_rss_and_conditional_request(tmp_path, bad):
     db = tmp_path / "feed"
@@ -251,6 +258,14 @@ def test_snapshots_enrichment_and_offline_cli(tmp_path, capsys):
     with catalog(db) as cache:
         assert not cache.paths
         assert cache.inbox()["advisories"][0]["kev"] is None
+
+
+def test_collected_notice_joins_whole_identifiers_only(tmp_path, capsys):
+    db = tmp_path / "data"
+    collect(db, ["ics"], client=Stub(rss("CVE-2099-10020 and CVE-2099-1001")))
+    assert main(["assess", str(EX / "site.json"), "--intel", str(db), "--format", "json"]) == 0
+    rows = json.loads(capsys.readouterr().out)["findings"]
+    assert [r["id"] for r in rows if r["advisories"]] == ["R-02"]
 
 
 def test_catalog_digest_and_bad_input(tmp_path):

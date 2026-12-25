@@ -2,6 +2,7 @@
 
 import json
 import re
+import runpy
 from base64 import b64encode
 from copy import deepcopy
 from hashlib import sha256
@@ -47,7 +48,37 @@ def test_worked_example():
         "p0_covered": 2,
         "points": 280.4,
     }
-    assert html(data) == (ROOT / "docs/index.html").read_text(encoding="utf8")
+
+
+def test_published_workbench_matches_its_builder():
+    build = runpy.run_path(str(ROOT / "tools/build_demo.py"))
+    page = build["build"]()
+    assert page == (ROOT / "docs/index.html").read_text(encoding="utf8")
+    data = build["report"]()
+    before = assess(SITE, kev=KEV, epss=EPSS)
+    assert data["plans"] == before["plans"]
+    assert [i["source"] for i in data["imports"]] == ["team", "desk"]
+    # The only difference from a customer's report is the link between the two examples.
+    assert page.replace('data-companion="inbox.html"', 'data-companion=""') == html(data)
+    with pytest.raises(ValueError, match="plain file name"):
+        html(data, companion="https://example.invalid/")
+
+
+@pytest.mark.parametrize("name", ["index", "inbox"])
+def test_published_pages_load_nothing_else(name):
+    page = (ROOT / "docs" / f"{name}.html").read_text(encoding="utf8")
+    head, _, _ = page.partition("<body")
+    policy = re.search('Content-Security-Policy" content="([^"]+)"', head)[1]
+    allowed = dict(rule.split(" ", 1) for rule in policy.split("; "))
+    assert allowed["default-src"] == allowed["connect-src"] == "'none'"
+    assert allowed["font-src"] == "data:"
+    assert set(allowed) == {
+        "default-src", "script-src", "style-src", "font-src",
+        "base-uri", "form-action", "connect-src",
+    }  # fmt: skip
+    assert "@@" not in page
+    assert re.findall(r"url\((?!data:font/woff2;base64,|#(?:wind|sweep)\))", page) == []
+    assert not re.search(r"<(?:link|img|iframe|object|embed)\b|\ssrc=|@import", page)
 
 
 def test_all_paths_and_ties(tmp_path):

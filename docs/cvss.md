@@ -1,7 +1,7 @@
 # CVSS v4.0 and evidence
 
-A single path has two useful numbers. **Base** isolates technical severity.
-**Score** incorporates the assessed Threat and Environmental groups. The second
+A single path has two useful numbers. **Base** is technical severity alone.
+**Score** also uses the assessed Threat and Environmental groups. The second
 number enters [AIVSS](aivss.md) when the path is agentic. Both calculations
 use the [Python cvss library](https://pypi.org/project/cvss/3.6/) with the
 [FIRST v4.0 rules](https://www.first.org/cvss/v4.0/specification-document).
@@ -38,7 +38,7 @@ correct position. A conflicting E, including an explicit `E:X`, fails validation
 
 | Rung | Basis | E | Evidence to record |
 | --- | --- | --- | --- |
-| 1 | `kev` | A | The CVE appears in CISA KEV. Record its addition date and the catalog check date. |
+| 1 | `kev` | A | The CVE appears in CISA KEV. Record its addition date and the catalogue check date. |
 | 2 | `reported` | A | Credible attempted or successful exploitation, including CISA Vulnrichment active or relevant production observations |
 | 2 | `simplified` | A | A public or private solution makes exploitation easier. |
 | 3 | `public_poc` | P | Public demonstration code exists and no stronger rung applies. |
@@ -83,5 +83,5 @@ Likewise, an internal service may receive network-sourced content, so assess
 [Regression tests](../tests/test_cvss4.py) exercise these examples, the FIRST
 elevator vector, E conflicts, zero environmental impact, and all ten OWASP
 Table 15 CVSS and agentic pairs. Recheck these fixtures when updating the
-scoring dependency. Their scope is numeric reproducibility. Assessor judgment
-and full standards conformance require separate review.
+scoring dependency. They show that the numbers can be reproduced. Assessor judgement
+and full conformance to the standards need separate review.

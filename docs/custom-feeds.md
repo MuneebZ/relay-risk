@@ -1,6 +1,8 @@
 # Bring your own feed
 
-A deployment has three independent decisions. Choose the publishers, bind each publisher to a destination and credential, then choose a priority policy. The first two affect what you can see. The third determines how reviewed findings compete for a maintenance window.
+You have three separate decisions to make. Choose the publishers, give each one an address and a credential, then choose a priority policy. The first two affect what you can see. The third decides how reviewed findings compete for a maintenance window.
+
+Already have the file? [Integrate Relay](integrate.md) links a local export to findings without a collector. This page covers live collection and the full mapping reference.
 
 ## Try an integration in one minute
 
@@ -10,7 +12,7 @@ From the repository root, after `uv sync --locked`, run the sample without keys,
 uv run relay preview-feed team examples/team.json --config examples/feeds.toml
 ```
 
-Expect one notice, `TEAM-42`, mentioning `CVE-2099-1001` with the vendor's 8.7 rating. Change the field names in a copy of [the profile](../examples/feeds.toml) to match a sanitized example response from your provider. Compare the result against the original notice, especially status, versions and dates. The preview prints normalized values. Use a private terminal.
+Expect one notice, `TEAM-42`, mentioning `CVE-2099-1001` with the vendor's 8.7 rating. Change the field names in a copy of [the profile](../examples/feeds.toml) to match a sanitised example response from your provider. Compare the result against the original notice, especially status, versions and dates. The preview prints normalised values. Use a private terminal.
 
 ### Try two real sources without keys
 
@@ -24,7 +26,7 @@ uv run relay collect --config examples/public.toml --store private/trial.sqlite3
 uv run relay inbox --store private/trial.sqlite3 --source redhat --limit 5
 ```
 
-The example returned 20 JSON rows and 30 RSS bulletins in a live check on 23 December 2026. Counts can change. Credit [Red Hat](https://access.redhat.com/security/data) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) if sharing its data, link to the original, and indicate normalization or other modifications.
+The example returned 20 JSON rows and 30 RSS bulletins in a live check on 23 December 2026. Counts can change. Credit [Red Hat](https://access.redhat.com/security/data) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) if sharing its data, link to the original, and indicate normalisation or other modifications.
 
 ## Configure a tenant
 
@@ -58,7 +60,7 @@ auth = "header"
 header = "X-API-Key"
 ```
 
-Use your deployment's secret manager to inject variables into the collector process. A URL is a trusted configuration decision. Supply only an HTTPS origin and path. Keep authentication material out of URLs, configuration files, command lines, evidence and report links. Avoid expiring signed URLs.
+Use your deployment's secret manager to inject variables into the collector process. Relay trusts the URL you give it, so review it first. Supply only an HTTPS origin and path. Keep authentication material out of URLs, configuration files, command lines, evidence and report links. Avoid expiring signed URLs.
 
 | Binding | Operator responsibility |
 | --- | --- |
@@ -86,11 +88,11 @@ The first command checks names and local bindings offline. It cannot verify cred
 - A single-page snapshot can use ETag or Last-Modified. Paginated feeds re-read the full selected window. Repeated cursors or record IDs in one JSON window fail the source. Caps include 50 pages, 8 MiB per page, 32 MiB combined payload, 20,000 notices per poll and 128 values per mapped list. Spacing is 1–120 seconds. Choose a value consistent with the service's terms.
 - A changed URL or mapping starts a new source history. On failure, prior rows for that different mapping are hidden. A successful replacement removes them. Rotation of the key alone preserves the checkpoint. **Use a new store when entitlements change**, even when the endpoint is identical. Disabling a source hides rows and keeps the cache.
 
-[Profile schema](../schemas/feeds.schema.json) · [Normalized notice schema](../schemas/notice.schema.json) · [Contract tests](../tests/test_custom.py). The CLI applies cross-field checks beyond basic JSON Schema.
+[Profile schema](../schemas/feeds.schema.json) · [Normalised notice schema](../schemas/notice.schema.json) · [Contract tests](../tests/test_custom.py). The CLI applies cross-field checks beyond basic JSON Schema.
 
 ## When a provider needs code
 
-For OAuth refresh, signed requests, POST queries, SOAP, alternative pagination or vendor SDKs, write a small, reviewed adapter in your deployment package. A trusted service can also expose a normalized GET endpoint internally. Keep the scoring package unchanged. The Python boundary is `Callable[[Client, Window], Batch]`. A complete built-in [NVD adapter](../src/relay/collect/sources.py) demonstrates paginated window validation, CPE extraction and multiple issuer ratings.
+For OAuth refresh, signed requests, POST queries, SOAP, alternative pagination or vendor SDKs, write a small, reviewed adapter in your deployment package. A trusted service can also expose a normalised GET endpoint internally. Keep the scoring package unchanged. The Python boundary is `Callable[[Client, Window], Batch]`. A complete built-in [NVD adapter](../src/relay/collect/sources.py) demonstrates paginated window validation, CPE extraction and multiple issuer ratings.
 
 This example adapts an internal service whose response has a dictionary keyed by advisory ID. It reuses Relay's endpoint binding and field validation. It expects a single, complete response per poll, with a fixed, trusted destination for the lifetime of the store.
 
@@ -124,6 +126,6 @@ if __name__ == "__main__":
     raise SystemExit(3 if status["operations"]["status"] == "failed" else 0)
 ```
 
-An example response is `{"advisories":{"REF-1":{"summary":"Check service version","cve":"CVE-2099-1001"}}}`. Bind `RELAY_FEED_OPERATIONS_URL` and `RELAY_FEED_OPERATIONS_KEY`. For incremental adapters set `incremental = True` on the callable and honor both window bounds. Return the entire batch after validating every page. Raise `ValueError` for incomplete data or `Unavailable` with a constant, operator-safe message for a service error. Return notices with the registered source name. Custom adapters cannot supply official KEV or EPSS snapshots. Python adapters run with process privileges. Relay never imports a module named in TOML.
+An example response is `{"advisories":{"REF-1":{"summary":"Check service version","cve":"CVE-2099-1001"}}}`. Bind `RELAY_FEED_OPERATIONS_URL` and `RELAY_FEED_OPERATIONS_KEY`. For incremental adapters set `incremental = True` on the callable and honour both window bounds. Return the entire batch after validating every page. Raise `ValueError` for incomplete data or `Unavailable` with a constant, operator-safe message for a service error. Return notices with the registered source name. Custom adapters cannot supply official KEV or EPSS snapshots. Python adapters run with process privileges. Relay never imports a module named in TOML.
 
-Before rollout, test two identical deliveries, a changed record, no CVE, a withdrawal, missing credentials, an expired credential, malformed content and an outage after the first page. Confirm locally that the previous checkpoint survives and that no response contains secrets. Never share real responses as fixtures.
+Before you rely on an adapter, test two identical deliveries, a changed record, no CVE, a withdrawal, missing credentials, an expired credential, malformed content and an outage after the first page. Confirm locally that the previous checkpoint survives and that no response contains secrets. Never share real responses as fixtures.

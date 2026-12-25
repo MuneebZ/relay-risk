@@ -3,5 +3,5 @@
 from ..report import render_page
 
 
-def render(result):
-    return render_page(result, "inbox.html", "inbox.js")
+def render(result, *, companion=""):
+    return render_page(result, "inbox.html", "inbox.js", companion=companion)

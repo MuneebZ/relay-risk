@@ -30,3 +30,18 @@ vector = "cvss.vector"
 type = "rss"
 auth = "header"
 header = "X-API-Key"
+
+# A plain JSON array, as a ticket queue or spreadsheet might export it.
+[feeds.desk]
+type = "json"
+
+[feeds.desk.fields]
+id = "ref"
+title = "headline"
+cves = "cve"
+status = "state"
+published = "issued"
+modified = "revised"
+products = "affects"
+score = "rating"
+vector = "vector"

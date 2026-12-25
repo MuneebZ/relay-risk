@@ -1,245 +1,261 @@
-"use strict";
-function probability(value) {
-  if (value > 0 && value < 0.0001) return "<0.01%";
-  if (value > 0.9999 && value < 1) return ">99.99%";
-  return (value * 100).toFixed(2) + "%";
-}
-
-const $ = (id) => document.getElementById(id);
-const data = JSON.parse($("data").textContent);
-const rows = data.advisories;
-const el = (tag, value, style) => {
-  const node = document.createElement(tag);
-  node.textContent = value;
-  if (style) node.className = style;
-  return node;
-};
-if (
-  (data.synthetic || data.snapshot) &&
-  location.protocol === "https:" &&
-  location.hostname === "muneebz.github.io"
-) {
-  const dest = el("a", "← Remediation queue");
-  dest.href = "./";
-  document.querySelector(".kicker").append(dest);
-}
-const allowed = {
-  kev: ["www.cisa.gov"],
-  ics: ["www.cisa.gov"],
-  alerts: ["www.cisa.gov"],
-  ghsa: ["github.com"],
-  "ghsa-graphql": ["github.com"],
-  nvd: ["nvd.nist.gov"],
-  aws: ["aws.amazon.com"],
-  fortinet: ["fortiguard.fortinet.com", "www.fortiguard.com"],
-  msrc: ["msrc.microsoft.com"],
-  cisco: ["sec.cloudapps.cisco.com", "www.cisco.com"],
-  paloalto: ["security.paloaltonetworks.com"],
-  ubuntu: ["ubuntu.com"],
-};
-function detail(parent, r) {
-  const div = el("div", "", "fix");
-  div.append(
-    el(
-      "strong",
-      (r.source === "cisco" ? "Cisco Systems, Inc." : r.source.toUpperCase()) +
-        " · " +
-        r.title,
-    ),
-  );
-  div.append(
-    el(
-      "p",
-      [
-        r.status,
-        r.relation,
-        r.published
-          ? (r.source === "kev" ? "Added to KEV " : "Published ") + r.published
-          : "",
-        r.modified ? "Modified " + r.modified : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    ),
-  );
-  for (const cv of r.cvss)
-    div.append(
-      el("code", cv.issuer + " · " + cv.score.toFixed(1) + " · " + cv.vector),
-    );
-  if (r.cve_count > 1)
-    div.append(
-      el(
-        "p",
-        "This bulletin references " +
-          r.cve_count +
-          " CVEs. Affected versions may differ.",
-      ),
-    );
-  if (r.products.length) div.append(el("p", r.products.join(" · ")));
-  if (r.cpes.length) div.append(el("code", r.cpes.join("\n")));
-  if (r.partial)
-    div.append(
-      el("p", "Partial upstream detail. Check original notice.", "notice"),
-    );
-  try {
-    const u = new URL(r.link);
-    if (
-      !data.synthetic &&
-      u.protocol === "https:" &&
-      !u.username &&
-      !u.password &&
-      allowed[r.source]?.includes(u.host)
-    ) {
-      const link = el("a", "Read original ↗");
-      link.href = u.href;
-      link.rel = "noopener noreferrer";
-      link.target = "_blank";
-      div.append(link);
-    }
-  } catch {
-    /* An invalid upstream link remains inert. */
-  }
-  if (r.link && !data.synthetic && !div.querySelector("a"))
-    div.append(el("code", r.link));
-  parent.append(div);
-}
-if (data.snapshot) {
-  // This public export contains only KEV entries, all with CVEs.
-  $("source").hidden = $("intel").hidden = true;
-  $("health").textContent = "Snapshot details";
-  document.querySelector("#about h2").textContent = "Snapshot details";
-}
-for (const [name, info] of Object.entries(data.sources)) {
-  if (data.snapshot) {
-    $("sources").append(
-      el("h3", "CISA Known Exploited Vulnerabilities", "sub"),
-      el("p", "Released " + data.snapshot.release + " · Captured " + data.snapshot.captured),
-      el("p", rows.length + " of " + info.metadata.count + " entries · CC0"),
-      el("p", "Full catalogue SHA-256"),
-      el("code", info.metadata.sha256),
-    );
-    continue;
-  }
-  if (name !== "epss") $("source").add(new Option(name.toUpperCase(), name));
-  $("sources").append(
-    el("h3", name.toUpperCase() + " · " + info.status, "sub"),
-    el(
-      "p",
-      "Through " +
-        (info.through || "unknown") +
-        " · " +
-        (info.received ?? 0) +
-        " records in last response",
-    ),
-    el("p", info.error || info.metadata?.date || ""),
-  );
-}
-if (!data.synthetic && !data.snapshot) {
-  const dates = Object.values(data.sources)
-    .flatMap((s) => (s.success ? [s.success] : []))
-    .sort();
-  if (dates.length)
-    document
-      .querySelector(".kicker")
-      .append(el("span", "· Last success " + dates.at(-1)));
-}
-$("health").onclick = () => $("about").showModal();
-data.warnings.forEach((n) => $("warnings").append(el("p", n, "notice")));
-if (rows.length < data.total)
-  $("warnings").append(
-    el(
-      "p",
-      "Export limited to " + rows.length + " of " + data.total + " groups.",
-      "notice",
-    ),
-  );
-const index = rows.map((g) =>
-  [
-    g.id,
-    ...g.records.flatMap((r) => [
-      r.title,
-      r.identifier,
-      ...r.products,
-      ...r.cpes,
-    ]),
-  ]
+const groups = data.advisories;
+const snapshot = data.snapshot;
+const PAGE = 25;
+const [noun, nouns] = snapshot ? ["entry", "entries"] : ["group", "groups"];
+const index = groups.map((g) =>
+  [g.id, ...g.records.flatMap((r) => [r.title, r.identifier, ...r.products, ...r.cpes])]
     .join(" ")
     .toLowerCase(),
 );
-const pageSize = 25;
-let offset = 0,
-  filtered = rows;
-function display() {
-  const shown = filtered.slice(offset, offset + pageSize);
-  $("range").textContent =
-    (shown.length ? offset + 1 + "–" + (offset + shown.length) : "0") +
-    " of " +
-    filtered.length +
-    " groups";
-  $("prev").disabled = offset === 0;
-  $("next").disabled = offset + pageSize >= filtered.length;
-  $("records").replaceChildren();
-  if (!shown.length)
-    $("records").append(el("p", "No matching advisories.", "empty"));
-  for (const g of shown) {
-    const box = el("details", ""),
-      head = el("summary", "");
-    const meta = el("span", "", "meta");
-    meta.append(
-      el("b", g.id, "number"),
-      el("span", (g.updated || "").slice(0, 10)),
-      el("span", g.sources.join(" · ")),
+let offset = 0;
+let filtered = groups;
+
+function describe() {
+  const kev = data.sources.kev?.metadata;
+  $("dataset").append(
+    h(
+      "span",
+      null,
+      snapshot
+        ? "Real records / CISA KEV / released " +
+            day(snapshot.release) +
+            " / captured " +
+            day(snapshot.captured)
+        : "Advisory collection / offline copy",
+    ),
+  );
+  const other = companion("Open the fictional assessment, a separate dataset");
+  if (other) $("dataset").append(other);
+  $("title").textContent = snapshot
+    ? groups.length + " known exploited vulnerabilities. No deployment assessed."
+    : count(data.total, "advisory group", "advisory groups") + ". No deployment assessed.";
+  $("lede").textContent = snapshot
+    ? "The newest " +
+      groups.length +
+      " of " +
+      kev.count.toLocaleString("en-GB") +
+      " entries in one CISA release. Relay does not know whether you run any of these products."
+    : "Records are grouped by exact identifier. A record or mention does not show that a deployment is affected.";
+  data.warnings.forEach((w) => $("warnings").append(h("p", { class: "note" }, w)));
+  if (!snapshot && groups.length < data.total)
+    $("warnings").append(
+      h(
+        "p",
+        { class: "note" },
+        "This export holds " +
+          groups.length +
+          " of " +
+          count(data.total, "group") +
+          ". A missing record says nothing about exposure.",
+      ),
     );
-    if (g.kev) meta.append(el("span", "KEV · " + g.kev_added, "pill P0"));
-    if (g.epss !== null)
-      meta.append(el("span", "EPSS " + probability(g.epss), "chip"));
-    if (g.records.some((r) => r.status !== "active"))
-      meta.append(el("span", "Check status", "pill P1"));
-    const selected = $("source").value;
-    const notices = selected
-      ? [...g.records].sort(
-          (a, b) =>
-            Number(b.source === selected) - Number(a.source === selected),
-        )
-      : g.records;
-    head.append(meta, el("strong", notices[0].title));
-    box.append(head);
-    box.ontoggle = () => {
-      if (box.open && box.children.length === 1)
-        notices.forEach((r) => detail(box, r));
-    };
-    $("records").append(box);
-  }
+  $("filter-scope").textContent =
+    (snapshot ? "Searching changes" : "Filters change") +
+    " this list only. The export keeps all " +
+    groups.length +
+    ".";
+  for (const node of document.querySelectorAll(".sources")) node.hidden = Boolean(snapshot);
+  for (const name of Object.keys(data.sources))
+    if (name !== "epss") $("source").append(h("option", { value: name }, issuer(name)));
+  const sources = new Set(Object.keys(data.sources));
+  const credit = [
+    snapshot && "CISA KEV data is CC0. CISA does not endorse Relay.",
+    sources.has("nvd") &&
+      "This product uses data from the NVD API but is not endorsed or certified by the NVD.",
+    sources.has("epss") && "EPSS by FIRST and Empirical Security.",
+    (sources.has("ghsa") || sources.has("ghsa-graphql")) &&
+      "GitHub Advisory Database content is provided under CC BY 4.0.",
+    sources.has("cisco") && "Cisco notices are from Cisco Systems, Inc.",
+  ];
+  $("credit").textContent = credit.filter(Boolean).join(" ") || "Check dates and scope with each publisher.";
+}
+function health() {
+  openDialog(
+    snapshot ? "Where these records come from" : "Source health",
+    ...Object.entries(data.sources).flatMap(([name, info]) => [
+      h("h3", null, issuer(name)),
+      snapshot
+        ? pairs(
+            ["Released", day(snapshot.release)],
+            ["Captured", day(snapshot.captured)],
+            ["Scope", groups.length + " of " + info.metadata.count + " entries, newest listing first"],
+            ["Licence", "CC0"],
+            ["Full catalogue SHA-256", info.metadata.sha256],
+            ["Origin", snapshot.origin],
+          )
+        : pairs(
+            ["Status", info.status + (info.error ? ". " + info.error : "")],
+            [
+              "Through",
+              info.through ? day(info.through) + ", " + info.through.slice(11, 16) + " UTC" : "Unknown",
+            ],
+            ["Last response", count(info.received ?? 0, "record")],
+            ["Snapshot", info.metadata?.date && day(info.metadata.date)],
+          ),
+    ]),
+    h("p", null, h("button", { onclick: () => $("dialog").close() }, "Close")),
+  );
+}
+function question(g) {
+  const products = [...new Set(g.records.flatMap((r) => r.products))];
+  return products.length
+    ? "Is " + (products.length === 1 ? products[0] : "any listed product") + " installed, and which version?"
+    : "Which product and version does this concern?";
+}
+function group(g) {
+  const chosen = $("source").value;
+  const records = [...g.records].sort((a, b) => Number(b.source === chosen) - Number(a.source === chosen));
+  const first = records[0];
+  const flags = [
+    g.kev && first.source !== "kev" && "KEV listed " + day(g.kev_added),
+    g.epss !== null && "EPSS " + probability(g.epss),
+    records.length > 1 && count(records.length, "record"),
+    records.some((r) => r.status !== "active") && "Withdrawn or rejected",
+    records.some((r) => r.partial) && "Partial detail",
+  ].filter(Boolean);
+  const box = h(
+    "details",
+    { class: "entry" },
+    h(
+      "summary",
+      null,
+      h("span", { class: "mono" }, g.id),
+      h(
+        "span",
+        { class: "name" },
+        h("b", null, first.title),
+        h("small", null, [g.sources.map(issuer).join(", "), status(first), ...flags].join(" · ")),
+      ),
+      h("span", { class: "unknown" }, "Deployment unknown"),
+    ),
+  );
+  box.ontoggle = () => {
+    if (!box.open || box.children.length > 1) return;
+    box.append(
+      h(
+        "div",
+        { class: "twin" },
+        h(
+          "section",
+          null,
+          h("h2", null, records.length > 1 ? "What each issuer says" : "What the issuer says"),
+          ...records.map(claim),
+        ),
+        h(
+          "section",
+          null,
+          h("h2", null, "What is known locally"),
+          h(
+            "p",
+            null,
+            "Deployment unknown. No inventory or assessment came with this record, so it has no score and no path.",
+          ),
+          h("p", { class: "eyebrow" }, "Next question"),
+          h("p", { class: "strong" }, question(g)),
+          h("p", { class: "muted" }, "Check the installed product and version before you open a finding."),
+        ),
+      ),
+    );
+  };
+  return box;
+}
+function show() {
+  const page = filtered.slice(offset, offset + PAGE);
+  $("range").textContent =
+    (page.length
+      ? "Showing " + (offset + 1) + " to " + (offset + page.length) + " of "
+      : "Showing none of ") +
+    count(filtered.length || groups.length, noun, nouns) +
+    (filtered.length && filtered.length < groups.length ? " that match" : "") +
+    ".";
+  $("prev").disabled = offset === 0;
+  $("next").disabled = offset + PAGE >= filtered.length;
+  $("prev").parentNode.hidden = filtered.length <= PAGE;
+  $("records").replaceChildren(
+    ...(page.length
+      ? page.map(group)
+      : [
+          h(
+            "div",
+            { class: "empty" },
+            h(
+              "p",
+              { class: "strong" },
+              groups.length ? "Nothing in this file matches." : "This file holds no records.",
+            ),
+            h(
+              "p",
+              null,
+              groups.length < data.total
+                ? "It has " +
+                    groups.length +
+                    " of " +
+                    data.total.toLocaleString("en-GB") +
+                    " entries. A missing record says nothing about exposure. Check the current catalogue."
+                : "A missing record says nothing about exposure. Check that the source was collected.",
+            ),
+          ),
+        ]),
+  );
 }
 function filter() {
-  const query = $("search").value.trim().toLowerCase(),
-    source = $("source").value;
-  filtered = rows.filter((g, i) => {
-    if (source && !g.sources.includes(source)) return false;
-    if (query && !index[i].includes(query)) return false;
-    return [
-      true,
-      g.kev,
-      new Set(g.sources.map((s) => (s === "ghsa-graphql" ? "ghsa" : s))).size >
-        1,
-      !g.cve,
-      g.records.some((r) => r.status !== "active"),
-    ][$("intel").selectedIndex];
-  });
+  const query = $("search").value.trim().toLowerCase();
+  const source = $("source").value;
+  const issuers = (g) => new Set(g.sources.map((s) => (s === "ghsa-graphql" ? "ghsa" : s))).size;
+  const tests = [
+    () => true,
+    (g) => g.kev,
+    (g) => issuers(g) > 1,
+    (g) => !g.cve,
+    (g) => g.records.some((r) => r.status !== "active"),
+    (g) => g.records.some((r) => r.partial),
+  ];
+  const test = tests[$("intel").selectedIndex];
+  filtered = groups.filter(
+    (g, i) => (!source || g.sources.includes(source)) && index[i].includes(query) && test(g),
+  );
   offset = 0;
-  display();
+  show();
 }
-$("source").onchange = $("intel").onchange = $("search").oninput = filter;
+function turn(step) {
+  offset += step;
+  show();
+  // The button that was pressed may now be disabled. Keep focus on the pair.
+  const pressed = $(step > 0 ? "next" : "prev");
+  (pressed.disabled ? $(step > 0 ? "prev" : "next") : pressed).focus({ preventScroll: true });
+  $("range").scrollIntoView({ block: "center" });
+}
+$("search").oninput = $("source").onchange = $("intel").onchange = filter;
 $("reset").onclick = () => {
   $("search").value = $("source").value = $("intel").value = "";
   filter();
+  $("search").focus();
 };
-$("prev").onclick = () => {
-  offset -= pageSize;
-  display();
-};
-$("next").onclick = () => {
-  offset += pageSize;
-  display();
-};
-display();
+$("prev").onclick = () => turn(-PAGE);
+$("next").onclick = () => turn(PAGE);
+$("health").onclick = health;
+$("export").onclick = () =>
+  confirmExport({
+    name: "relay-inbox.json",
+    rows: [
+      [
+        "Records",
+        groups.length +
+          " of " +
+          data.total.toLocaleString("en-GB") +
+          (groups.length === data.total ? "" : ". The file is a limited export"),
+      ],
+      [
+        "Filter",
+        filtered.length < groups.length &&
+          "Your filter shows " + filtered.length + ", but the file holds all " + groups.length,
+      ],
+      ["Deployments", "None. This page has no local evidence"],
+    ],
+    payload: () => data,
+  });
+announceSwitch(
+  "You changed datasets. These are real CISA records. The fictional deployments are not linked to them.",
+);
+describe();
+show();

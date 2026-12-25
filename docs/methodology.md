@@ -1,14 +1,14 @@
 # From technical severity to a maintenance decision
 
-The output preserves three quantities. CVSS describes technical severity. OWASP AIVSS adds the agentic effect on qualifying paths. Relay points order local work. They have different scales and interpretations.
+A report keeps three numbers apart. CVSS describes technical severity. OWASP AIVSS adds the agentic effect on qualifying paths. Relay points put local work in order. Each has its own scale and meaning, so don't compare one with another.
 
 ## 1. Freeze the evidence
 
-Record the assessment timestamp with UTC offset, the assessor, component versions and evidence references. Keep raw logs in an approved evidence store. Supply only sanitized descriptions. Each finding addresses one deployment. Attach any number of relevant systems through separate deployment records. Split conventional and agentic behavior into separate findings. List controls as alternatives only when each would address every path for the finding.
+Record the assessment timestamp with UTC offset, the assessor, component versions and evidence references. Keep raw logs in an approved evidence store. Supply only sanitised descriptions. Each finding addresses one deployment. If several systems are affected, give each its own deployment record. Split conventional and agentic behaviour into separate findings. List controls as alternatives only when each would address every path for the finding.
 
 A path has one CVSS v4.0 vector. For agentic paths, confirm both scope conditions, record runtime identity and map [exploit maturity](cvss.md) before scoring. Relay checks consistency between the evidence rung and explicit E. An attested KEV listing also applies across deployments of the same CVE. Resolve conflicting dates or rungs before export. A missing snapshot stays unknown. A conventional path preserves the supplied vector even if KEV changes its local priority.
 
-The importer joins [local catalog and forecast snapshots](feeds.md) by exact CVE. With [a collected catalog](collection.md), publisher notices appear as supporting records. Only the validated official snapshots participate in KEV and EPSS lookups. An issuer CVSS rating or a custom status never replaces an assessed vector. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
+The importer joins [local catalogue and forecast snapshots](feeds.md) by exact CVE. With [a collected catalogue](collection.md), publisher notices appear as supporting records. Only the validated official snapshots participate in KEV and EPSS lookups. The same rule covers [a local advisory file](integrate.md). An issuer CVSS rating or a custom status never replaces an assessed vector. Snapshot dates and byte digests are included in JSON. An assessment with later snapshots gets a warning. For historical replay, use information available at the cutoff. EPSS is displayed as context only.
 
 ## 2. Compute severity
 
@@ -30,7 +30,7 @@ The [default policy](../src/relay/default.json) expresses multipliers in whole p
 
 Compute using integers and round once. The scale is uncapped. P0 starts at 90, P1 at 70, P2 at 40 and P3 covers lower values. With `expedite_kev` enabled, any KEV listing forces P0 and leaves points unchanged. The queue sorts by band, descending points, descending severity and ascending finding ID. Missing EPSS and missing KEV data never reduce the score.
 
-These dimensions model the deployment, while CVSS AV and PR describe the path. They can overlap. Exposure may be counted twice when the CVSS assessment already reflects deployment controls. Set a factor to 100 to neutralize it. Domain carries no automatic multiplier. Confirm that authentication actually constrains the operation. Record a bypassed prerequisite as none. The preview changes local weights only. Reassess CVSS and agentic evidence after real changes.
+These dimensions model the deployment, while CVSS AV and PR describe the path. They can overlap. Exposure may be counted twice when the CVSS assessment already reflects deployment controls. Set a factor to 100 to neutralise it. Domain carries no automatic multiplier. Confirm that authentication actually constrains the operation. Record a bypassed prerequisite as none. The preview changes local weights only. Reassess CVSS and agentic evidence after real changes.
 
 ### Worked decision
 
@@ -38,25 +38,25 @@ For R-01 the retained path has CVSS-B 6.9 and E:P gives CVSS-BT 5.5. LC:I and CP
 
 `8.9 × 10 × 1.00 × 0.90 × 1.40 = 112.14 → 112.1 points (P0)`
 
-R-02 is a conventional internet-facing gateway. Its CVSS-B 8.7 gives 104.4 points. It also has a synthetic KEV entry. In the isolated, privileged preview R-01 falls to 79.7 points (P1). The gateway remains P0. This changes the decision without modifying either standard.
+R-02 is a conventional internet-facing gateway. Its CVSS-B 8.7 gives 104.4 points. It also has a synthetic KEV entry. In the isolated, privileged preview R-01 falls to 79.7 points (P1). The gateway remains P0. The order of work changes. The CVSS and AIVSS scores don't.
 
 ## 4. Fit a window
 
 The planner enumerates subsets of up to 16 candidate controls with integer effort costs and returns one solution for each budget from 0 to 20. A bit mask records the union of findings. Adding a control that covers no new finding can only waste effort, so the search skips that branch. A bit-sliced integer sum aggregates points over the union.
 
-Maximize covered P0 count first, then total covered points, then number of findings. Prefer lower effort, then lexicographically earlier sorted control IDs. All tie breaks are deterministic. At five units C03 and C06 cover R-01, R-02 and R-04, totaling 280.4 points including two P0s. At two units C03 alone covers a P0. A larger budget can replace an earlier choice. Points covered need not increase when a different plan covers more P0s.
+Maximise covered P0 count first, then total covered points, then number of findings. Prefer lower effort, then lexicographically earlier sorted control IDs. All tie breaks are deterministic. At five units C03 and C06 cover R-01, R-02 and R-04, totalling 280.4 points including two P0s. At two units C03 alone covers a P0. A larger budget can replace an earlier choice. Points covered need not increase when a different plan covers more P0s.
 
-This is a scheduling aid. Effort units are relative. A dependency chain must be represented as one combined control. The model has no partial effectiveness, concurrency, mandatory outage, conflicting controls or residual-risk estimates. It assumes each listed alternative can address the entire finding if verified. Review independent safety obligations, dependencies, rollback and operating constraints before accepting any plan.
+Use it to help schedule work. Effort units are relative. If one fix depends on another, enter them as one combined control. The model has no partial effectiveness, concurrency, mandatory outage, conflicting controls or residual-risk estimates. It assumes each listed alternative can address the entire finding if verified. Review independent safety obligations, dependencies, rollback and operating constraints before accepting any plan.
 
 ## 5. Verify and interpret
 
-The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, invalid data, feed boundaries, whole-report consistency and comparison against an independent exhaustive planner. The [browser check](../tools/check_browser.py) exercises filters, an empty state, policy preview, export and budgets at multiple widths. The standalone HTML exports the full embedded scope even after a visual filter. SARIF 2.1.0 has one result per deployment finding, no invented source lines, and uses properties for the evidence. Consumers that require code locations may need an adapter.
+The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, invalid data, feed boundaries, whole-report consistency and comparison against an independent exhaustive planner. The [browser check](../tools/check_browser.py) replays the triage, path and plan decisions, the exports, keyboard focus and return navigation, then checks the layout from 320 to 1440 pixels with the network off. The standalone HTML exports the full embedded scope even after a visual filter. SARIF 2.1.0 has one result per deployment finding, no invented source lines, and uses properties for the evidence. Consumers that require code locations may need an adapter.
 
-## ASSUMPTIONS
+## Assumptions
 
-- The intended reviewer understands AI or operational risk and benefits from a reproducible, offline handoff. The fictional scenario describes no real deployment, equipment access or past incident.
+- The intended reviewer understands AI or operational risk and needs an offline handoff that someone else can reproduce. The fictional scenario describes no real deployment, equipment access or past incident.
 - A trusted assessor supplies applicability and evidence. A control owner verifies the recommendation. Default policy values are illustrative and uncalibrated.
-- The first release prioritizes a bounded work package. Partition larger programs deliberately. A plan per partition may miss shared controls.
+- The first release prioritises a bounded work package. Partition larger programs deliberately. A plan per partition may miss shared controls.
 
 ## Recommendations for review
 
@@ -67,4 +67,4 @@ The [tests](../tests) exercise FIRST and OWASP examples, class uncertainty, inva
 
 ## What the cold-store example demonstrates
 
-Relay combines configurable advisory collection with offline decision support for AI and cyber-physical security teams. It traces individual findings from CVSS and OWASP AIVSS evidence through local exposure policy to a constrained maintenance plan. Its synthetic cold-storage demonstration shows how persistent agent memory changes a priority, where missing evidence matters and which fixes fit a five-unit window.
+The example follows each finding from its CVSS and AIVSS evidence, through the local exposure policy, to a plan that fits five units. It shows how an agent's persistent memory changes a priority, where missing evidence matters and which fixes fit. The cold store is fictional.

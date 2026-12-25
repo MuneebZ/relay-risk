@@ -1,0 +1,1 @@
+<mask id="wind"><path d="M31 3.500A21 21 0 0 0 10 38.500ZM36 7.500A21 21 0 0 1 16 43Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M2 30Q9 14 30 11M4 37Q11 22 24 19M46 18Q39 34 19 36M45 11Q37 26 24 29" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round"/></mask><path d="M0 0h48v48H0Z" fill="#ff681e" mask="url(#wind)"/>

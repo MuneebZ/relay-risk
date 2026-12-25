@@ -287,10 +287,10 @@
   "examples": {
     "R-01/retained/CP/C-S": {
       "synthetic": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "input_sha256": [
-        "6b6d88b37243b81a362af11f04263c5cfbe5ddc5f889a8be7b5912241a8bc03e",
-        "940c2ad2459984c37d00e21658888b611190adb9b9cf4bcb9ea25fd0703c2a4e"
+        "81baeac8bc78a4c925d250edd0dbab91c4d3c12cb2c1fa12aa0fd0846b7e9ecc",
+        "7c07a0e41a5e9fe1a794a171f5d7310bef8b34a2f07e6066a03c75f9861a01af"
       ],
       "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
       "feeds": {
@@ -411,10 +411,10 @@
     },
     "R-09/main/CP/C-S": {
       "synthetic": true,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "input_sha256": [
-        "6b6d88b37243b81a362af11f04263c5cfbe5ddc5f889a8be7b5912241a8bc03e",
-        "67681fe87ad5d8cd428b9ead58a79f0e84740598ca3b17dca07cfebc7fe40eb6"
+        "81baeac8bc78a4c925d250edd0dbab91c4d3c12cb2c1fa12aa0fd0846b7e9ecc",
+        "540b3e5e6ffb57f5304bb001810d6cbc44c381a2e835e694534c464722227258"
       ],
       "policy_sha256": "98593bff8861ce8edc45ba34d41338c7db35ee48b0a5aa433e39bf4ec4aababf",
       "feeds": {

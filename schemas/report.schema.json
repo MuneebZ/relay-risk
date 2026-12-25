@@ -1,0 +1,1758 @@
+{
+  "$defs": {
+    "Agentic": {
+      "properties": {
+        "model_directed_goal_pursuit": {
+          "const": true,
+          "title": "Model Directed Goal Pursuit",
+          "type": "boolean"
+        },
+        "action_selection_or_sequencing": {
+          "const": true,
+          "title": "Action Selection Or Sequencing",
+          "type": "boolean"
+        },
+        "rationale": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "metrics": {
+          "$ref": "#/$defs/Metrics"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "rh_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RewardEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reassess_by": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reassess By"
+        },
+        "exploitation": {
+          "$ref": "#/$defs/Exploitation"
+        }
+      },
+      "required": [
+        "model_directed_goal_pursuit",
+        "action_selection_or_sequencing",
+        "rationale",
+        "reference",
+        "metrics",
+        "evidence",
+        "exploitation"
+      ],
+      "title": "Agentic",
+      "type": "object"
+    },
+    "AgenticScore": {
+      "additionalProperties": true,
+      "properties": {
+        "vector": {
+          "title": "Vector",
+          "type": "string"
+        },
+        "effect_class": {
+          "title": "Effect Class",
+          "type": "string"
+        },
+        "aivss_min": {
+          "title": "Aivss Min",
+          "type": "number"
+        },
+        "aivss_max": {
+          "description": "Used for triage, including when evidence is missing.",
+          "title": "Aivss Max",
+          "type": "number"
+        },
+        "x_metrics": {
+          "description": "Metrics with insufficient evidence.",
+          "items": {
+            "type": "string"
+          },
+          "title": "X Metrics",
+          "type": "array"
+        },
+        "evidence_incomplete": {
+          "title": "Evidence Incomplete",
+          "type": "boolean"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vector",
+        "effect_class",
+        "aivss_min",
+        "aivss_max",
+        "x_metrics",
+        "evidence_incomplete",
+        "rationale"
+      ],
+      "title": "AgenticScore",
+      "type": "object"
+    },
+    "Asset": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "system": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "System",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "model",
+            "pipeline",
+            "api",
+            "agent",
+            "edge",
+            "controller",
+            "service"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "domain": {
+          "enum": [
+            "IT",
+            "OT",
+            "IoT"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "reach": {
+          "enum": [
+            "internet-facing",
+            "internal-only",
+            "isolated"
+          ],
+          "title": "Reach",
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "none",
+            "authenticated",
+            "privileged",
+            "physical"
+          ],
+          "title": "Access",
+          "type": "string"
+        },
+        "impact": {
+          "enum": [
+            "standard",
+            "essential",
+            "safety"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Runtime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "system",
+        "name",
+        "kind",
+        "version",
+        "owner",
+        "domain",
+        "reach",
+        "access",
+        "impact"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "Evidence": {
+      "properties": {
+        "LC": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Lc",
+          "type": "string"
+        },
+        "CP": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Cp",
+          "type": "string"
+        },
+        "AP": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Ap",
+          "type": "string"
+        },
+        "RH": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Rh",
+          "type": "string"
+        },
+        "ES": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Es",
+          "type": "string"
+        }
+      },
+      "required": [
+        "LC",
+        "CP",
+        "AP",
+        "RH",
+        "ES"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Exploitation": {
+      "properties": {
+        "basis": {
+          "enum": [
+            "kev",
+            "reported",
+            "simplified",
+            "public_poc",
+            "checked_none",
+            "unresolved"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "checked_on": {
+          "format": "date",
+          "title": "Checked On",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "kev_added": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Added"
+        }
+      },
+      "required": [
+        "basis",
+        "checked_on",
+        "source"
+      ],
+      "title": "Exploitation",
+      "type": "object"
+    },
+    "Factors": {
+      "additionalProperties": true,
+      "properties": {
+        "reach": {
+          "title": "Reach",
+          "type": "integer"
+        },
+        "access": {
+          "title": "Access",
+          "type": "integer"
+        },
+        "impact": {
+          "title": "Impact",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reach",
+        "access",
+        "impact"
+      ],
+      "title": "Factors",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "cve": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cve"
+        },
+        "consequence": {
+          "title": "Consequence",
+          "type": "string"
+        },
+        "asset": {
+          "$ref": "#/$defs/Asset"
+        },
+        "system": {
+          "$ref": "#/$defs/System"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "number"
+        },
+        "finding_aivss_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finding Aivss Max"
+        },
+        "leading_path": {
+          "title": "Leading Path",
+          "type": "string"
+        },
+        "tied_path_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tied Path Ids",
+          "type": "array"
+        },
+        "paths": {
+          "items": {
+            "$ref": "#/$defs/Path"
+          },
+          "title": "Paths",
+          "type": "array"
+        },
+        "mitigations": {
+          "description": "Alternatives. Each addresses the whole finding.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitigations",
+          "type": "array"
+        },
+        "review": {
+          "description": "Open evidence questions.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Review",
+          "type": "array"
+        },
+        "intel": {
+          "$ref": "#/$defs/Intel"
+        },
+        "known_exploited": {
+          "description": "True from the snapshot or from an assessor's attested KEV evidence. False with a null intel.kev means nobody checked.",
+          "title": "Known Exploited",
+          "type": "boolean"
+        },
+        "kev_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kev Date"
+        },
+        "scenarios": {
+          "items": {
+            "$ref": "#/$defs/Scenario"
+          },
+          "title": "Scenarios",
+          "type": "array"
+        },
+        "advisories": {
+          "description": "Absent without --feed-file or --intel. Publisher records with the same CVE. They never change a score or a plan.",
+          "items": {
+            "$ref": "#/$defs/Notice"
+          },
+          "title": "Advisories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "cve",
+        "consequence",
+        "asset",
+        "system",
+        "priority",
+        "severity",
+        "finding_aivss_max",
+        "leading_path",
+        "tied_path_ids",
+        "paths",
+        "mitigations",
+        "review",
+        "intel",
+        "known_exploited",
+        "kev_date",
+        "scenarios"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "Import": {
+      "additionalProperties": true,
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "file_sha256": {
+          "title": "File Sha256",
+          "type": "string"
+        },
+        "mapping_sha256": {
+          "title": "Mapping Sha256",
+          "type": "string"
+        },
+        "records": {
+          "description": "Linked, outside the filter and unlinked, together.",
+          "title": "Records",
+          "type": "integer"
+        },
+        "linked": {
+          "title": "Linked",
+          "type": "integer"
+        },
+        "outside_filter": {
+          "description": "Identifiers linked only to findings that a filter left out.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Outside Filter",
+          "type": "array"
+        },
+        "unlinked": {
+          "items": {
+            "$ref": "#/$defs/Unlinked"
+          },
+          "title": "Unlinked",
+          "type": "array"
+        },
+        "unassessed_cves": {
+          "description": "CVEs in otherwise linked records that no finding has.",
+          "items": {
+            "$ref": "#/$defs/Unassessed"
+          },
+          "title": "Unassessed Cves",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "scope",
+        "file_sha256",
+        "mapping_sha256",
+        "records",
+        "linked",
+        "outside_filter",
+        "unlinked",
+        "unassessed_cves"
+      ],
+      "title": "Import",
+      "type": "object"
+    },
+    "Intel": {
+      "additionalProperties": true,
+      "properties": {
+        "kev": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lookup in the supplied KEV snapshot. Null means no snapshot or no CVE.",
+          "title": "Kev"
+        },
+        "kev_added": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kev Added"
+        },
+        "epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null means no forecast. Context only.",
+          "title": "Epss"
+        },
+        "epss_percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Epss Percentile"
+        }
+      },
+      "required": [
+        "kev",
+        "kev_added",
+        "epss",
+        "epss_percentile"
+      ],
+      "title": "Intel",
+      "type": "object"
+    },
+    "Link": {
+      "description": "How a step follows from the one before it, and which assessed field says so.",
+      "properties": {
+        "verb": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Verb",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "supported",
+            "possible",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "description",
+            "evidence",
+            "consequence",
+            "reach",
+            "access",
+            "rationale",
+            "exploitation",
+            "LC",
+            "CP",
+            "AP",
+            "RH",
+            "ES"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question"
+        },
+        "controls": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Controls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "verb",
+        "state",
+        "evidence"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "Metrics": {
+      "properties": {
+        "LC": {
+          "enum": [
+            "D",
+            "I",
+            "M",
+            "N",
+            "X"
+          ],
+          "title": "Lc",
+          "type": "string"
+        },
+        "CP": {
+          "enum": [
+            "C",
+            "S",
+            "N",
+            "X"
+          ],
+          "title": "Cp",
+          "type": "string"
+        },
+        "AP": {
+          "enum": [
+            "L",
+            "C",
+            "N",
+            "X"
+          ],
+          "title": "Ap",
+          "type": "string"
+        },
+        "RH": {
+          "enum": [
+            "D",
+            "P",
+            "N",
+            "X"
+          ],
+          "title": "Rh",
+          "type": "string"
+        },
+        "ES": {
+          "enum": [
+            "W",
+            "M",
+            "N",
+            "X"
+          ],
+          "title": "Es",
+          "type": "string"
+        }
+      },
+      "required": [
+        "LC",
+        "CP",
+        "AP",
+        "RH",
+        "ES"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "Mitigation": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "verify": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Verify",
+          "type": "string"
+        },
+        "effort": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Effort",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "action",
+        "verify",
+        "effort"
+      ],
+      "title": "Mitigation",
+      "type": "object"
+    },
+    "Notice": {
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "identifier": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "link": {
+          "title": "Link",
+          "type": "string"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "withdrawn",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "relation": {
+          "default": "record",
+          "enum": [
+            "record",
+            "mention"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "cves": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cves",
+          "type": "array"
+        },
+        "products": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Products",
+          "type": "array"
+        },
+        "cpes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cpes",
+          "type": "array"
+        },
+        "cvss": {
+          "items": {
+            "$ref": "#/$defs/Rating"
+          },
+          "title": "Cvss",
+          "type": "array"
+        },
+        "partial": {
+          "default": false,
+          "title": "Partial",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "identifier",
+        "title",
+        "link"
+      ],
+      "title": "Notice",
+      "type": "object"
+    },
+    "Path": {
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "title": "Evidence",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "number"
+        },
+        "cvss": {
+          "$ref": "#/$defs/Severity"
+        },
+        "aivss": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgenticScore"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agentic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Agentic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chain": {
+          "description": "Steps the assessor declared. Not a network map.",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "title": "Chain",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "evidence",
+        "severity",
+        "cvss",
+        "aivss",
+        "agentic"
+      ],
+      "title": "Path",
+      "type": "object"
+    },
+    "Plan": {
+      "additionalProperties": true,
+      "properties": {
+        "budget": {
+          "title": "Budget",
+          "type": "integer"
+        },
+        "spent": {
+          "title": "Spent",
+          "type": "integer"
+        },
+        "mitigations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitigations",
+          "type": "array"
+        },
+        "covered": {
+          "description": "Covered if each control works as described. Not a completed fix.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Covered",
+          "type": "array"
+        },
+        "p0_covered": {
+          "title": "P0 Covered",
+          "type": "integer"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        }
+      },
+      "required": [
+        "budget",
+        "spent",
+        "mitigations",
+        "covered",
+        "p0_covered",
+        "points"
+      ],
+      "title": "Plan",
+      "type": "object"
+    },
+    "Policy": {
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Version",
+          "type": "string"
+        },
+        "reach": {
+          "additionalProperties": {
+            "maximum": 200,
+            "minimum": 25,
+            "type": "integer"
+          },
+          "maxProperties": 3,
+          "minProperties": 3,
+          "propertyNames": {
+            "enum": [
+              "internet-facing",
+              "internal-only",
+              "isolated"
+            ]
+          },
+          "title": "Reach",
+          "type": "object"
+        },
+        "access": {
+          "additionalProperties": {
+            "maximum": 200,
+            "minimum": 25,
+            "type": "integer"
+          },
+          "maxProperties": 4,
+          "minProperties": 4,
+          "propertyNames": {
+            "enum": [
+              "none",
+              "authenticated",
+              "privileged",
+              "physical"
+            ]
+          },
+          "title": "Access",
+          "type": "object"
+        },
+        "impact": {
+          "additionalProperties": {
+            "maximum": 200,
+            "minimum": 25,
+            "type": "integer"
+          },
+          "maxProperties": 3,
+          "minProperties": 3,
+          "propertyNames": {
+            "enum": [
+              "standard",
+              "essential",
+              "safety"
+            ]
+          },
+          "title": "Impact",
+          "type": "object"
+        },
+        "expedite_kev": {
+          "title": "Expedite Kev",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "version",
+        "reach",
+        "access",
+        "impact",
+        "expedite_kev"
+      ],
+      "title": "Policy",
+      "type": "object"
+    },
+    "Priority": {
+      "additionalProperties": true,
+      "properties": {
+        "band": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "title": "Band",
+          "type": "string"
+        },
+        "points": {
+          "description": "Local ordering only. Not a severity or a probability.",
+          "title": "Points",
+          "type": "number"
+        },
+        "factors": {
+          "$ref": "#/$defs/Factors"
+        },
+        "kev_override": {
+          "title": "Kev Override",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "band",
+        "points",
+        "factors",
+        "kev_override"
+      ],
+      "title": "Priority",
+      "type": "object"
+    },
+    "Rating": {
+      "properties": {
+        "score": {
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "vector": {
+          "title": "Vector",
+          "type": "string"
+        },
+        "issuer": {
+          "title": "Issuer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "vector",
+        "issuer"
+      ],
+      "title": "Rating",
+      "type": "object"
+    },
+    "RewardEvidence": {
+      "properties": {
+        "route": {
+          "enum": [
+            "test",
+            "architecture_review",
+            "verified_episode"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "prompt_variants": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Prompt Variants",
+          "type": "string"
+        },
+        "monitors": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Monitors",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "harness_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route",
+        "reference",
+        "prompt_variants",
+        "monitors",
+        "model_version",
+        "harness_version"
+      ],
+      "title": "RewardEvidence",
+      "type": "object"
+    },
+    "Runtime": {
+      "properties": {
+        "agent": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "agent_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "harness": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness",
+          "type": "string"
+        },
+        "harness_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Harness Version",
+          "type": "string"
+        },
+        "runtime_config": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Runtime Config",
+          "type": "string"
+        },
+        "deployment_config": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Deployment Config",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "agent_version",
+        "model",
+        "model_version",
+        "harness",
+        "harness_version",
+        "runtime_config",
+        "deployment_config"
+      ],
+      "title": "Runtime",
+      "type": "object"
+    },
+    "Scenario": {
+      "additionalProperties": true,
+      "properties": {
+        "band": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "title": "Band",
+          "type": "string"
+        },
+        "points": {
+          "description": "Local ordering only. Not a severity or a probability.",
+          "title": "Points",
+          "type": "number"
+        },
+        "factors": {
+          "$ref": "#/$defs/Factors"
+        },
+        "kev_override": {
+          "title": "Kev Override",
+          "type": "boolean"
+        },
+        "reach": {
+          "enum": [
+            "internet-facing",
+            "internal-only",
+            "isolated"
+          ],
+          "title": "Reach",
+          "type": "string"
+        },
+        "access": {
+          "enum": [
+            "none",
+            "authenticated",
+            "privileged",
+            "physical"
+          ],
+          "title": "Access",
+          "type": "string"
+        }
+      },
+      "required": [
+        "band",
+        "points",
+        "factors",
+        "kev_override",
+        "reach",
+        "access"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    },
+    "Severity": {
+      "additionalProperties": true,
+      "properties": {
+        "base": {
+          "title": "Base",
+          "type": "number"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "nomenclature": {
+          "title": "Nomenclature",
+          "type": "string"
+        },
+        "vector": {
+          "title": "Vector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "base",
+        "score",
+        "nomenclature",
+        "vector"
+      ],
+      "title": "Severity",
+      "type": "object"
+    },
+    "Snapshot": {
+      "additionalProperties": true,
+      "properties": {
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date",
+        "version",
+        "sha256",
+        "count"
+      ],
+      "title": "Snapshot",
+      "type": "object"
+    },
+    "Step": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Link"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "System": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "purpose"
+      ],
+      "title": "System",
+      "type": "object"
+    },
+    "Unassessed": {
+      "additionalProperties": true,
+      "properties": {
+        "identifier": {
+          "title": "Identifier",
+          "type": "string"
+        },
+        "cves": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cves",
+          "type": "array"
+        }
+      },
+      "required": [
+        "identifier",
+        "cves"
+      ],
+      "title": "Unassessed",
+      "type": "object"
+    },
+    "Unlinked": {
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "identifier": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "link": {
+          "title": "Link",
+          "type": "string"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "withdrawn",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "relation": {
+          "default": "record",
+          "enum": [
+            "record",
+            "mention"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "cves": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cves",
+          "type": "array"
+        },
+        "products": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Products",
+          "type": "array"
+        },
+        "cpes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cpes",
+          "type": "array"
+        },
+        "cvss": {
+          "items": {
+            "$ref": "#/$defs/Rating"
+          },
+          "title": "Cvss",
+          "type": "array"
+        },
+        "partial": {
+          "default": false,
+          "title": "Partial",
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "no_cve",
+            "cve_not_assessed"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "identifier",
+        "title",
+        "link",
+        "reason"
+      ],
+      "title": "Unlinked",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "properties": {
+    "report_version": {
+      "pattern": "^1\\.[0-9]+$",
+      "title": "Report Version",
+      "type": "string"
+    },
+    "tool": {
+      "const": "Relay",
+      "title": "Tool",
+      "type": "string"
+    },
+    "version": {
+      "description": "Relay version that wrote the report.",
+      "title": "Version",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "synthetic": {
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "assessor": {
+      "title": "Assessor",
+      "type": "string"
+    },
+    "assessed_at": {
+      "title": "Assessed At",
+      "type": "string"
+    },
+    "inventory_sha256": {
+      "title": "Inventory Sha256",
+      "type": "string"
+    },
+    "policy_sha256": {
+      "title": "Policy Sha256",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/Policy"
+    },
+    "feeds": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Snapshot"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "propertyNames": {
+        "enum": [
+          "kev",
+          "epss"
+        ]
+      },
+      "title": "Feeds",
+      "type": "object"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "query": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        ]
+      },
+      "title": "Query",
+      "type": "object"
+    },
+    "total": {
+      "description": "Findings in the inventory before filters.",
+      "title": "Total",
+      "type": "integer"
+    },
+    "findings": {
+      "description": "Findings in scope, in order of work. Sort by band before points.",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "mitigations": {
+      "items": {
+        "$ref": "#/$defs/Mitigation"
+      },
+      "title": "Mitigations",
+      "type": "array"
+    },
+    "plans": {
+      "description": "One plan for each budget from 0 to 20.",
+      "items": {
+        "$ref": "#/$defs/Plan"
+      },
+      "title": "Plans",
+      "type": "array"
+    },
+    "budget": {
+      "title": "Budget",
+      "type": "integer"
+    },
+    "imports": {
+      "description": "Absent without --feed-file.",
+      "items": {
+        "$ref": "#/$defs/Import"
+      },
+      "title": "Imports",
+      "type": "array"
+    }
+  },
+  "required": [
+    "report_version",
+    "tool",
+    "version",
+    "name",
+    "synthetic",
+    "assessor",
+    "assessed_at",
+    "inventory_sha256",
+    "policy_sha256",
+    "policy",
+    "feeds",
+    "warnings",
+    "query",
+    "total",
+    "findings",
+    "mitigations",
+    "plans",
+    "budget"
+  ],
+  "title": "Report",
+  "type": "object"
+}

@@ -29,11 +29,25 @@ from .sources import (
 )
 
 FieldPath = Annotated[
-    str, Field(pattern=r"^[a-zA-Z0-9_@/-]+(\.[a-zA-Z0-9_@/-]+)*$", max_length=150)
+    str, Field(pattern=r"^[a-zA-Z0-9_@/-]+([. ][a-zA-Z0-9_@/-]+)*$", max_length=150)
 ]
 Param = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]{1,64}$")]
 MAX_BYTES = 8 * 1024 * 1024
 MAX_ROWS = 20_000
+INVALID = (
+    ValueError,
+    TypeError,
+    LookupError,  # Missing keys and unknown XML encodings.
+    AttributeError,
+    ParseError,
+    DefusedXmlException,
+    RecursionError,
+    OverflowError,
+)
+
+
+class Mismatch(ValueError):
+    """Says where a file departs from its mapping, without repeating its content."""
 
 
 class Fields(Record):
@@ -135,7 +149,7 @@ def read_profile(path: Path | None):
         raise ValueError(
             "invalid feed profile"
             + (" near " + ".".join(where) if where else "")
-            + " — check examples/feeds.toml"
+            + " — compare it with examples/feeds.toml"
         ) from None
 
 
@@ -160,11 +174,30 @@ def _values(value):
     return [clean(v) for v in items]
 
 
-def _record(name, fields, obj):
-    rid = _field(obj, fields.id)
-    if type(rid) not in (str, int) or len(str(rid)) > 512 or clean(str(rid)) != str(rid):
+def _identifier(value):
+    if type(value) not in (str, int) or len(str(value)) > 512 or clean(str(value)) != str(value):
         raise ValueError("invalid identifier")
-    link = _field(obj, fields.link) or ""
+    if not str(value):
+        raise ValueError("empty identifier")
+    return str(value)
+
+
+def _title(value):
+    title = clean(value)
+    if not title:
+        raise ValueError("empty title")
+    return title
+
+
+def _typed(value, strict):
+    """A one-off file must say null for a missing value. Other blanks are ambiguous."""
+    if strict and value is not None and not (isinstance(value, str) and value.strip()):
+        raise ValueError("expected text or null")
+    return value
+
+
+def _link(value):
+    link = value or ""
     if link:
         u = urlsplit(link)
         if (
@@ -175,10 +208,26 @@ def _record(name, fields, obj):
             or not link.isprintable()
         ):
             raise ValueError("invalid link")
-    score = _field(obj, fields.score)
-    vector = _field(obj, fields.vector)
-    ratings = []
-    if score is not None or vector is not None:
+    return link
+
+
+def _status(value):
+    if value not in ("active", "withdrawn", "rejected"):
+        raise ValueError("invalid status")
+    return value
+
+
+def _record(name, fields, obj, strict):
+    def read(key, convert, default=None):
+        try:
+            return convert(_field(obj, getattr(fields, key), default))
+        except INVALID:
+            raise Mismatch("score or vector" if key == "score" else key) from None
+
+    def ratings(_):
+        score, vector = _field(obj, fields.score), _field(obj, fields.vector)
+        if score is None and vector is None:
+            return []
         if (
             isinstance(score, bool)
             or not isinstance(vector, str)
@@ -186,19 +235,20 @@ def _record(name, fields, obj):
             or len(vector) > 512
         ):
             raise ValueError("invalid CVSS")
-        ratings = [Rating(issuer=name, score=score, vector=clean(vector))]
+        return [Rating(issuer=name, score=score, vector=clean(vector))]
+
     return Notice(
         source=name,
-        identifier=str(rid),
-        title=clean(_field(obj, fields.title)),
-        link=link,
-        cves=sorted({cve_id(v) for v in _values(_field(obj, fields.cves))}),
-        products=_values(_field(obj, fields.products)),
-        cpes=_values(_field(obj, fields.cpes)),
-        published=timestamp(_field(obj, fields.published)),
-        modified=timestamp(_field(obj, fields.modified)),
-        status=_field(obj, fields.status, "active"),
-        cvss=ratings,
+        identifier=read("id", _identifier),
+        title=read("title", lambda value: _title(_typed(value, strict))),
+        link=read("link", lambda value: _link(_typed(value, strict))),
+        cves=read("cves", lambda value: sorted({cve_id(v) for v in _values(value)})),
+        products=read("products", _values),
+        cpes=read("cpes", _values),
+        published=read("published", lambda value: timestamp(_typed(value, strict))),
+        modified=read("modified", lambda value: timestamp(_typed(value, strict))),
+        status=read("status", _status, "active"),
+        cvss=read("score", ratings),
     )
 
 
@@ -209,47 +259,68 @@ def _unique(pairs):
     return obj
 
 
-def parse(name, spec, raw):
+def _constant(_):
+    raise ValueError("invalid JSON number")
+
+
+def parse(name, spec, raw, *, strict=False):
+    """Map one page. `strict` reads a one-off file, which has no history to fall back on."""
     if len(raw) > MAX_BYTES:
         raise ValueError("page too large")
     if spec.type == "rss":
-        return rss_items(name, raw), None
-    data = json.loads(raw, object_pairs_hook=_unique)
-    items = _field(data, spec.items, data)
-    if not isinstance(items, list) or len(items) > MAX_ROWS:
-        raise ValueError("expected an array of advisories")
-    cursor = _field(data, spec.cursor_path)
+        return rss_items(name, raw, merge=not strict), None
+    try:
+        data = json.loads(
+            raw, object_pairs_hook=_unique, parse_constant=_constant if strict else None
+        )
+    except INVALID:
+        raise Mismatch("that it is UTF-8 JSON without repeated keys") from None
+    try:
+        items = _field(data, spec.items, data)
+        cursor = _field(data, spec.cursor_path)
+    except INVALID:
+        raise Mismatch("items or cursor_path") from None
+    if not isinstance(items, list):
+        raise Mismatch("items")
+    if len(items) > MAX_ROWS:
+        raise Mismatch(f"the record count, over {MAX_ROWS}")
     if cursor is not None and (not isinstance(cursor, str) or len(cursor) > 2048):
-        raise ValueError("invalid cursor")
-    return [_record(name, spec.fields, x) for x in items], cursor
+        raise Mismatch("cursor_path")
+    rows = []
+    for number, item in enumerate(items, 1):
+        try:
+            rows.append(_record(name, spec.fields, item, strict))
+        except Mismatch as exc:
+            raise Mismatch(f"{exc}, row {number}") from None
+    return rows, cursor
+
+
+def load(profile, name, path, *, label, strict=False):
+    """Read one local file through its mapping. Report the place, never the content."""
+    if name not in profile.feeds:
+        raise ValueError("choose a configured custom source")
+    if not path.is_file():
+        raise ValueError(f"{label} not found, or not a regular file")
+    with path.open("rb") as sample:
+        raw = sample.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError(f"{label} is larger than {MAX_BYTES // 1048576} MiB")
+    try:
+        rows, cursor = parse(name, profile.feeds[name], raw, strict=strict)
+        return raw, rows, cursor
+    except INVALID as exc:
+        where = f" · check {exc}" if isinstance(exc, Mismatch) else ""
+        raise ValueError(f"{label} does not match the configured feed{where}") from None
 
 
 def preview(profile, name, path):
-    if name not in profile.feeds:
-        raise ValueError("choose a configured custom source")
-    try:
-        if not path.is_file():
-            raise ValueError
-        with path.open("rb") as sample:
-            rows, cursor = parse(name, profile.feeds[name], sample.read(MAX_BYTES + 1))
-        return {
-            "source": name,
-            "count": len(rows),
-            "more_pages": bool(cursor),
-            "notices": [r.model_dump() for r in rows],
-        }
-    except (
-        ValueError,
-        TypeError,
-        KeyError,
-        AttributeError,
-        IndexError,
-        ParseError,
-        DefusedXmlException,
-        RecursionError,
-        OverflowError,
-    ):
-        raise ValueError("sample does not match the configured feed") from None
+    _, rows, cursor = load(profile, name, path, label="sample")
+    return {
+        "source": name,
+        "count": len(rows),
+        "more_pages": bool(cursor),
+        "notices": [r.model_dump() for r in rows],
+    }
 
 
 def binding(name, spec):

@@ -15,6 +15,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -131,12 +132,90 @@ class Agentic(Record):
         return self
 
 
+# Fields on the same finding and path that a declared link may cite.
+Basis = Literal[
+    "description",
+    "evidence",
+    "consequence",
+    "reach",
+    "access",
+    "rationale",
+    "exploitation",
+    "LC",
+    "CP",
+    "AP",
+    "RH",
+    "ES",
+]
+
+
+class Link(Record):
+    """How a step follows from the one before it, and which assessed field says so."""
+
+    verb: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    state: Literal["supported", "possible", "unknown"]
+    evidence: Basis
+    question: Text | None = None
+    controls: list[ID] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def honest(self) -> Self:
+        if self.state != "supported" and not self.question:
+            raise ValueError("possible and unknown links require a question")
+        if self.state == "supported" and self.evidence == "consequence":
+            raise ValueError("a consequence cannot support a link. Use possible")
+        if self.state == "unknown" and self.controls:
+            raise ValueError("a control cannot act on an unknown link")
+        if len(set(self.controls)) != len(self.controls):
+            raise ValueError("duplicate control on a link")
+        return self
+
+
+class Step(Record):
+    id: ID
+    label: Annotated[str, StringConstraints(min_length=1, max_length=60)]
+    detail: Annotated[str, StringConstraints(min_length=1, max_length=160)] | None = None
+    asset: ID | None = None
+    link: Link | None = None
+
+
 class AssessmentPath(Record):
     id: ID
     description: Text
     cvss: Annotated[str, StringConstraints(min_length=1, max_length=256)]
     evidence: Text
     agentic: Agentic | None = None
+    chain: list[Step] | None = Field(default=None, min_length=2, max_length=8)
+
+    @model_validator(mode="after")
+    def connected(self, info: ValidationInfo) -> Self:
+        """Every link must point at evidence that exists on this path."""
+        steps = self.chain or []
+        compared = bool(info.context and info.context.get("compared"))
+        if len({s.id for s in steps}) != len(steps):
+            raise ValueError("duplicate step id")
+        if any((s.link is None) != (i == 0) for i, s in enumerate(steps)):
+            raise ValueError("every step after the first requires a link")
+        for step in steps[1:]:
+            link = step.link
+            if link.evidence in ("rationale", "exploitation", *Metrics.model_fields):
+                if not self.agentic:
+                    raise ValueError(
+                        f"step {step.id} cites {link.evidence}, which this path does not have"
+                    )
+                # X means nobody knows and N means the effect is absent.
+                # Two raters may disagree about one, so a comparison does not check it.
+                rating = None if compared else getattr(self.agentic.metrics, link.evidence, None)
+                basis = self.agentic.exploitation.basis
+                if link.state == "supported" and (
+                    rating in ("X", "N")
+                    or (link.evidence == "exploitation" and basis in ("unresolved", "checked_none"))
+                ):
+                    raise ValueError(
+                        f"step {step.id} cites {link.evidence} as support, "
+                        f"but it is rated {rating or basis}"
+                    )
+        return self
 
 
 class Mitigation(Record):
@@ -204,6 +283,13 @@ class Inventory(Record):
             if f.asset not in assets or not set(f.mitigations) <= controls:
                 raise ValueError(f"{f.id} refers to an unknown asset or mitigation")
             for p in f.paths:
+                for step in p.chain or []:
+                    if step.asset and step.asset not in assets:
+                        raise ValueError(f"{f.id}/{p.id} step {step.id} has an unknown asset")
+                    if step.link and not set(step.link.controls) <= set(f.mitigations):
+                        raise ValueError(
+                            f"{f.id}/{p.id} step {step.id} has a control outside the finding"
+                        )
                 if a := p.agentic:
                     runtime = assets[f.asset].runtime
                     if not runtime:
@@ -272,7 +358,7 @@ def _check_text(value):
 T = TypeVar("T", bound=Record)
 
 
-def read_model(path: Path, cls: type[T]) -> tuple[T, str]:
+def read_model(path: Path, cls: type[T], *, compared: bool = False) -> tuple[T, str]:
     """Check raw JSON before Pydantic so duplicate keys cannot silently win."""
     if not path.is_file():
         raise ValueError("expected regular JSON file")
@@ -284,7 +370,9 @@ def read_model(path: Path, cls: type[T]) -> tuple[T, str]:
         doc = json.loads(data.decode("utf-8"), object_pairs_hook=_unique)
         _check_text(doc)
         # Use one parse tree. Strict JSON validation permits ISO date strings.
-        model = cls.model_validate_json(json.dumps(doc, allow_nan=False))
+        model = cls.model_validate_json(
+            json.dumps(doc, allow_nan=False), context={"compared": compared}
+        )
     except ValidationError as exc:
         issue = exc.errors(include_input=False, include_context=False, include_url=False)[0]
         where = ".".join(str(k)[:60] for k in issue["loc"]) or cls.__name__

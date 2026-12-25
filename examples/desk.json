@@ -1,0 +1,46 @@
+[
+  {
+    "ref": "DESK-310",
+    "headline": "Training fixture · gateway tenant check needs a precondition",
+    "cve": "CVE-2099-1001",
+    "state": "active",
+    "issued": "2026-11-30",
+    "revised": "2026-12-01",
+    "affects": ["supplier gateway 2.x"],
+    "rating": 8.2,
+    "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+  },
+  {
+    "ref": "DESK-311",
+    "headline": "Training fixture · sensor bridge notice issued in error",
+    "cve": "CVE-2099-1002",
+    "state": "withdrawn",
+    "issued": "2026-11-20",
+    "revised": "2026-11-27",
+    "affects": ["sensor bridge"],
+    "rating": null,
+    "vector": null
+  },
+  {
+    "ref": "DESK-312",
+    "headline": "Training fixture · supplier gateway viewer leaks thumbnails",
+    "cve": "CVE-2099-7001",
+    "state": "active",
+    "issued": "2026-11-29",
+    "revised": null,
+    "affects": ["supplier gateway viewer 1.x"],
+    "rating": 6.9,
+    "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+  },
+  {
+    "ref": "DESK-313",
+    "headline": "Training fixture · review connector scopes on dispatch agents",
+    "cve": null,
+    "state": "active",
+    "issued": "2026-11-25",
+    "revised": null,
+    "affects": ["dispatch agent"],
+    "rating": null,
+    "vector": null
+  }
+]

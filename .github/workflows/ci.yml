@@ -29,17 +29,48 @@ jobs:
           uv run --locked ruff check .
           uv run --locked ruff format --check .
           uv run --locked pytest -q
+          node --check src/relay/ui/common.js
           node --check src/relay/ui/app.js
           node --check src/relay/ui/inbox.js
+          uv run --locked python tools/build_demo.py
           uv run --locked python tools/build_inbox.py
+          uv run --locked python tools/grade_joins.py > docs/checks/joins.json
           uv run --locked relay preview-feed team examples/team.json --config examples/feeds.toml > /dev/null
           uv run --locked python tools/review_demo.py > docs/checks/sensitivity.json
-          uv run --locked relay schema feeds > schemas/feeds.schema.json
-          uv run --locked relay schema notice > schemas/notice.schema.json
-          git diff --exit-code -- docs/inbox.html docs/checks/sensitivity.json schemas
+          for name in inventory policy feeds notice report; do
+            uv run --locked relay schema "$name" > "schemas/$name.schema.json"
+          done
+          git diff --exit-code -- docs schemas
       - name: Build and exercise the distribution
         run: |
           uv build --wheel
           python -m pip install --no-deps --target /tmp/relay-wheel dist/*.whl
-          PYTHONPATH=/tmp/relay-wheel .venv/bin/python -m relay assess examples/site.json --kev examples/kev.json --epss examples/epss.csv --format html > /tmp/demo.html
-          cmp docs/index.html /tmp/demo.html
+          cp -r examples /tmp/relay-examples
+          cd /tmp
+          export PYTHONPATH=/tmp/relay-wheel
+          python="$GITHUB_WORKSPACE/.venv/bin/python"
+          "$python" -c "import relay; assert relay.__file__.startswith('/tmp/relay-wheel')"
+          "$python" -m relay assess relay-examples/site.json \
+            --kev relay-examples/kev.json --epss relay-examples/epss.csv \
+            --feed-config relay-examples/feeds.toml \
+            --feed-file team relay-examples/team.json --feed-file desk relay-examples/desk.json \
+            --format html > demo.html
+          sed 's/data-companion="inbox.html"/data-companion=""/' "$GITHUB_WORKSPACE/docs/index.html" | cmp - demo.html
+          "$python" -m relay assess relay-examples/site.json --format json \
+            | python -I relay-examples/consume.py > /dev/null
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Read both pages with the runner's Chrome and no network
+        run: |
+          python -m pip install uv==0.9.18
+          export CHROME="$(command -v google-chrome)"
+          uv run --locked --with playwright==1.63.0 python tools/check_browser.py

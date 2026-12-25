@@ -92,7 +92,7 @@ def _assess(f: Finding, asset: Asset, feeds: Feeds, policy: Policy, attested: di
                 review.append(f"{p.id} — verify zero impact")
         paths.append(
             {
-                **p.model_dump(mode="json", exclude={"cvss"}),
+                **p.model_dump(mode="json", exclude={"cvss"} if p.chain else {"cvss", "chain"}),
                 "cvss": conventional,
                 "aivss": result,
                 "severity": severity,
@@ -138,10 +138,11 @@ def assess(
     query: Query = Query(),
     budget: int = 5,
     catalog_feeds=None,
+    compared: bool = False,
 ) -> dict:
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError("budget must be in 0..20")
-    data, source_hash = read_model(inventory, Inventory)
+    data, source_hash = read_model(inventory, Inventory, compared=compared)
     policy, policy_hash = read_model(policy_path, Policy)
     feeds = (
         catalog_feeds({f.cve for f in data.findings if f.cve})

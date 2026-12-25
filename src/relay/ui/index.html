@@ -1,60 +1,34 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@JS_HASH@@'; style-src 'sha256-@@CSS_HASH@@'; base-uri 'none'; form-action 'none'; connect-src 'none'">
-<title>Relay · Remediation workbench</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@JS_HASH@@'; style-src 'sha256-@@CSS_HASH@@'; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="color-scheme" content="dark light">
+<title>Relay</title>
 <style>@@CSS@@</style>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#13473f"/><path d="M6 23h6l10-12h6M6 11h6l10 12h6" stroke="#baf48d" stroke-width="3" fill="none"/><circle cx="17" cy="17" r="3" stroke="#13473f" stroke-width="2" fill="white"/></svg>Relay</div>
-    <nav aria-label="Views"><button id="queueTab" aria-pressed="true">Findings</button><button id="planTab" aria-pressed="false">Window planner</button><button id="mapTab" aria-pressed="false">Exposure map</button></nav>
-    <div class="tools"><button id="method">Method</button><button id="export" class="primary"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export JSON</button></div>
-  </div>
+<body data-companion="@@COMPANION@@">
+<a class="skip" href="#main">Skip to content</a>
+<header class="shell header">
+  <a class="brand" href="#findings"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">@@MARK@@</svg>Relay</a>
+  <nav aria-label="Views"><a href="#inbox">Inbox</a><a href="#findings">Findings</a><a href="#plan">Plan</a></nav>
+  <button id="export" class="quiet">Export JSON <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-7-7 7 7 7-7"/></svg></button>
 </header>
-<main>
-  <noscript>This interactive report requires JavaScript. Use the text or JSON output for a script-free version.</noscript>
-  <div class="kicker"><span id="scope"></span><span id="demo"></span></div>
-  <div id="warnings"></div>
-  <section id="queue">
-    <div class="heading"><h1>Remediation queue</h1><span class="muted" id="count" role="status"></span></div>
-    <div id="stats"></div>
-    <div class="filters">
-      <div id="domains" role="group" aria-label="Domain"></div>
-      <select aria-label="Reach" id="reach"></select>
-      <select aria-label="Access" id="access"></select>
-      <select aria-label="Priority" id="band"></select>
-      <select aria-label="Evidence" id="signal"><option value="">All signals</option><option>Agentic</option><option>KEV</option><option>Review</option><option>Safety</option></select>
-      <input type="search" id="search" placeholder="Find asset, CVE or owner…" aria-label="Search findings">
-      <button id="reset">Reset</button>
-    </div>
-    <div class="split">
-      <div class="panel" id="list">
-        <div class="line labels"><span>Priority</span><span>Finding / Asset</span><span>Domain</span><span>CVSS</span><span>AIVSS</span><span>Points ↓</span></div>
-        <div id="rows"></div>
-      </div>
-      <aside id="detail" class="panel" tabindex="-1" aria-label="Finding inspector"></aside>
-    </div>
-  </section>
-  <section id="planner" hidden>
-    <h1>Window planner</h1>
-    <p id="planScope"></p>
-    <div id="curve" class="panel"></div>
-    <div id="plan" aria-live="polite"></div>
-  </section>
-  <section id="map" hidden>
-    <h1>Exposure map</h1>
-    <p>Illustrative production patterns. These diagrams describe possible consequences and safeguards. They do not infer connections from the inventory.</p>
-    <div id="patterns" class="filters" role="group" aria-label="Example environments"></div>
-    <div class="panel card" id="route" aria-live="polite"></div>
-    <div id="handoff" class="panel card"></div>
-  </section>
-  <footer><span id="version"></span><span>Offline report · Review before sharing</span></footer>
+<main id="main" class="shell" tabindex="-1">
+  <noscript><p class="note">This report needs JavaScript. Ask for the text or JSON output for a version without scripts.</p></noscript>
+  <p id="switched" class="note" role="status" hidden></p>
+  <p id="dataset" class="crumbs"></p>
+  <section id="view-findings" hidden></section>
+  <section id="view-finding" hidden></section>
+  <section id="view-plan" hidden></section>
+  <section id="view-inbox" hidden></section>
+  <section id="view-examples" hidden></section>
+  <section id="view-method" hidden></section>
 </main>
-<dialog id="about" aria-labelledby="methodTitle"><form method="dialog"><button>Close</button></form><h2 id="methodTitle">Reading this report</h2><div id="notes"></div></dialog>
+<footer class="shell footer"><span id="colophon"></span><span class="links"><a href="#examples">Example patterns</a><a href="#method">Method and sources</a></span></footer>
+<p id="live" class="sr" role="status"></p>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script type="application/json" id="data">@@REPORT@@</script>
 <script>@@JS@@</script>
 </body>

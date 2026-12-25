@@ -152,6 +152,10 @@ def test_text_and_sarif_reconcile_to_json(capsys):
         assert row["title"] in text
         assert result["properties"]["findingId"] == row["id"]
         assert result["properties"]["paths"] == row["paths"]
+        assert result["properties"]["cve"] == row["cve"]
+        assert result["properties"]["intel"] == row["intel"]
+        # Scanner uploads leave the building. Deployment settings stay in the JSON.
+        assert "asset" not in result["properties"]
         assert result["ruleId"] == (
             "relay/agentic" if row["finding_aivss_max"] is not None else "relay/component"
         )
