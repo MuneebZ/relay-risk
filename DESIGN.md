@@ -23,15 +23,15 @@ The reader is a security analyst with a queue and a limited maintenance window. 
 
 The path is an ordered list first. Yarn is then hung between the circles from their measured positions, so every strand and control mark shares one set of pixels.
 
-- **Height carries the evidence.** The path runs level while the assessment supports it. At the first link that it doesn't support, the path drops below a rule and stays there. The open question sits in the space beneath the last supported step.
-- **The yarn hangs between two circles.** A settled strand sits `4 × sag × t × (1 − t)` off the straight line, with a sag of up to 9 pixels across the page and 3 pixels to the side down it. It has round ends and meets the circle at each end.
+- **Height carries the evidence.** The path runs level while the assessment supports it. At the first link that it doesn't support, the path drops below a rule and stays there. The strand only ever goes down on the way, because a peak would look like another step. The open question sits in the space beneath the last supported step.
+- **The yarn hangs between two circles.** A settled strand sits `4 × sag × t × (1 − t)` off the straight line, with a sag of up to 9 pixels across the page and 3 pixels to the side down it. The strand that drops below the rule is a freer curve. It has round ends and meets the circle at each end.
 - **Words and numbers give the direction.** The steps are numbered, the verb sits on the link and the caption says to read them in order. There are no arrowheads.
-- **Solid is supported. Dashed is possible or only stated.** An unknown link has no yarn, only a question mark in the gap.
+- **Solid is supported. Dashed is possible or only stated.** An unknown link has no yarn, only a question mark in the gap. The rule opens around it.
 - **A filled circle** is the deployment that was assessed. A dashed circle is a step beyond the evidence.
 - **The slanted bar** is a proposed control. The yarn continues past it, because a proposal changes nothing yet. A control with no recorded place says so.
 - **A dashed strand starts and ends on a whole dash.** Arrows on the page belong to navigation only.
 - **Only explanations slacken.** The budget chart is a scale, so its lines stay straight and exact.
-- **Labels have their own columns.** The drop has half a column to itself, so it can't cross text. With less than 138 pixels a step, or too little room for the question, the path runs down the page with the same grammar. There the drop is a step to the right.
+- **Labels have their own columns.** The drop has half a column to itself, so it can't cross text. A status such as "(possible)" stays on the same line as its verb. With less than 138 pixels a step, or too little room for the question, the path runs down the page with the same grammar. There the drop is a step to the right.
 
 Pressing a link shows its evidence. Across the page, the evidence opens under the figure and a bright stretch of the rule marks the link it describes. Down the page, it opens at the link, which stays under the reader's finger.
 

@@ -84,12 +84,21 @@ MEASURE = """() => {
     return [m.e, m.f];
   });
   const shore = drawing.querySelector(".shore");
+  const rule = shore ? [...shore.getAttribute("d").matchAll(/M([0-9.]+) ([0-9.]+)H([0-9.]+)/g)] : [];
+  const spot = (n) => {
+    const r = n.getBoundingClientRect();
+    return [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top];
+  };
   return {
     across: drawing.querySelector(".thread").classList.contains("across"), width: box.width, circles, wires, texts, cuts,
     states: [...drawing.querySelectorAll(".step")].map((n) => n.dataset.link || null),
     open: [...drawing.querySelectorAll(".step")].map((n) => n.classList.contains("open")),
     gaps: [...drawing.querySelectorAll("text[data-link]")].map((n) => Number(n.dataset.link)),
-    shore: shore && Number(shore.getAttribute("d").match(/M0 ([0-9.]+)/)[1]),
+    shore: shore && Number(rule[0][2]), rule: rule.map((m) => [Number(m[1]), Number(m[3])]),
+    marks: [...drawing.querySelectorAll("text[data-link]")].map((n) => [Number(n.dataset.link), Number(n.getAttribute("x"))]),
+    blades: [...drawing.querySelectorAll(".blade")].map(spot),
+    status: [...drawing.querySelectorAll(".edge>small")].filter(seen).map((n) =>
+      [lines(n.parentNode.firstElementChild).at(-1), lines(n)[0], lines(n).length]),
   };
 }"""
 
@@ -136,6 +145,23 @@ def drawn(page, where):
                 for x, y in wire["points"]:
                     inside = left - 1 < x < right + 1 and top + 2 < y < bottom - 2
                     assert not inside, (where, i, "crosses", block["text"])
+    # The strand that leaves the evidence only ever goes down. A peak would look like a step.
+    drop = figure["open"].index(True) if True in figure["open"] else None
+    if drop in lines:
+        ys = [p[1] for p in lines[drop]["points"]]
+        assert all(b > a - 0.05 for a, b in zip(ys, ys[1:], strict=False)), (where, "climbs")
+    # The rule opens around an unknown, and the verb keeps its status on the same line.
+    for link, x in figure["marks"]:
+        if link == drop:
+            gaps = [min(abs(x - left), abs(x - right)) for left, right in figure["rule"]]
+            assert min(gaps) >= 19.9, (where, "the rule crowds the unknown")
+            assert not any(left < x < right for left, right in figure["rule"]), where
+    for verb, status, rows in figure["status"]:
+        assert rows == 1 and abs(verb[3] - status[3]) < 3, (where, "a status leaves its verb")
+    # Down the page a control mark keeps the left edge of the circles.
+    if not figure["across"]:
+        edge = min(c["x"] - c["r"] for c in circles)
+        assert all(b[0] > edge - 0.75 for b in figure["blades"]), (where, "the mark sticks out")
     for cut in figure["cuts"]:
         near = min(dist(cut, p) for w in lines.values() for p in w["points"])
         assert near < 6, (where, "the control mark is off its line")
@@ -779,6 +805,22 @@ def layouts(page, folder):
             page.screenshot(path=Path(folder) / f"inbox-{width}.png")
 
 
+def resized(browser):
+    """One open page taken through every width and back, with a possible and an unknown drop."""
+    for calm in ("no-preference", "reduce"):
+        page = browser.new_page(viewport={"width": 1024, "height": 900}, reduced_motion=calm)
+        for name in ("R-01", "R-04"):
+            page.goto(INDEX + "#findings/" + name)
+            page.locator("#view-finding .crumbs", has_text=name).wait_for()
+            for width in (1024, 768, 390, 320, 390, 768, 1024):
+                page.set_viewport_size({"width": width, "height": 900})
+                settle(page)
+                where = f"{name}, {width}, {calm}"
+                assert drawn(page, where)["across"] == (width > 700), where
+                fits(page, where)
+        page.close()
+
+
 def motion(browser):
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
     page.goto(INDEX + "#findings/R-01")
@@ -843,6 +885,8 @@ def main():
         print("resilience · passed")
         layouts(page, folder)
         print("layouts · passed")
+        resized(browser)
+        print("resized · passed")
         motion(browser)
         print("motion and print · passed")
         assert not problems, problems
